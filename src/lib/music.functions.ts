@@ -1,0 +1,146 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import type { Section, Track } from "./music";
+
+const langSchema = z.object({
+  languages: z.array(z.string()).min(1).max(6),
+  tags: z.array(z.string()).max(12).optional(),
+});
+
+function shuffle<T>(list: T[], seed = Date.now()) {
+  const out = [...list];
+  let s = seed % 2147483647;
+  for (let i = out.length - 1; i > 0; i--) {
+    s = (s * 16807) % 2147483647;
+    const j = s % (i + 1);
+    const tmp = out[i]!;
+    out[i] = out[j]!;
+    out[j] = tmp;
+  }
+  return out;
+}
+
+function dedupe(tracks: Track[]) {
+  const seen = new Set<string>();
+  return tracks.filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)));
+}
+
+/** Home feed: trending per chosen language + a mix per chosen tag. */
+export const getFeed = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => langSchema.parse(data))
+  .handler(async ({ data }): Promise<{ sections: Section[]; hero: Track[] }> => {
+    const { trending, search } = await import("./saavn.server");
+    const { LANGUAGES, TAGS } = await import("./music");
+
+    const languages = data.languages.slice(0, 4);
+    const tags = (data.tags ?? []).slice(0, 4);
+
+    const [trendingLists, newLists, tagLists] = await Promise.all([
+      Promise.all(languages.map((l) => trending(l).catch(() => []))),
+      Promise.all(
+        languages.map((l) =>
+          search(`new ${l} songs 2026`, 20).catch(() => [] as Track[]),
+        ),
+      ),
+      Promise.all(
+        tags.map((t) => {
+          const tag = TAGS.find((x) => x.id === t);
+          const primary = languages[0] ?? "hindi";
+          return search(`${tag?.query ?? t} ${primary}`, 20).catch(() => [] as Track[]);
+        }),
+      ),
+    ]);
+
+    const sections: Section[] = [];
+
+    languages.forEach((lang, i) => {
+      const label = LANGUAGES.find((l) => l.id === lang)?.label ?? lang;
+      const list = dedupe(trendingLists[i] ?? []);
+      if (list.length) {
+        sections.push({
+          key: `trending-${lang}`,
+          title: `Trending in ${label}`,
+          subtitle: "Most played right now",
+          tracks: list.slice(0, 20),
+        });
+      }
+    });
+
+    languages.forEach((lang, i) => {
+      const label = LANGUAGES.find((l) => l.id === lang)?.label ?? lang;
+      const list = dedupe(newLists[i] ?? []);
+      if (list.length) {
+        sections.push({
+          key: `new-${lang}`,
+          title: `Fresh ${label}`,
+          subtitle: "Latest releases",
+          tracks: list.slice(0, 20),
+        });
+      }
+    });
+
+    tags.forEach((tag, i) => {
+      const label = TAGS.find((x) => x.id === tag)?.label ?? tag;
+      const list = dedupe(tagLists[i] ?? []);
+      if (list.length) {
+        sections.push({
+          key: `tag-${tag}`,
+          title: `${label} mix`,
+          subtitle: "Picked from your taste",
+          tracks: list.slice(0, 20),
+        });
+      }
+    });
+
+    const hero = dedupe(
+      shuffle(trendingLists.flat().concat(newLists.flat())).slice(0, 6),
+    );
+
+    return { sections, hero };
+  });
+
+export const searchTracks = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => z.object({ q: z.string().min(1).max(80) }).parse(data))
+  .handler(async ({ data }): Promise<Track[]> => {
+    const { search } = await import("./saavn.server");
+    return search(data.q, 40);
+  });
+
+/** Vertical shorts feed — fresh songs, shuffled per session. */
+export const getShorts = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => langSchema.parse(data))
+  .handler(async ({ data }): Promise<Track[]> => {
+    const { trending, search } = await import("./saavn.server");
+    const { TAGS } = await import("./music");
+    const languages = data.languages.slice(0, 3);
+    const tags = (data.tags ?? []).slice(0, 3);
+
+    const lists = await Promise.all([
+      ...languages.map((l) => trending(l).catch(() => [] as Track[])),
+      ...languages.map((l) => search(`latest ${l} hits`, 25).catch(() => [] as Track[])),
+      ...tags.map((t) => {
+        const tag = TAGS.find((x) => x.id === t);
+        return search(`${tag?.query ?? t}`, 20).catch(() => [] as Track[]);
+      }),
+    ]);
+
+    return shuffle(dedupe(lists.flat())).slice(0, 40);
+  });
+
+/** Radio: build a queue that continues from a seed track. */
+export const getRadio = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) =>
+    z.object({ artist: z.string().min(1).max(80), language: z.string().max(24).optional() }).parse(data),
+  )
+  .handler(async ({ data }): Promise<Track[]> => {
+    const { search } = await import("./saavn.server");
+    const results = await search(`${data.artist} ${data.language ?? ""}`.trim(), 30);
+    return shuffle(results);
+  });
+
+export const getTracksByIds = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => z.object({ ids: z.array(z.string()).max(60) }).parse(data))
+  .handler(async ({ data }): Promise<Track[]> => {
+    const { songsByIds } = await import("./saavn.server");
+    return songsByIds(data.ids);
+  });
