@@ -12,7 +12,7 @@ export const Route = createFileRoute("/library")({
       { title: "Your library — Cadence" },
       {
         name: "description",
-        content: "Your saved songs and listening history, kept on your device and ready to play offline of accounts.",
+        content: "Your saved songs and listening history on Cadence, kept on your device and one tap from playing.",
       },
       { property: "og:title", content: "Your library on Cadence" },
       { property: "og:description", content: "Saved songs and recent plays, one tap from playing." },
@@ -26,10 +26,10 @@ function LibraryPage() {
   const player = usePlayer();
   const [tab, setTab] = useState<"saved" | "recent">("saved");
 
-  const recent = useMemo(() => {
-    const byId = new Map(prefs.library.map((t) => [t.id, t]));
-    return prefs.history.map((h) => byId.get(h.id)).filter((t): t is NonNullable<typeof t> => !!t);
-  }, [prefs.history, prefs.library]);
+  const recent = useMemo(
+    () => prefs.history.map((h) => h.track).filter(Boolean),
+    [prefs.history],
+  );
 
   const list = tab === "saved" ? prefs.library : recent;
 
