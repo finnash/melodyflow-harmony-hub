@@ -1,24 +1,124 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { getFeed } from "@/lib/music.functions";
+import { madeForYou } from "@/lib/recommend";
+import { usePrefs } from "@/lib/store";
+import { usePlayer } from "@/lib/player";
+import { Shelf } from "@/components/Shelf";
+import { TrackRow } from "@/components/TrackRow";
+import { Play } from "lucide-react";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Cadence — latest Bollywood & Hollywood music, free" },
+      {
+        name: "description",
+        content:
+          "Cadence streams the latest Bollywood and Hollywood releases in full, with 8D sound, shorts and a feed that learns your taste. No ads.",
+      },
+      { property: "og:title", content: "Cadence — your music, beautifully played" },
+      {
+        property: "og:description",
+        content: "Latest Bollywood and Hollywood tracks, full length, ad free, with 8D audio.",
+      },
+    ],
+  }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Home() {
+  const navigate = useNavigate();
+  const { prefs, ready } = usePrefs();
+  const player = usePlayer();
+  const feedFn = useServerFn(getFeed);
+
+  useEffect(() => {
+    if (ready && !prefs.onboarded) void navigate({ to: "/welcome" });
+  }, [ready, prefs.onboarded, navigate]);
+
+  const languages = prefs.languages.length ? prefs.languages : ["hindi", "english"];
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["feed", languages, prefs.tags],
+    queryFn: () => feedFn({ data: { languages, tags: prefs.tags } }),
+    enabled: ready,
+    staleTime: 1000 * 60 * 10,
+  });
+
+  const picks = useMemo(
+    () => (data ? madeForYou(data.sections, prefs) : []),
+    [data, prefs],
+  );
+
+  const greeting = prefs.name ? `Good to see you, ${prefs.name}` : "Good to see you";
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <main className="page mx-auto max-w-md pt-[max(1.5rem,env(safe-area-inset-top))]">
+      <header>
+        <p className="eyebrow">{greeting}</p>
+        <h1 className="mt-2 text-[30px] leading-none">Today</h1>
+      </header>
+
+      {isLoading ? <Skeletons /> : null}
+
+      {picks.length ? (
+        <section className="mt-8 overflow-hidden rounded-2xl border border-hairline bg-surface">
+          <div className="flex items-center gap-4 p-4">
+            <div className="grid grid-cols-2 gap-0.5 overflow-hidden rounded-lg">
+              {picks.slice(0, 4).map((t) => (
+                <img key={t.id} src={t.image} alt="" width={80} height={80} className="size-9 object-cover" />
+              ))}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="eyebrow">Made for you</p>
+              <p className="mt-1 truncate text-[16px] font-medium">Your daily cadence</p>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">{picks.length} songs</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => player.playQueue(picks, 0)}
+              aria-label="Play your daily mix"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+            >
+              <Play className="size-4" />
+            </button>
+          </div>
+          <ul className="border-t border-hairline px-4 pb-2">
+            {picks.slice(0, 4).map((track, i) => (
+              <li key={track.id}>
+                <TrackRow track={track} index={i} onPlay={() => player.playQueue(picks, i)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {data?.sections.map((section, i) => (
+        <Shelf key={section.key} section={section} size={i === 0 ? "lg" : "md"} />
+      ))}
+    </main>
+  );
+}
+
+function Skeletons() {
+  return (
+    <div className="mt-8 space-y-8" aria-hidden>
+      {[0, 1].map((row) => (
+        <div key={row}>
+          <div className="h-5 w-40 rounded bg-surface-raised" />
+          <div className="mt-4 flex gap-3.5">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="w-[8.5rem] shrink-0">
+                <div className="aspect-square rounded-xl bg-surface-raised" />
+                <div className="mt-2.5 h-3 w-3/4 rounded bg-surface-raised" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

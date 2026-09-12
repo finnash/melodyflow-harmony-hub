@@ -13,7 +13,7 @@ export type Prefs = {
   languages: string[];
   tags: string[];
   library: Track[];
-  history: { id: string; artist: string; tags: string[]; at: number }[];
+  history: { id: string; artist: string; tags: string[]; at: number; track: Track }[];
   audio: {
     mode: AudioMode;
     bass: number; // -8..8 dB
@@ -115,7 +115,7 @@ export function toggleLibrary(track: Track) {
 export function recordPlay(track: Track) {
   const { history } = getPrefs();
   setPrefs({
-    history: [{ id: track.id, artist: track.artist, tags: [track.language], at: Date.now() }]
+    history: [{ id: track.id, artist: track.artist, tags: [track.language], at: Date.now(), track }]
       .concat(history.filter((h) => h.id !== track.id))
       .slice(0, 200),
   });
