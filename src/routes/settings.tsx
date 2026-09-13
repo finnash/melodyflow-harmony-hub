@@ -27,8 +27,6 @@ const MODES: { id: AudioMode; label: string }[] = [
   { id: "eight-d", label: "8D" },
 ];
 
-export default function noop() {}
-
 function SettingsPage() {
   const { prefs, update } = usePrefs();
   const audio = prefs.audio;
