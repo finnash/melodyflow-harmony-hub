@@ -46,7 +46,7 @@ function ShortsPage() {
       (entries) => {
         const visible = entries.find((e) => e.isIntersecting && e.intersectionRatio > 0.7);
         if (!visible) return;
-        const index = Number((visible.target as HTMLElement).dataset.index ?? 0);
+        const index = Number((visible.target as HTMLElement).dataset['index'] ?? 0);
         const track = data[index];
         if (track && track.id !== player.current?.id) player.playQueue(data, index);
       },
