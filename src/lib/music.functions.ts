@@ -7,7 +7,9 @@ const langSchema = z.object({
   tags: z.array(z.string()).max(12).optional(),
 });
 
-function shuffle<T>(list: T[], seed = Date.now()) {
+// Seeded per 6-hour window so a mix stays stable while you browse, but still
+// refreshes through the day.
+function shuffle<T>(list: T[], seed = Math.floor(Date.now() / 21_600_000)) {
   const out = [...list];
   let s = seed % 2147483647;
   for (let i = out.length - 1; i > 0; i--) {
