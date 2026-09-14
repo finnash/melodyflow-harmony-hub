@@ -40,6 +40,21 @@ const MODE_PRESETS: Record<AudioMode, { bass: number; treble: number; depth: num
   "eight-d": { bass: 3, treble: 1.5, depth: 0.95 },
 };
 
+// Battery law: Web Audio is only worth its cost when a setting actually changes the
+// sound. Routing audio through an AudioContext blocks Android's hardware audio
+// offload path, which measurably heats the device on long listens, so Normal mode
+// with no EQ trim stays on the bare audio element.
+function needsGraph(audio: ReturnType<typeof getPrefs>["audio"]) {
+  const preset = MODE_PRESETS[audio.mode];
+  return (
+    preset.depth !== 0 ||
+    preset.bass !== 0 ||
+    preset.treble !== 0 ||
+    audio.bass !== 0 ||
+    audio.treble !== 0
+  );
+}
+
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { prefs } = usePrefs();
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -50,6 +65,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     panner: StereoPannerNode;
     lfo: OscillatorNode;
     depth: GainNode;
+    lfoRunning: boolean;
   } | null>(null);
 
   const [state, setState] = useState<PlayerState>({
@@ -70,10 +86,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     el.crossOrigin = "anonymous";
     audioRef.current = el;
 
-    const onTime = () => setState((s) => ({ ...s, position: el.currentTime }));
+    // Throttled to whole seconds: the progress UI has no finer resolution, and
+    // re-rendering the tree four times a second was burning battery.
+    let lastSecond = -1;
+    const onTime = () => {
+      const second = Math.floor(el.currentTime);
+      if (second === lastSecond) return;
+      lastSecond = second;
+      setState((s) => ({ ...s, position: el.currentTime }));
+    };
     const onMeta = () => setState((s) => ({ ...s, duration: el.duration || 0 }));
     const onPlay = () => setState((s) => ({ ...s, playing: true, loading: false }));
-    const onPause = () => setState((s) => ({ ...s, playing: false }));
+    const onPause = () => {
+      setState((s) => ({ ...s, playing: false }));
+      const g = graphRef.current;
+      if (g && g.ctx.state === "running") void g.ctx.suspend();
+    };
     const onWaiting = () => setState((s) => ({ ...s, loading: true }));
     const onPlaying = () => setState((s) => ({ ...s, loading: false }));
 
@@ -95,10 +123,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // --- effects graph (built on first play, needs a user gesture) -----------
+  // --- effects graph (built lazily, only when a setting needs it) ----------
   const ensureGraph = useCallback(() => {
     const el = audioRef.current;
-    if (!el || graphRef.current) return graphRef.current;
+    if (!el) return null;
+    if (graphRef.current) return graphRef.current;
     try {
       const ctx = new AudioContext();
       const source = ctx.createMediaElementSource(el);
@@ -114,9 +143,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const depth = ctx.createGain();
       depth.gain.value = 0;
       lfo.connect(depth).connect(panner.pan);
-      lfo.start();
       source.connect(bass).connect(treble).connect(panner).connect(ctx.destination);
-      graphRef.current = { ctx, bass, treble, panner, lfo, depth };
+      graphRef.current = { ctx, bass, treble, panner, lfo, depth, lfoRunning: false };
     } catch {
       graphRef.current = null;
     }
@@ -125,17 +153,42 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   // apply audio settings whenever they change
   useEffect(() => {
-    const g = graphRef.current;
     const el = audioRef.current;
     if (el) el.volume = prefs.audio.volume;
+    const wanted = needsGraph(prefs.audio);
+    const g = wanted ? ensureGraph() : graphRef.current;
     if (!g) return;
+
     const preset = MODE_PRESETS[prefs.audio.mode];
     g.bass.gain.value = preset.bass + prefs.audio.bass;
     g.treble.gain.value = preset.treble + prefs.audio.treble;
     g.depth.gain.value = preset.depth;
     g.lfo.frequency.value = 1 / Math.max(2, prefs.audio.spatialSpeed);
-    if (preset.depth === 0) g.panner.pan.value = 0;
-  }, [prefs.audio]);
+
+    if (preset.depth === 0) {
+      g.panner.pan.value = 0;
+      if (g.lfoRunning) {
+        try {
+          g.lfo.stop();
+        } catch {
+          /* already stopped */
+        }
+        g.lfoRunning = false;
+      }
+    } else if (!g.lfoRunning) {
+      try {
+        g.lfo.start();
+        g.lfoRunning = true;
+      } catch {
+        /* an oscillator can only start once; recreate on next mode switch */
+      }
+    }
+  }, [prefs.audio, ensureGraph]);
+
+  const resumeGraph = useCallback(() => {
+    const g = needsGraph(getPrefs().audio) ? ensureGraph() : graphRef.current;
+    if (g && g.ctx.state === "suspended") void g.ctx.resume();
+  }, [ensureGraph]);
 
   // --- playback ------------------------------------------------------------
   const load = useCallback(
@@ -144,23 +197,33 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (!el) return;
       el.src = track.url;
       el.load();
-      setState((s) => ({ ...s, current: track, position: 0, duration: track.duration, loading: true }));
+      setState((s) => ({
+        ...s,
+        current: track,
+        position: 0,
+        duration: track.duration,
+        loading: true,
+      }));
       recordPlay(track);
       if (autoplay) {
-        ensureGraph();
-        void graphRef.current?.ctx.resume();
+        resumeGraph();
         void el.play().catch(() => setState((s) => ({ ...s, playing: false, loading: false })));
       }
       if ("mediaSession" in navigator) {
+        const artwork = ["96x96", "192x192", "256x256", "384x384", "512x512"].map((sizes) => ({
+          src: track.image,
+          sizes,
+          type: "image/jpeg",
+        }));
         navigator.mediaSession.metadata = new MediaMetadata({
           title: track.title,
           artist: track.artist,
-          album: track.album,
-          artwork: [{ src: track.image, sizes: "500x500", type: "image/jpeg" }],
+          album: track.album || "Cadence",
+          artwork,
         });
       }
     },
-    [ensureGraph],
+    [resumeGraph],
   );
 
   const goTo = useCallback(
@@ -230,13 +293,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const el = audioRef.current;
     if (!el || !state.current) return;
     if (el.paused) {
-      ensureGraph();
-      void graphRef.current?.ctx.resume();
+      resumeGraph();
       void el.play();
     } else {
       el.pause();
     }
-  }, [ensureGraph, state.current]);
+  }, [resumeGraph, state.current]);
 
   const seek = useCallback((seconds: number) => {
     const el = audioRef.current;
