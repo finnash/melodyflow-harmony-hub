@@ -1,10 +1,12 @@
 {
+  "id": "/",
   "name": "Cadence",
   "short_name": "Cadence",
   "description": "The latest Bollywood and Hollywood music, full length and ad free, with 8D sound.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
   "orientation": "portrait",
   "background_color": "#191713",
   "theme_color": "#191713",
@@ -27,6 +29,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "/icons/splash-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

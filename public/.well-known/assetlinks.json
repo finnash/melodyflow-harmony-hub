@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.lovable.melodyflow_harmony_hub.twa",
+      "sha256_cert_fingerprints": [
+        "60:FC:98:86:AC:AF:BF:ED:CC:5B:AE:47:F0:DF:2C:88:09:EB:3D:32:6B:CC:E3:1C:08:6C:19:C1:75:BF:3D:B1"
+      ]
+    }
+  }
+]
