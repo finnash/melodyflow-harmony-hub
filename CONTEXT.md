@@ -180,6 +180,36 @@ speculative complexity.
 | v11 | Hardening: analytics, crash reporting, rate limits, moderation, performance pass |
 | v12 | Final: full authentication, billing if any, store-ready release |
 
+## 6b. Android shell law (learned from the first APK test)
+
+The APK is a Trusted Web Activity. Android only hides the URL bar, the page-load
+progress line, and the Chrome badge on the media notification when it can verify that
+the app and the site share an owner. Therefore:
+
+- `public/.well-known/assetlinks.json` must always exist and must always carry the
+  SHA-256 fingerprint of the **same** signing key (`signing.keystore` from the
+  original PWABuilder package). A new key silently reverts the app to a browser tab.
+- The manifest's `background_color` and the icon PNG backgrounds must be the exact
+  same value (`#191713`). The TWA splash centres the icon on `background_color`; any
+  difference shows up as a visible square and ruins the first screen.
+- Icons in `public/icons/` are generated from `src/assets/cadence-icon.png` on the
+  matching background: 192, 512, maskable 512, and a 1024 splash source.
+- What a publish updates: every screen, all logic, the catalogue, the player. What
+  needs an APK rebuild: app name, package name, launcher icon, splash, orientation.
+
+## 6c. Battery law
+
+Never route audio through Web Audio unless a setting actually changes the sound. An
+`AudioContext` blocks Android's hardware audio offload path, which heats the device on
+long listens. Normal mode with flat EQ plays on a bare audio element; the graph is
+built lazily on first use of Warm/Wide/8D or a non-zero EQ trim, the 8D oscillator
+runs only while a spatial mode is engaged, and the context is suspended on pause.
+Playback progress updates once per second — never per `timeupdate` event.
+
+See `feedback.md` for the test log and diagnoses, and `features.md` for the agreed
+post-v1 feature spec (accounts, profiles, presence, buds, sharing and scores, music
+rooms, lyrics).
+
 ## 7. Working agreements
 
 - Change the catalogue only in `src/lib/saavn.server.ts`.
