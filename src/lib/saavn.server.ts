@@ -192,9 +192,20 @@ export async function search(query: string, count = 30): Promise<Track[]> {
     .slice(0, count);
 }
 
+// The same recording is listed once per album/compilation it appears on, so an id
+// check is not enough — collapse on title plus lead artist too.
 function dedupeTracks(list: Track[]) {
-  const seen = new Set<string>();
-  return list.filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)));
+  const ids = new Set<string>();
+  const songs = new Set<string>();
+  return list.filter((t) => {
+    const fingerprint = `${t.title.toLowerCase().replace(/\s*\(from[^)]*\)/g, "").trim()}|${
+      t.artist.toLowerCase().split(",")[0]?.trim() ?? ""
+    }`;
+    if (ids.has(t.id) || songs.has(fingerprint)) return false;
+    ids.add(t.id);
+    songs.add(fingerprint);
+    return true;
+  });
 }
 
 export async function songsByIds(ids: string[]): Promise<Track[]> {
