@@ -175,11 +175,15 @@ export async function search(query: string, count = 30): Promise<Track[]> {
     ).catch(() => ({}) as { songs?: { data?: unknown } }),
   ]);
 
-  const merged = dedupeTracks([
-    ...clean(auto?.songs?.data),
-    ...clean(pageOne?.results),
-    ...clean(pageTwo?.results),
-  ]);
+  // Autocomplete returns the catalogue's own "top hits" for a query but without a
+  // stream URL, so resolve those ids to full, playable songs.
+  const topIds = (Array.isArray(auto?.songs?.data) ? auto.songs.data : [])
+    .map((s) => (s as { id?: string })?.id)
+    .filter((id): id is string => Boolean(id))
+    .slice(0, 8);
+  const topHits = topIds.length ? await songsByIds(topIds).catch(() => [] as Track[]) : [];
+
+  const merged = dedupeTracks([...topHits, ...clean(pageOne?.results), ...clean(pageTwo?.results)]);
 
   return merged
     .map((track, i) => ({ track, score: relevance(track, query) - i * 0.01 }))
