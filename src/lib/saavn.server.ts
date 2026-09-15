@@ -113,11 +113,84 @@ export async function trending(language: string): Promise<Track[]> {
   return clean(data);
 }
 
+// The catalogue's song index is heavily polluted with karaoke, instrumental and
+// cover re-uploads that outrank the real recording. These patterns demote them.
+const JUNK = [
+  "karaoke",
+  "instrumental",
+  "cover version",
+  "(cover)",
+  "tribute",
+  "originally perfomed",
+  "originally performed",
+  "made popular by",
+  "in the style of",
+  "nightcore",
+  "slowed",
+  "reverb",
+  "bass boosted",
+  "8d",
+  "lofi",
+  "lo-fi",
+  "ringtone",
+  "backing track",
+  "piano version",
+  "marimba",
+  "hyperpop",
+  "remake",
+];
+
+function relevance(track: Track, query: string) {
+  const q = query.toLowerCase().trim();
+  const title = track.title.toLowerCase();
+  const haystack = `${title} ${track.album.toLowerCase()} ${track.artist.toLowerCase()}`;
+
+  let score = 0;
+  if (title === q) score += 6;
+  else if (title.startsWith(q)) score += 4;
+  else if (title.includes(q)) score += 2;
+
+  // every query word that lands on the artist is a strong signal
+  const words = q.split(/\s+/).filter((w) => w.length > 2);
+  const artist = track.artist.toLowerCase();
+  score += words.filter((w) => artist.includes(w)).length * 2;
+
+  for (const bad of JUNK) if (haystack.includes(bad)) score -= 5;
+  if (track.duration >= 90) score += 1;
+  return score;
+}
+
 export async function search(query: string, count = 30): Promise<Track[]> {
-  const data = await call<{ results?: unknown }>(
-    `__call=search.getResults&q=${encodeURIComponent(query)}&p=1&n=${count}`,
-  );
-  return clean(data?.results);
+  // Read two pages plus the autocomplete index, then rank — one page of the raw
+  // index is mostly covers, so there is nothing good to rank without the width.
+  const [pageOne, pageTwo, auto] = await Promise.all([
+    call<{ results?: unknown }>(
+      `__call=search.getResults&q=${encodeURIComponent(query)}&p=1&n=${Math.min(count, 40)}`,
+    ).catch(() => ({}) as { results?: unknown }),
+    call<{ results?: unknown }>(
+      `__call=search.getResults&q=${encodeURIComponent(query)}&p=2&n=${Math.min(count, 40)}`,
+    ).catch(() => ({}) as { results?: unknown }),
+    call<{ songs?: { data?: unknown } }>(
+      `__call=autocomplete.get&query=${encodeURIComponent(query)}&cc=in&includeMetaTags=1`,
+    ).catch(() => ({}) as { songs?: { data?: unknown } }),
+  ]);
+
+  const merged = dedupeTracks([
+    ...clean(auto?.songs?.data),
+    ...clean(pageOne?.results),
+    ...clean(pageTwo?.results),
+  ]);
+
+  return merged
+    .map((track, i) => ({ track, score: relevance(track, query) - i * 0.01 }))
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.track)
+    .slice(0, count);
+}
+
+function dedupeTracks(list: Track[]) {
+  const seen = new Set<string>();
+  return list.filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)));
 }
 
 export async function songsByIds(ids: string[]): Promise<Track[]> {
