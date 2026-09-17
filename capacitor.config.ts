@@ -1,0 +1,26 @@
+import type { CapacitorConfig } from "@capacitor/cli";
+
+const config: CapacitorConfig = {
+  appId: "app.lovable.melodyflow_harmony_hub.twa",
+  appName: "Cadence",
+  webDir: "native-web",
+  server: {
+    url: "https://melodyflow-harmony-hub.lovable.app",
+    cleartext: false,
+    allowNavigation: ["melodyflow-harmony-hub.lovable.app"],
+  },
+  android: {
+    backgroundColor: "#191713",
+  },
+  plugins: {
+    SplashScreen: {
+      launchAutoHide: true,
+      launchShowDuration: 650,
+      backgroundColor: "#191713",
+      androidScaleType: "CENTER_INSIDE",
+      showSpinner: false,
+    },
+  },
+};
+
+export default config;
