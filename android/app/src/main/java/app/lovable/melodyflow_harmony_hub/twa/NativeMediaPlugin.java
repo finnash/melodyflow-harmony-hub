@@ -6,6 +6,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import androidx.core.content.ContextCompat;
 
 @CapacitorPlugin(name = "NativeMedia")
 public class NativeMediaPlugin extends Plugin {
@@ -22,7 +23,7 @@ public class NativeMediaPlugin extends Plugin {
         intent.putExtra("title", call.getString("title", "Cadence"));
         intent.putExtra("artist", call.getString("artist", ""));
         intent.putExtra("playing", Boolean.TRUE.equals(call.getBoolean("playing", false)));
-        getContext().startForegroundService(intent);
+        ContextCompat.startForegroundService(getContext(), intent);
         call.resolve();
     }
 
