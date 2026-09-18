@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Heart, Pause, Play, Volume2 } from "lucide-react";
 import { getShorts } from "@/lib/music.functions";
 import { usePlayer } from "@/lib/player";
@@ -29,6 +29,8 @@ function ShortsPage() {
   const player = usePlayer();
   const shortsFn = useServerFn(getShorts);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [visibleIndex, setVisibleIndex] = useState(0);
   const languages = prefs.languages.length ? prefs.languages : ["hindi", "english"];
 
   const { data } = useQuery({
@@ -38,7 +40,17 @@ function ShortsPage() {
     staleTime: 1000 * 60 * 15,
   });
 
-  // Play whichever card is centred in the viewport.
+  const settleOnTrack = useCallback(
+    (index: number) => {
+      if (!data) return;
+      const track = data[index];
+      if (!track || track.id === player.current?.id) return;
+      player.playQueue(data, index);
+    },
+    [data, player.current?.id, player.playQueue],
+  );
+
+  // Wait for scrolling to settle before playing. Intermediate cards never reach audio.
   useEffect(() => {
     const root = containerRef.current;
     if (!root || !data?.length) return;
@@ -47,21 +59,24 @@ function ShortsPage() {
         const visible = entries.find((e) => e.isIntersecting && e.intersectionRatio > 0.7);
         if (!visible) return;
         const index = Number((visible.target as HTMLElement).dataset['index'] ?? 0);
-        const track = data[index];
-        if (track && track.id !== player.current?.id) player.playQueue(data, index);
+        setVisibleIndex(index);
+        if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = setTimeout(() => settleOnTrack(index), 220);
       },
       { root, threshold: [0.7] },
     );
     root.querySelectorAll("[data-index]").forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [data, player]);
+    return () => {
+      observer.disconnect();
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    };
+  }, [data, settleOnTrack]);
 
   return (
     <main className="fixed inset-0 bg-background">
       <div
         ref={containerRef}
         className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto"
-        style={{ paddingBottom: 0 }}
       >
         {!data?.length ? (
           <div className="grid h-full place-items-center px-8 text-center">
@@ -76,15 +91,9 @@ function ShortsPage() {
             <section
               key={track.id}
               data-index={i}
-              className="relative flex h-full snap-start flex-col justify-end overflow-hidden"
+               className="shorts-card relative flex h-full snap-start flex-col justify-end overflow-hidden"
               style={{ height: "100dvh" }}
             >
-              <img
-                src={track.image}
-                alt=""
-                className="absolute inset-0 size-full scale-110 object-cover opacity-35 blur-xl"
-                aria-hidden
-              />
               <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/30" aria-hidden />
 
               <div className="relative flex flex-1 items-center justify-center px-10 pt-[max(3rem,env(safe-area-inset-top))]">
@@ -93,6 +102,8 @@ function ShortsPage() {
                   alt={`${track.title} cover art`}
                   width={640}
                   height={640}
+                  loading={i <= visibleIndex + 1 ? "eager" : "lazy"}
+                  decoding="async"
                   className={cn(
                     "aspect-square w-full max-w-[16rem] rounded-2xl border border-hairline object-cover shadow-lift transition-transform duration-500",
                     active && player.playing ? "scale-100" : "scale-95",

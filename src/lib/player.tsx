@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { Track } from "./music";
 import { getPrefs, recordPlay, usePrefs, type AudioMode } from "./store";
+import { isNativeAndroid, listenToNativeMedia, updateNativeMedia } from "./native-media";
 
 type PlayerState = {
   queue: Track[];
@@ -114,12 +115,25 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
     return () => {
       el.pause();
+      el.removeAttribute("src");
+      el.load();
       el.removeEventListener("timeupdate", onTime);
       el.removeEventListener("loadedmetadata", onMeta);
       el.removeEventListener("play", onPlay);
       el.removeEventListener("pause", onPause);
       el.removeEventListener("waiting", onWaiting);
       el.removeEventListener("playing", onPlaying);
+      const graph = graphRef.current;
+      graphRef.current = null;
+      if (graph) {
+        try {
+          graph.lfo.stop();
+        } catch {
+          /* already stopped */
+        }
+        void graph.ctx.close();
+      }
+      audioRef.current = null;
     };
   }, []);
 
@@ -209,7 +223,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         resumeGraph();
         void el.play().catch(() => setState((s) => ({ ...s, playing: false, loading: false })));
       }
-      if ("mediaSession" in navigator) {
+      if (!isNativeAndroid() && "mediaSession" in navigator) {
         const artwork = ["96x96", "192x192", "256x256", "384x384", "512x512"].map((sizes) => ({
           src: track.image,
           sizes,
@@ -307,11 +321,35 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   // lock-screen / notification controls
   useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
+    if (isNativeAndroid() || !("mediaSession" in navigator)) return;
     navigator.mediaSession.setActionHandler("play", () => toggle());
     navigator.mediaSession.setActionHandler("pause", () => toggle());
     navigator.mediaSession.setActionHandler("nexttrack", () => next());
     navigator.mediaSession.setActionHandler("previoustrack", () => prev());
+  }, [next, prev, toggle]);
+
+  // Android owns the notification and lock-screen identity; the web player remains
+  // the single audio source so effects and queue state never run twice.
+  useEffect(() => {
+    if (!state.current || !isNativeAndroid()) return;
+    void updateNativeMedia(state.current.title, state.current.artist, state.playing);
+  }, [state.current, state.playing]);
+
+  useEffect(() => {
+    let disposed = false;
+    let handle: Awaited<ReturnType<typeof listenToNativeMedia>> = null;
+    void listenToNativeMedia((action) => {
+      if (action === "toggle") toggle();
+      if (action === "next") next();
+      if (action === "previous") prev();
+    }).then((listenerHandle) => {
+      if (disposed) void listenerHandle?.remove();
+      else handle = listenerHandle;
+    });
+    return () => {
+      disposed = true;
+      void handle?.remove();
+    };
   }, [next, prev, toggle]);
 
   const api = useMemo<PlayerApi>(

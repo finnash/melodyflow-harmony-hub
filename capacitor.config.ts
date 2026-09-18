@@ -6,6 +6,7 @@ const config: CapacitorConfig = {
   webDir: "native-web",
   server: {
     url: "https://melodyflow-harmony-hub.lovable.app",
+    errorPath: "index.html",
     cleartext: false,
     allowNavigation: ["melodyflow-harmony-hub.lovable.app"],
   },
