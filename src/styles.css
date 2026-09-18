@@ -170,3 +170,9 @@
 @utility marquee-fade {
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
+
+@utility shorts-card {
+  contain: layout paint style;
+  content-visibility: auto;
+  contain-intrinsic-size: 100dvh;
+}

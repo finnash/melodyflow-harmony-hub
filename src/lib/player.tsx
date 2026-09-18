@@ -114,12 +114,25 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
     return () => {
       el.pause();
+      el.removeAttribute("src");
+      el.load();
       el.removeEventListener("timeupdate", onTime);
       el.removeEventListener("loadedmetadata", onMeta);
       el.removeEventListener("play", onPlay);
       el.removeEventListener("pause", onPause);
       el.removeEventListener("waiting", onWaiting);
       el.removeEventListener("playing", onPlaying);
+      const graph = graphRef.current;
+      graphRef.current = null;
+      if (graph) {
+        try {
+          graph.lfo.stop();
+        } catch {
+          /* already stopped */
+        }
+        void graph.ctx.close();
+      }
+      audioRef.current = null;
     };
   }, []);
 
