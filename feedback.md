@@ -141,3 +141,45 @@ Worth recording because it changes how testing rounds work.
 - **Always reuse the same signing key** (`signing.keystore` from the uploaded
   package). A new key changes the fingerprint, breaks assetlinks verification, and
   brings the URL bar straight back.
+
+---
+
+## Round 2 — 17 Sep 2026, permanent Android migration
+
+### 1. Fresh PWABuilder APK brought the URL bar back — REPLACED
+
+**Observed:** rebuilding from the public URL generated another APK with the URL bar,
+Chrome menu and browser loading state.
+
+**Diagnosed:** every fresh PWABuilder run generated a different signing certificate.
+The public verification file correctly trusts the original certificate, so Android
+rejected the new certificate and opened a Chrome Custom Tab. Website changes cannot
+repair a mismatched APK certificate.
+
+**Resolution:** Cadence now has a permanent Capacitor Android project using the
+existing package ID. PWABuilder is removed from the release workflow. Every release
+increments one version code and is signed with the original private keystore, making
+it an upgrade to the same installed app.
+
+### 2. Offline launch exposed Chrome's website error — FIXED IN NATIVE PROJECT
+
+**Observed:** launching without internet showed a website failure and browser UI.
+
+**Resolution:** the APK now bundles a local Cadence reconnect screen. A controlled
+offline cache also retains previously visited app screens after first online use.
+Neither path opens Chrome. Offline audio remains reserved for the download feature.
+
+### 3. Fast Shorts scrolling skipped multiple tracks — FIXED
+
+**Observed:** a quick swipe across two or three cards started intermediate tracks.
+
+**Resolution:** autoplay now waits 220ms for the scroll position to settle. Off-screen
+cover art is lazy-decoded, the blurred full-screen duplicate image was removed, and
+off-screen cards use rendering containment to reduce heat and battery work.
+
+### 4. Playback ownership and heat follow-up — IMPROVED
+
+The native build now owns its Android media service and Cadence-branded notification,
+while the web player remains the only audio source. Playback resources are closed on
+teardown, Normal mode stays outside Web Audio, and Shorts no longer rebuilds its
+observer on every progress update.
