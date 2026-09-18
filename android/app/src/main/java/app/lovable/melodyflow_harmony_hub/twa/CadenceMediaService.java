@@ -10,7 +10,6 @@ import android.os.Build;
 import android.os.IBinder;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
-import androidx.core.content.ContextCompat;
 import android.support.v4.media.session.MediaSessionCompat;
 
 public class CadenceMediaService extends Service {

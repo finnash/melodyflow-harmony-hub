@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PlayerProvider } from "../lib/player";
 import { PlayerDock } from "../components/PlayerDock";
 import { TabBar } from "../components/TabBar";
+import { registerOfflineSupport } from "../lib/register-offline";
 
 function NotFoundComponent() {
   return (
@@ -137,6 +138,10 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const chrome = pathname !== "/welcome";
+
+  useEffect(() => {
+    void registerOfflineSupport();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
