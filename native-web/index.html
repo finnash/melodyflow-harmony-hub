@@ -21,9 +21,22 @@
       <section>
         <img src="./cadence-icon.png" alt="" />
         <h1>Cadence</h1>
-        <p>You’re offline. Your connection will be restored automatically.</p>
-        <button type="button" onclick="location.reload()">Try again</button>
+        <p>No connection. Cadence will resume automatically when you’re back online.</p>
+        <button type="button" id="retry">Try again</button>
       </section>
     </main>
+    <script>
+      const appUrl = "https://melodyflow-harmony-hub.lovable.app";
+      const reconnect = async () => {
+        if (!navigator.onLine) return;
+        try {
+          await fetch(appUrl, { mode: "no-cors", cache: "no-store" });
+          location.replace(appUrl);
+        } catch {}
+      };
+      document.querySelector("#retry").addEventListener("click", reconnect);
+      window.addEventListener("online", reconnect);
+      setInterval(reconnect, 5000);
+    </script>
   </body>
 </html>
