@@ -1,7 +1,9 @@
-# Cadence — Feature Backlog (from the 14 Sep 2026 session)
+# Cadence — Real Version 1 Feature Specification
 
-This is the agreed baseline for everything after v1. `CONTEXT.md` stays the design and
-pipeline law; this file is the functional spec. Nothing here is built yet.
+This is the agreed baseline for the real Version 1. The current player/catalogue app is
+the pre-V1 foundation. `CONTEXT.md` stays the design and pipeline law;
+`compilation.md` defines the four-set build and release sequence. Nothing below is
+complete yet.
 
 ---
 
@@ -91,11 +93,14 @@ pipeline law; this file is the functional spec. Nothing here is built yet.
 
 ---
 
-## Build order (proposed)
+## Real Version 1 build order
 
-1. Accounts, username claim, account-bound onboarding, profile page. *(v5-ish)*
-2. Presence plus now-streaming sync. *(v6)*
-3. Buds, sharing, approval cards, score and taste score. *(v8)*
-4. Music rooms. *(v8-v9)*
-5. Lyrics. *(v3, can land earlier — it has no dependencies)*
-6. Catalogue widening. *(continuous, then v10)*
+1. **Set 1:** accounts, username claim, account-bound onboarding, compact profile, and
+   full profile page.
+2. **Set 2:** presence, now-streaming sync, song of the day, stats, and badge display.
+3. **Set 3:** buds, song-only sharing, approval cards, score, and taste score.
+4. **Set 4:** rooms, 15-second invites, synchronized playback privileges, and room chat.
+
+Lyrics and catalogue widening are independent tracks and do not interrupt the four-set
+social dependency chain. Native offline downloads, push notifications, lock-screen
+presentation, and widgets follow the feature baseline as defined in `compilation.md`.

@@ -1,8 +1,9 @@
 # Cadence — Product & Build Context
 
-Single source of truth for every future version. Read this before changing anything.
-Roadmap: **v1 → v12**. v1 is a real, usable testing build. v12 is the finished product
-with accounts and full authentication.
+Single source of truth for the product, design, catalogue, and performance laws. Read
+this before changing anything. `compilation.md` defines the current release sequence.
+The existing anonymous build is the pre-V1 foundation; the real Version 1 includes
+accounts, profiles, presence, buds, sharing, and rooms.
 
 ---
 
@@ -15,12 +16,11 @@ two- or three-word mashup.
 Punjabi, Tamil, Telugu, Marathi) releases, full-length, ad-free, instant playback, with
 real audio control and a feed that learns taste.
 
-**Delivery:** the web app is wrapped as an APK using PWABuilder against the published
-URL. So `public/manifest.webmanifest`, the icon set in `public/icons/`, `display:
-standalone`, `theme_color`, and `apple-touch-icon` must always stay valid. Do **not**
-add a service worker or offline caching unless offline listening is explicitly
-requested — installability alone does not need one, and a stale worker breaks the
-installed app.
+**Delivery:** the web app runs inside the permanent Capacitor Android project. The
+original PWABuilder package supplied the package identity and signing key, but
+PWABuilder is no longer the release workflow. Web features update through publishing;
+native services and permissions require a newly signed Android build. The APK bundles a
+guarded offline/reconnect shell; offline song downloads remain a later native feature.
 
 ---
 
@@ -91,15 +91,15 @@ Modes: Normal (untouched), Warm, Wide, 8D. The graph is created on the first pla
 (browsers require it) and every setting is applied live. `MediaSession` is wired so
 lock-screen and notification controls work inside the APK.
 
-**Recommendation algorithm (v1, on-device, instant).** Score = language match (+3) +
+**Recommendation algorithm (pre-V1 foundation, on-device, instant).** Score = language match (+3) +
 recency of release (up to +3) + weighted artist affinity from play history and saved
 songs (recent plays weigh more) − a penalty for songs already heard. It runs over pages
 already fetched, so it adds no network latency. Selected mood tags drive which shelves
 get requested at all. v2+ can move this server-side with co-listen data.
 
-**State in v1.** No accounts, by design — everything lives in `localStorage` per device.
-That is why 10 testers never collide: there is no shared mutable state to corrupt.
-Accounts, cloud-synced playlists and real auth arrive later per the roadmap.
+**Current pre-V1 state.** Preferences, library, and history live in `localStorage` per
+device. Real Version 1 replaces this with authenticated Lovable Cloud identity and
+migrates the device library/history once after sign-in.
 
 ---
 
@@ -150,7 +150,7 @@ speculative complexity.
 
 ---
 
-## 5. What v1 ships
+## 5. What the pre-V1 foundation already ships
 
 - 3-step onboarding: name → languages → mood tags.
 - **Today** — a personal "Made for you" mix plus trending and fresh shelves per chosen
@@ -164,7 +164,11 @@ speculative complexity.
   4 sound modes, lock-screen controls, persistent mini bar + full now-playing sheet.
 - Installable: manifest + icon set ready for PWABuilder → APK.
 
-## 6. Roadmap v2 → v12
+## 6. Superseded historical roadmap
+
+The table below records the original numbering only. It is superseded by the four-set
+real Version 1 plan in `compilation.md`; do not use these old version labels to schedule
+new work.
 
 | Version | Focus |
 | --- | --- |
@@ -182,9 +186,9 @@ speculative complexity.
 
 ## 6b. Android shell law (learned from the first APK test)
 
-The APK is a Trusted Web Activity. Android only hides the URL bar, the page-load
-progress line, and the Chrome badge on the media notification when it can verify that
-the app and the site share an owner. Therefore:
+The first APK was a Trusted Web Activity, which exposed Chrome when signing verification
+failed. Cadence now uses a permanent Capacitor Android project. The following identity
+rules remain mandatory for upgrade continuity and any verified web association:
 
 - `public/.well-known/assetlinks.json` must always exist and must always carry the
   SHA-256 fingerprint of the **same** signing key (`signing.keystore` from the
@@ -194,8 +198,9 @@ the app and the site share an owner. Therefore:
   difference shows up as a visible square and ruins the first screen.
 - Icons in `public/icons/` are generated from `src/assets/cadence-icon.png` on the
   matching background: 192, 512, maskable 512, and a 1024 splash source.
-- What a publish updates: every screen, all logic, the catalogue, the player. What
-  needs an APK rebuild: app name, package name, launcher icon, splash, orientation.
+- What a publish updates: screens, logic, catalogue, profiles, social features, and most
+  player behavior. Native permissions, services, push, widgets, launcher, splash, and
+  orientation require a higher signed Android build.
 
 ## 6c. Battery law
 
@@ -206,9 +211,8 @@ built lazily on first use of Warm/Wide/8D or a non-zero EQ trim, the 8D oscillat
 runs only while a spatial mode is engaged, and the context is suspended on pause.
 Playback progress updates once per second — never per `timeupdate` event.
 
-See `feedback.md` for the test log and diagnoses, and `features.md` for the agreed
-post-v1 feature spec (accounts, profiles, presence, buds, sharing and scores, music
-rooms, lyrics).
+See `feedback.md` for the test log, `features.md` for the real Version 1 feature spec,
+and `compilation.md` for the four-set sequence and signed APK checkpoint.
 
 ## 7. Working agreements
 
