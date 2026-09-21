@@ -14,16 +14,450 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      daily_songs: {
+        Row: {
+          created_at: string
+          id: string
+          local_date: string
+          timezone: string
+          track_album: string
+          track_artist: string
+          track_duration: number
+          track_id: string
+          track_image: string
+          track_title: string
+          track_url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          local_date: string
+          timezone: string
+          track_album?: string
+          track_artist: string
+          track_duration?: number
+          track_id: string
+          track_image: string
+          track_title: string
+          track_url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          local_date?: string
+          timezone?: string
+          track_album?: string
+          track_artist?: string
+          track_duration?: number
+          track_id?: string
+          track_image?: string
+          track_title?: string
+          track_url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      friendships: {
+        Row: {
+          addressee_id: string
+          blocked_by: string | null
+          created_at: string
+          id: string
+          last_shared_on: string | null
+          requester_id: string
+          state: Database["public"]["Enums"]["friendship_state"]
+          streak_days: number
+          updated_at: string
+        }
+        Insert: {
+          addressee_id: string
+          blocked_by?: string | null
+          created_at?: string
+          id?: string
+          last_shared_on?: string | null
+          requester_id: string
+          state?: Database["public"]["Enums"]["friendship_state"]
+          streak_days?: number
+          updated_at?: string
+        }
+        Update: {
+          addressee_id?: string
+          blocked_by?: string | null
+          created_at?: string
+          id?: string
+          last_shared_on?: string | null
+          requester_id?: string
+          state?: Database["public"]["Enums"]["friendship_state"]
+          streak_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      listening_events: {
+        Row: {
+          id: number
+          listened_seconds: number
+          played_at: string
+          track_artist: string
+          track_id: string
+          track_image: string
+          track_title: string
+          user_id: string
+        }
+        Insert: {
+          id?: never
+          listened_seconds?: number
+          played_at?: string
+          track_artist: string
+          track_id: string
+          track_image: string
+          track_title: string
+          user_id: string
+        }
+        Update: {
+          id?: never
+          listened_seconds?: number
+          played_at?: string
+          track_artist?: string
+          track_id?: string
+          track_image?: string
+          track_title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      presence: {
+        Row: {
+          heartbeat_at: string
+          is_playing: boolean
+          last_active_at: string
+          playback_position: number
+          playback_started_at: string | null
+          state: Database["public"]["Enums"]["presence_state"]
+          track_album: string | null
+          track_artist: string | null
+          track_duration: number | null
+          track_id: string | null
+          track_image: string | null
+          track_title: string | null
+          track_url: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          heartbeat_at?: string
+          is_playing?: boolean
+          last_active_at?: string
+          playback_position?: number
+          playback_started_at?: string | null
+          state?: Database["public"]["Enums"]["presence_state"]
+          track_album?: string | null
+          track_artist?: string | null
+          track_duration?: number | null
+          track_id?: string | null
+          track_image?: string | null
+          track_title?: string | null
+          track_url?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          heartbeat_at?: string
+          is_playing?: boolean
+          last_active_at?: string
+          playback_position?: number
+          playback_started_at?: string | null
+          state?: Database["public"]["Enums"]["presence_state"]
+          track_album?: string | null
+          track_artist?: string | null
+          track_duration?: number | null
+          track_id?: string | null
+          track_image?: string | null
+          track_title?: string | null
+          track_url?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          approval_positive: number
+          approval_total: number
+          avatar_path: string | null
+          created_at: string
+          custom_status: string
+          device_migrated_at: string | null
+          display_name: string
+          genres: string[]
+          languages: string[]
+          onboarding_complete: boolean
+          score: number
+          selected_artists: string[]
+          taste_score: number
+          updated_at: string
+          user_id: string
+          username: string | null
+        }
+        Insert: {
+          approval_positive?: number
+          approval_total?: number
+          avatar_path?: string | null
+          created_at?: string
+          custom_status?: string
+          device_migrated_at?: string | null
+          display_name?: string
+          genres?: string[]
+          languages?: string[]
+          onboarding_complete?: boolean
+          score?: number
+          selected_artists?: string[]
+          taste_score?: number
+          updated_at?: string
+          user_id: string
+          username?: string | null
+        }
+        Update: {
+          approval_positive?: number
+          approval_total?: number
+          avatar_path?: string | null
+          created_at?: string
+          custom_status?: string
+          device_migrated_at?: string | null
+          display_name?: string
+          genres?: string[]
+          languages?: string[]
+          onboarding_complete?: boolean
+          score?: number
+          selected_artists?: string[]
+          taste_score?: number
+          updated_at?: string
+          user_id?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
+      song_messages: {
+        Row: {
+          approval_status: Database["public"]["Enums"]["approval_state"] | null
+          created_at: string
+          decided_at: string | null
+          expires_at: string | null
+          friendship_id: string
+          id: string
+          kind: Database["public"]["Enums"]["song_message_kind"]
+          recipient_id: string
+          sender_id: string
+          track_album: string
+          track_artist: string
+          track_duration: number
+          track_id: string
+          track_image: string
+          track_title: string
+          track_url: string
+        }
+        Insert: {
+          approval_status?: Database["public"]["Enums"]["approval_state"] | null
+          created_at?: string
+          decided_at?: string | null
+          expires_at?: string | null
+          friendship_id: string
+          id?: string
+          kind: Database["public"]["Enums"]["song_message_kind"]
+          recipient_id: string
+          sender_id: string
+          track_album?: string
+          track_artist: string
+          track_duration?: number
+          track_id: string
+          track_image: string
+          track_title: string
+          track_url: string
+        }
+        Update: {
+          approval_status?: Database["public"]["Enums"]["approval_state"] | null
+          created_at?: string
+          decided_at?: string | null
+          expires_at?: string | null
+          friendship_id?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["song_message_kind"]
+          recipient_id?: string
+          sender_id?: string
+          track_album?: string
+          track_artist?: string
+          track_duration?: number
+          track_id?: string
+          track_image?: string
+          track_title?: string
+          track_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_messages_friendship_id_fkey"
+            columns: ["friendship_id"]
+            isOneToOne: false
+            referencedRelation: "friendships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      are_buds: {
+        Args: { first_user: string; second_user: string }
+        Returns: boolean
+      }
+      claim_username: {
+        Args: { requested: string }
+        Returns: {
+          approval_positive: number
+          approval_total: number
+          avatar_path: string | null
+          created_at: string
+          custom_status: string
+          device_migrated_at: string | null
+          display_name: string
+          genres: string[]
+          languages: string[]
+          onboarding_complete: boolean
+          score: number
+          selected_artists: string[]
+          taste_score: number
+          updated_at: string
+          user_id: string
+          username: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      decide_approval: {
+        Args: { decision: string; message: string }
+        Returns: {
+          approval_status: Database["public"]["Enums"]["approval_state"] | null
+          created_at: string
+          decided_at: string | null
+          expires_at: string | null
+          friendship_id: string
+          id: string
+          kind: Database["public"]["Enums"]["song_message_kind"]
+          recipient_id: string
+          sender_id: string
+          track_album: string
+          track_artist: string
+          track_duration: number
+          track_id: string
+          track_image: string
+          track_title: string
+          track_url: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "song_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      find_profiles: {
+        Args: { search_term: string }
+        Returns: {
+          avatar_path: string
+          custom_status: string
+          display_name: string
+          score: number
+          taste_score: number
+          user_id: string
+          username: string
+        }[]
+      }
+      normalize_username: { Args: { raw: string }; Returns: string }
+      request_bud: {
+        Args: { target: string }
+        Returns: {
+          addressee_id: string
+          blocked_by: string | null
+          created_at: string
+          id: string
+          last_shared_on: string | null
+          requester_id: string
+          state: Database["public"]["Enums"]["friendship_state"]
+          streak_days: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "friendships"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      respond_bud: {
+        Args: { decision: string; friendship: string }
+        Returns: {
+          addressee_id: string
+          blocked_by: string | null
+          created_at: string
+          id: string
+          last_shared_on: string | null
+          requester_id: string
+          state: Database["public"]["Enums"]["friendship_state"]
+          streak_days: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "friendships"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      send_song: {
+        Args: {
+          message_kind: Database["public"]["Enums"]["song_message_kind"]
+          song: Json
+          target: string
+        }
+        Returns: {
+          approval_status: Database["public"]["Enums"]["approval_state"] | null
+          created_at: string
+          decided_at: string | null
+          expires_at: string | null
+          friendship_id: string
+          id: string
+          kind: Database["public"]["Enums"]["song_message_kind"]
+          recipient_id: string
+          sender_id: string
+          track_album: string
+          track_artist: string
+          track_duration: number
+          track_id: string
+          track_image: string
+          track_title: string
+          track_url: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "song_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      username_is_valid: { Args: { raw: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      approval_state: "pending" | "accepted" | "denied" | "expired"
+      friendship_state: "pending" | "accepted" | "blocked" | "removed"
+      presence_state: "online" | "idle" | "offline"
+      song_message_kind: "share" | "approval"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +584,11 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      approval_state: ["pending", "accepted", "denied", "expired"],
+      friendship_state: ["pending", "accepted", "blocked", "removed"],
+      presence_state: ["online", "idle", "offline"],
+      song_message_kind: ["share", "approval"],
+    },
   },
 } as const
