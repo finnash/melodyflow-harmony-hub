@@ -447,6 +447,175 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      server_claim_username: {
+        Args: { actor: string; requested: string }
+        Returns: {
+          approval_positive: number
+          approval_total: number
+          avatar_path: string | null
+          created_at: string
+          custom_status: string
+          device_migrated_at: string | null
+          display_name: string
+          genres: string[]
+          languages: string[]
+          onboarding_complete: boolean
+          score: number
+          selected_artists: string[]
+          taste_score: number
+          updated_at: string
+          user_id: string
+          username: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      server_decide_approval: {
+        Args: { actor: string; decision: string; message: string }
+        Returns: {
+          approval_status: Database["public"]["Enums"]["approval_state"] | null
+          created_at: string
+          decided_at: string | null
+          expires_at: string | null
+          friendship_id: string
+          id: string
+          kind: Database["public"]["Enums"]["song_message_kind"]
+          recipient_id: string
+          sender_id: string
+          track_album: string
+          track_artist: string
+          track_duration: number
+          track_id: string
+          track_image: string
+          track_title: string
+          track_url: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "song_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      server_ensure_profile: {
+        Args: { actor: string; fallback_name: string }
+        Returns: {
+          approval_positive: number
+          approval_total: number
+          avatar_path: string | null
+          created_at: string
+          custom_status: string
+          device_migrated_at: string | null
+          display_name: string
+          genres: string[]
+          languages: string[]
+          onboarding_complete: boolean
+          score: number
+          selected_artists: string[]
+          taste_score: number
+          updated_at: string
+          user_id: string
+          username: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      server_find_profiles: {
+        Args: { actor: string; search_term: string }
+        Returns: {
+          avatar_path: string
+          custom_status: string
+          display_name: string
+          score: number
+          taste_score: number
+          user_id: string
+          username: string
+        }[]
+      }
+      server_request_bud: {
+        Args: { actor: string; target: string }
+        Returns: {
+          addressee_id: string
+          blocked_by: string | null
+          created_at: string
+          id: string
+          last_shared_on: string | null
+          requester_id: string
+          state: Database["public"]["Enums"]["friendship_state"]
+          streak_days: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "friendships"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      server_respond_bud: {
+        Args: { actor: string; decision: string; friendship: string }
+        Returns: {
+          addressee_id: string
+          blocked_by: string | null
+          created_at: string
+          id: string
+          last_shared_on: string | null
+          requester_id: string
+          state: Database["public"]["Enums"]["friendship_state"]
+          streak_days: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "friendships"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      server_send_song: {
+        Args: {
+          actor: string
+          message_kind: Database["public"]["Enums"]["song_message_kind"]
+          song: Json
+          target: string
+        }
+        Returns: {
+          approval_status: Database["public"]["Enums"]["approval_state"] | null
+          created_at: string
+          decided_at: string | null
+          expires_at: string | null
+          friendship_id: string
+          id: string
+          kind: Database["public"]["Enums"]["song_message_kind"]
+          recipient_id: string
+          sender_id: string
+          track_album: string
+          track_artist: string
+          track_duration: number
+          track_id: string
+          track_image: string
+          track_title: string
+          track_url: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "song_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      server_username_available: {
+        Args: { actor: string; requested: string }
+        Returns: boolean
+      }
       username_is_valid: { Args: { raw: string }; Returns: boolean }
     }
     Enums: {
