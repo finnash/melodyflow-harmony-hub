@@ -1,0 +1,78 @@
+import { useEffect, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { usePlayer } from "@/lib/player";
+
+export function SocialPresenceBridge() {
+  const player = usePlayer();
+  const userIdRef = useRef<string | null>(null);
+  const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (!cancelled) userIdRef.current = data.user?.id ?? null;
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const setState = (state: "online" | "idle" | "offline") => {
+      const userId = userIdRef.current;
+      if (!userId) return;
+      const now = new Date().toISOString();
+      void supabase.from("presence").upsert({ user_id: userId, state, heartbeat_at: now, last_active_at: state === "online" ? now : undefined });
+    };
+    const markActive = () => {
+      if (idleRef.current) clearTimeout(idleRef.current);
+      setState("online");
+      idleRef.current = setTimeout(() => setState("idle"), 5 * 60 * 1000);
+    };
+    const heartbeat = setInterval(() => setState(document.hidden ? "idle" : "online"), 60_000);
+    const events = ["pointerdown", "keydown", "touchstart"] as const;
+    events.forEach((event) => window.addEventListener(event, markActive, { passive: true }));
+    markActive();
+    return () => {
+      clearInterval(heartbeat);
+      if (idleRef.current) clearTimeout(idleRef.current);
+      events.forEach((event) => window.removeEventListener(event, markActive));
+      setState("offline");
+    };
+  }, []);
+
+  useEffect(() => {
+    const userId = userIdRef.current;
+    if (!userId || !player.current) return;
+    const track = player.current;
+    const startedAt = player.playing ? new Date(Date.now() - player.position * 1000).toISOString() : null;
+    void supabase.from("presence").update({
+      track_id: track.id,
+      track_title: track.title,
+      track_artist: track.artist,
+      track_album: track.album,
+      track_image: track.image,
+      track_url: track.url,
+      track_duration: track.duration,
+      playback_started_at: startedAt,
+      playback_position: Math.floor(player.position),
+      is_playing: player.playing,
+    }).eq("user_id", userId);
+    if (player.playing && player.position < 3) {
+      const localDate = new Intl.DateTimeFormat("en-CA").format(new Date());
+      void supabase.from("daily_songs").insert({
+        user_id: userId,
+        local_date: localDate,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        track_id: track.id,
+        track_title: track.title,
+        track_artist: track.artist,
+        track_album: track.album,
+        track_image: track.image,
+        track_url: track.url,
+        track_duration: track.duration,
+      });
+      void supabase.from("listening_events").insert({ user_id: userId, track_id: track.id, track_title: track.title, track_artist: track.artist, track_image: track.image });
+    }
+  }, [player.current?.id, player.playing]);
+
+  return null;
+}
