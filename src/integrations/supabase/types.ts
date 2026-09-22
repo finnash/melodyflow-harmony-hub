@@ -309,10 +309,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      are_buds: {
-        Args: { first_user: string; second_user: string }
-        Returns: boolean
-      }
       claim_username: {
         Args: { requested: string }
         Returns: {
