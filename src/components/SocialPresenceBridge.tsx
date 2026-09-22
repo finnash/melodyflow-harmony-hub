@@ -20,10 +20,11 @@ export function SocialPresenceBridge() {
       const userId = userIdRef.current;
       if (!userId) return;
       const now = new Date().toISOString();
-      const presence = state === "online"
-        ? { user_id: userId, state, heartbeat_at: now, last_active_at: now }
-        : { user_id: userId, state, heartbeat_at: now };
-      void supabase.from("presence").upsert(presence);
+      if (state === "online") {
+        void supabase.from("presence").upsert({ user_id: userId, state, heartbeat_at: now, last_active_at: now });
+      } else {
+        void supabase.from("presence").upsert({ user_id: userId, state, heartbeat_at: now });
+      }
     };
     const markActive = () => {
       if (idleRef.current) clearTimeout(idleRef.current);
