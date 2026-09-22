@@ -38,9 +38,11 @@ export const ensureMyProfile = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const admin = await adminClient();
+    const claimEmail = context.claims.email;
+    const fallback = data.fallbackName ?? (typeof claimEmail === "string" ? claimEmail.split("@")[0] : "Listener") ?? "Listener";
     const { data: profile, error } = await admin.rpc("server_ensure_profile", {
       actor: context.userId,
-      fallback_name: data.fallbackName ?? String(context.claims.email ?? "Listener").split("@")[0],
+      fallback_name: fallback,
     });
     if (error) throw new Error(error.message);
     return profile;
