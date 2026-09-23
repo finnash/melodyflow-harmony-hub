@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Home, Search, Zap, Library, Settings } from "lucide-react";
+import { Home, Search, Zap, Library, UserRound } from "lucide-react";
 
 const TABS = [
   { to: "/", label: "Home", Icon: Home },
   { to: "/search", label: "Search", Icon: Search },
   { to: "/shorts", label: "Shorts", Icon: Zap },
   { to: "/library", label: "Library", Icon: Library },
-  { to: "/settings", label: "Settings", Icon: Settings },
+  { to: "/profile", label: "Profile", Icon: UserRound },
 ] as const;
 
 export function TabBar() {

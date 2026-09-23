@@ -16,6 +16,8 @@ import { PlayerProvider } from "../lib/player";
 import { PlayerDock } from "../components/PlayerDock";
 import { TabBar } from "../components/TabBar";
 import { registerOfflineSupport } from "../lib/register-offline";
+import { SocialPresenceBridge } from "../components/SocialPresenceBridge";
+import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
@@ -137,15 +139,22 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const chrome = pathname !== "/welcome";
+  const chrome = !["/welcome", "/auth", "/auth-callback", "/forgot-password", "/reset-password", "/onboarding"].includes(pathname);
 
   useEffect(() => {
     void registerOfflineSupport();
-  }, []);
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      router.invalidate();
+      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <PlayerProvider>
+        <SocialPresenceBridge />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         {chrome ? (

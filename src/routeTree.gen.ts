@@ -20,6 +20,8 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShortsRouteImport } from './routes/shorts'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as AuthenticatedBudsRouteImport } from './routes/_authenticated/buds'
+import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedProfileUserIdRouteImport } from './routes/_authenticated/profile.$userId'
@@ -78,6 +80,16 @@ const WelcomeRoute = WelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedBudsRoute = AuthenticatedBudsRouteImport.update({
+  id: '/buds',
+  path: '/buds',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedInboxRoute = AuthenticatedInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -106,6 +118,8 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/shorts': typeof ShortsRoute
   '/welcome': typeof WelcomeRoute
+  '/buds': typeof AuthenticatedBudsRoute
+  '/inbox': typeof AuthenticatedInboxRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profile': typeof AuthenticatedProfileRouteWithChildren
   '/profile/$userId': typeof AuthenticatedProfileUserIdRoute
@@ -121,6 +135,8 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/shorts': typeof ShortsRoute
   '/welcome': typeof WelcomeRoute
+  '/buds': typeof AuthenticatedBudsRoute
+  '/inbox': typeof AuthenticatedInboxRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profile': typeof AuthenticatedProfileRouteWithChildren
   '/profile/$userId': typeof AuthenticatedProfileUserIdRoute
@@ -138,6 +154,8 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/shorts': typeof ShortsRoute
   '/welcome': typeof WelcomeRoute
+  '/_authenticated/buds': typeof AuthenticatedBudsRoute
+  '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRouteWithChildren
   '/_authenticated/profile/$userId': typeof AuthenticatedProfileUserIdRoute
@@ -155,6 +173,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/shorts'
     | '/welcome'
+    | '/buds'
+    | '/inbox'
     | '/onboarding'
     | '/profile'
     | '/profile/$userId'
@@ -170,6 +190,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/shorts'
     | '/welcome'
+    | '/buds'
+    | '/inbox'
     | '/onboarding'
     | '/profile'
     | '/profile/$userId'
@@ -186,6 +208,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/shorts'
     | '/welcome'
+    | '/_authenticated/buds'
+    | '/_authenticated/inbox'
     | '/_authenticated/onboarding'
     | '/_authenticated/profile'
     | '/_authenticated/profile/$userId'
@@ -284,6 +308,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/buds': {
+      id: '/_authenticated/buds'
+      path: '/buds'
+      fullPath: '/buds'
+      preLoaderRoute: typeof AuthenticatedBudsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/inbox': {
+      id: '/_authenticated/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AuthenticatedInboxRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
       path: '/onboarding'
@@ -320,11 +358,15 @@ const AuthenticatedProfileRouteWithChildren =
   AuthenticatedProfileRoute._addFileChildren(AuthenticatedProfileRouteChildren)
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedBudsRoute: typeof AuthenticatedBudsRoute
+  AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedBudsRoute: AuthenticatedBudsRoute,
+  AuthenticatedInboxRoute: AuthenticatedInboxRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRouteWithChildren,
 }

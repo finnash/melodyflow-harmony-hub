@@ -15,6 +15,7 @@ import { formatTime } from "@/lib/music";
 import { usePlayer } from "@/lib/player";
 import { toggleLibrary, usePrefs, type AudioMode } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { ShareSongDialog } from "@/components/ShareSongDialog";
 
 const MODES: { id: AudioMode; label: string; hint: string }[] = [
   { id: "flat", label: "Normal", hint: "Untouched studio mix" },
@@ -120,14 +121,17 @@ export function PlayerDock() {
               <ChevronDown className="size-5" />
             </button>
             <p className="eyebrow">Now playing</p>
-            <button
-              type="button"
-              onClick={() => toggleLibrary(current)}
-              aria-label={saved ? "Remove from library" : "Save to library"}
-              className="grid size-10 place-items-center rounded-full border border-hairline"
-            >
-              <Heart className={cn("size-4", saved && "fill-primary text-primary")} />
-            </button>
+            <div className="flex items-center gap-2">
+              <ShareSongDialog track={current} />
+              <button
+                type="button"
+                onClick={() => toggleLibrary(current)}
+                aria-label={saved ? "Remove from library" : "Save to library"}
+                className="grid size-10 place-items-center rounded-full border border-hairline"
+              >
+                <Heart className={cn("size-4", saved && "fill-primary text-primary")} />
+              </button>
+            </div>
           </div>
 
           <img
