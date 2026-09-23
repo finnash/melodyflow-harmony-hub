@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { LANGUAGES, TAGS } from "@/lib/music";
 import { defaultPrefs, usePrefs, type AudioMode } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -40,10 +40,11 @@ function SettingsPage() {
         <div className="min-w-0">
           <p className="text-[15.5px] font-medium">{prefs.name || "Listener"}</p>
           <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-            Cadence v1 · this device only
+            Cadence account · device sound settings
           </p>
         </div>
       </section>
+      <Link to="/profile" className="mt-3 flex w-full items-center justify-center rounded-lg border border-hairline py-3 text-[13px] text-primary">Back to profile</Link>
 
       <Group title="Sound">
         <div className="grid grid-cols-4 gap-2">

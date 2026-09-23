@@ -4,6 +4,7 @@ import { formatTime } from "@/lib/music";
 import { toggleLibrary, usePrefs } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { cn } from "@/lib/utils";
+import { ShareSongDialog } from "@/components/ShareSongDialog";
 
 export function TrackRow({
   track,
@@ -56,6 +57,7 @@ export function TrackRow({
           )}
         </span>
       </button>
+      <ShareSongDialog track={track} />
 
       <button type="button" onClick={onPlay} className="min-w-0 flex-1 text-left">
         <p
