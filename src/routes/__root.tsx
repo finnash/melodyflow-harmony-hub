@@ -138,6 +138,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const chrome = !["/welcome", "/auth", "/auth-callback", "/forgot-password", "/reset-password", "/onboarding"].includes(pathname);
 
