@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   ChevronDown,
   Heart,
@@ -10,12 +11,14 @@ import {
   SkipBack,
   SkipForward,
   Sparkles,
+  Mic2,
 } from "lucide-react";
 import { formatTime } from "@/lib/music";
 import { usePlayer } from "@/lib/player";
 import { toggleLibrary, usePrefs, type AudioMode } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { ShareSongDialog } from "@/components/ShareSongDialog";
+import { getLyrics } from "@/lib/music.functions";
 
 const MODES: { id: AudioMode; label: string; hint: string }[] = [
   { id: "flat", label: "Normal", hint: "Untouched studio mix" },
@@ -29,6 +32,23 @@ export function PlayerDock() {
   const { current, playing, expanded, position, duration } = player;
   const { prefs, update } = usePrefs();
   const [scrub, setScrub] = useState<number | null>(null);
+  const [panel, setPanel] = useState<"sound" | "lyrics">("sound");
+  const [lyrics, setLyrics] = useState("");
+  const [lyricsMessage, setLyricsMessage] = useState("");
+  const fetchLyrics = useServerFn(getLyrics);
+
+  useEffect(() => {
+    setLyrics("");
+    setLyricsMessage("");
+    if (panel !== "lyrics" || !current) return;
+    setLyricsMessage("Loading lyrics…");
+    void fetchLyrics({ data: { id: current.id, ...(current.lyricsId ? { lyricsId: current.lyricsId } : {}) } })
+      .then((result) => {
+        setLyrics(result.text);
+        setLyricsMessage(result.text ? "" : "Lyrics are not available for this recording.");
+      })
+      .catch(() => setLyricsMessage("Lyrics could not be loaded right now."));
+  }, [panel, current?.id, current?.lyricsId, fetchLyrics]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -234,7 +254,11 @@ export function PlayerDock() {
             </button>
           </div>
 
-          <div className="mt-8 rounded-xl border border-hairline bg-surface/70 p-4">
+          <div className="mt-8 grid grid-cols-2 border-b border-hairline">
+            <button onClick={() => setPanel("sound")} className={cn("flex items-center justify-center gap-2 border-b-2 py-3 text-[12px] font-semibold", panel === "sound" ? "border-primary text-primary" : "border-transparent text-muted-foreground")}><Sparkles className="size-4"/>Sound</button>
+            <button onClick={() => setPanel("lyrics")} className={cn("flex items-center justify-center gap-2 border-b-2 py-3 text-[12px] font-semibold", panel === "lyrics" ? "border-primary text-primary" : "border-transparent text-muted-foreground")}><Mic2 className="size-4"/>Lyrics</button>
+          </div>
+          {panel === "lyrics" ? <section className="min-h-56 py-6"><p className="whitespace-pre-line text-[18px] leading-8 text-foreground/90">{lyrics}</p>{lyricsMessage?<p className="text-[13px] text-muted-foreground">{lyricsMessage}</p>:null}</section> : <div className="mt-4 rounded-xl border border-hairline bg-surface/70 p-4">
             <p className="eyebrow flex items-center gap-1.5">
               <Sparkles className="size-3.5" aria-hidden /> Sound
             </p>
@@ -278,7 +302,7 @@ export function PlayerDock() {
                 />
               </label>
             ) : null}
-          </div>
+          </div>}
         </div>
       </div>
     </>

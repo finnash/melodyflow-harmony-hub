@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Music2 } from "lucide-react";
 import { AvatarMark } from "./AvatarMark";
+import { cn } from "@/lib/utils";
 
 export type PreviewPerson = { user_id: string; username: string | null; display_name: string; avatar_url?: string | null; custom_status: string; score: number; taste_score: number };
 export function ProfilePreview({ person, state="offline", lastSeen, track, streak=0 }: { person: PreviewPerson; state?: "online"|"idle"|"offline"; lastSeen?: string; track?: { track_title:string|null;track_artist:string|null;track_image:string|null;is_playing:boolean }|null; streak?:number }) {

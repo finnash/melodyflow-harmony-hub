@@ -80,7 +80,7 @@ function normalize(raw: RawSong): Track | null {
   if (!raw?.id || !url) return null;
   const artists = info.artistMap?.primary_artists?.map((a) => a.name).filter(Boolean) ?? [];
   const fallbackArtist = decodeEntities(raw.subtitle ?? "").split(" - ")[0] ?? "";
-  return {
+  const track: Track = {
     id: raw.id,
     title: decodeEntities(raw.title),
     artist: artists.length ? artists.slice(0, 2).join(", ") : fallbackArtist || "Unknown artist",
@@ -90,8 +90,9 @@ function normalize(raw: RawSong): Track | null {
     duration: Number(info.duration ?? 0) || 0,
     year: raw.year ?? "",
     language: raw.language ?? "",
-    lyricsId: info.lyrics_id || undefined,
   };
+  if (info.lyrics_id) track.lyricsId = info.lyrics_id;
+  return track;
 }
 
 function clean(list: unknown): Track[] {
