@@ -6,6 +6,8 @@ export function SocialPresenceBridge() {
   const player = usePlayer();
   const userIdRef = useRef<string | null>(null);
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPlaybackSyncRef = useRef(0);
+  const recordedTrackRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,6 +56,10 @@ export function SocialPresenceBridge() {
     const userId = userIdRef.current;
     if (!userId || !player.current) return;
     const track = player.current;
+    const nowMs = Date.now();
+    const trackChanged = recordedTrackRef.current !== track.id;
+    if (!trackChanged && nowMs - lastPlaybackSyncRef.current < 15_000 && player.playing) return;
+    lastPlaybackSyncRef.current = nowMs;
     const startedAt = player.playing ? new Date(Date.now() - player.position * 1000).toISOString() : null;
     void supabase.from("presence").update({
       track_id: track.id,
@@ -67,7 +73,8 @@ export function SocialPresenceBridge() {
       playback_position: Math.floor(player.position),
       is_playing: player.playing,
     }).eq("user_id", userId);
-    if (player.playing && player.position < 3) {
+    if (player.playing && trackChanged) {
+      recordedTrackRef.current = track.id;
       const localDate = new Intl.DateTimeFormat("en-CA").format(new Date());
       void supabase.from("daily_songs").insert({
         user_id: userId,
