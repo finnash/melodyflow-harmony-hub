@@ -47,7 +47,8 @@ function AuthPage() {
 
   return <main className="mx-auto flex min-h-screen max-w-md flex-col px-6 pb-10 pt-[max(2rem,env(safe-area-inset-top))]">
     <div className="flex items-center gap-2.5"><img src={icon} alt="" className="size-9 rounded-lg" /><span className="text-[15px] font-semibold">Cadence</span></div>
-    <div className="mt-14"><p className="eyebrow">Your music identity</p><h1 className="mt-2 text-[34px] leading-tight">{mode === "signin" ? "Welcome back." : "Create your profile."}</h1><p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">Your buds, music taste and listening history follow your account.</p></div>
+    <div className="mt-10 grid grid-cols-2 rounded-lg border border-hairline bg-surface p-1"><Button type="button" variant={mode==="signin"?"default":"ghost"} onClick={()=>{setMode("signin");setMessage("");}}>Sign in</Button><Button type="button" variant={mode==="signup"?"default":"ghost"} onClick={()=>{setMode("signup");setMessage("");}}>New account</Button></div>
+    <div className="mt-10"><p className="eyebrow">Your music identity</p><h1 className="mt-2 text-[34px] leading-tight">{mode === "signin" ? "Welcome back." : "Start with your account."}</h1><p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">{mode==="signin"?"Your buds, music taste and listening history are waiting.":"Create the secure account first. You’ll claim your username and build your music profile next."}</p></div>
     <Button variant="outline" className="mt-8 h-12 w-full" onClick={google} disabled={busy}>Continue with Google</Button>
     <div className="my-6 flex items-center gap-3 text-[11px] uppercase text-muted-foreground"><span className="h-px flex-1 bg-hairline" />or email<span className="h-px flex-1 bg-hairline" /></div>
     <form onSubmit={submit} className="space-y-4">

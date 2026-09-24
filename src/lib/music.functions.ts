@@ -146,3 +146,10 @@ export const getTracksByIds = createServerFn({ method: "GET" })
     const { songsByIds } = await import("./saavn.server");
     return songsByIds(data.ids);
   });
+
+export const getLyrics = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => z.object({ id: z.string().min(1).max(200), lyricsId: z.string().max(200).optional() }).parse(data))
+  .handler(async ({ data }) => {
+    const { lyrics } = await import("./saavn.server");
+    return lyrics(data.id, data.lyricsId);
+  });

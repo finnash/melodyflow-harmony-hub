@@ -70,6 +70,7 @@ type RawSong = {
     encrypted_media_url?: string;
     artistMap?: { primary_artists?: { name: string }[] };
     "320kbps"?: string;
+    lyrics_id?: string;
   };
 };
 
@@ -79,7 +80,7 @@ function normalize(raw: RawSong): Track | null {
   if (!raw?.id || !url) return null;
   const artists = info.artistMap?.primary_artists?.map((a) => a.name).filter(Boolean) ?? [];
   const fallbackArtist = decodeEntities(raw.subtitle ?? "").split(" - ")[0] ?? "";
-  return {
+  const track: Track = {
     id: raw.id,
     title: decodeEntities(raw.title),
     artist: artists.length ? artists.slice(0, 2).join(", ") : fallbackArtist || "Unknown artist",
@@ -90,6 +91,8 @@ function normalize(raw: RawSong): Track | null {
     year: raw.year ?? "",
     language: raw.language ?? "",
   };
+  if (info.lyrics_id) track.lyricsId = info.lyrics_id;
+  return track;
 }
 
 function clean(list: unknown): Track[] {
@@ -215,4 +218,23 @@ export async function songsByIds(ids: string[]): Promise<Track[]> {
   );
   const list = Array.isArray(data) ? data : ((data as { songs?: unknown })?.songs ?? []);
   return clean(list);
+}
+
+export async function lyrics(songId: string, knownLyricsId?: string) {
+  let lyricsId = knownLyricsId;
+  if (!lyricsId) {
+    const details = await call<{ songs?: RawSong[] } | RawSong[]>(
+      `__call=song.getDetails&pids=${encodeURIComponent(songId)}`,
+    );
+    const songs = Array.isArray(details) ? details : details.songs ?? [];
+    lyricsId = songs[0]?.more_info?.lyrics_id;
+  }
+  if (!lyricsId) return { text: "", synced: false };
+  const result = await call<{ lyrics?: string; snippet?: string }>(
+    `__call=lyrics.getLyrics&lyrics_id=${encodeURIComponent(lyricsId)}`,
+  );
+  return {
+    text: decodeEntities(result.lyrics ?? result.snippet ?? "").replace(/<br\s*\/?>/gi, "\n"),
+    synced: false,
+  };
 }

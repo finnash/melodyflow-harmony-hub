@@ -24,6 +24,7 @@ const trackSchema = z.object({
   duration: z.number().int().min(0).max(86400),
   year: z.string().max(20),
   language: z.string().max(40),
+  lyricsId: z.string().max(200).optional(),
 });
 
 async function adminClient() {

@@ -17,6 +17,7 @@ import { PlayerDock } from "../components/PlayerDock";
 import { TabBar } from "../components/TabBar";
 import { registerOfflineSupport } from "../lib/register-offline";
 import { SocialPresenceBridge } from "../components/SocialPresenceBridge";
+import { TouchSoundBridge } from "../components/TouchSoundBridge";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -138,6 +139,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const chrome = !["/welcome", "/auth", "/auth-callback", "/forgot-password", "/reset-password", "/onboarding"].includes(pathname);
 
@@ -155,6 +157,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <PlayerProvider>
         <SocialPresenceBridge />
+        <TouchSoundBridge />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         {chrome ? (

@@ -6,13 +6,21 @@ export function SocialPresenceBridge() {
   const player = usePlayer();
   const userIdRef = useRef<string | null>(null);
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPlaybackSyncRef = useRef(0);
+  const recordedTrackRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void supabase.auth.getUser().then(({ data }) => {
+    const syncUser = async () => {
+      const { data } = await supabase.auth.getUser();
       if (!cancelled) userIdRef.current = data.user?.id ?? null;
+    };
+    void syncUser();
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") userIdRef.current = null;
+      else if (session?.user.id) userIdRef.current = session.user.id;
     });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; data.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -34,8 +42,9 @@ export function SocialPresenceBridge() {
     const heartbeat = setInterval(() => setState(document.hidden ? "idle" : "online"), 60_000);
     const events = ["pointerdown", "keydown", "touchstart"] as const;
     events.forEach((event) => window.addEventListener(event, markActive, { passive: true }));
-    markActive();
+    const initial = window.setTimeout(markActive, 500);
     return () => {
+      window.clearTimeout(initial);
       clearInterval(heartbeat);
       if (idleRef.current) clearTimeout(idleRef.current);
       events.forEach((event) => window.removeEventListener(event, markActive));
@@ -47,6 +56,10 @@ export function SocialPresenceBridge() {
     const userId = userIdRef.current;
     if (!userId || !player.current) return;
     const track = player.current;
+    const nowMs = Date.now();
+    const trackChanged = recordedTrackRef.current !== track.id;
+    if (!trackChanged && nowMs - lastPlaybackSyncRef.current < 15_000 && player.playing) return;
+    lastPlaybackSyncRef.current = nowMs;
     const startedAt = player.playing ? new Date(Date.now() - player.position * 1000).toISOString() : null;
     void supabase.from("presence").update({
       track_id: track.id,
@@ -60,7 +73,8 @@ export function SocialPresenceBridge() {
       playback_position: Math.floor(player.position),
       is_playing: player.playing,
     }).eq("user_id", userId);
-    if (player.playing && player.position < 3) {
+    if (player.playing && trackChanged) {
+      recordedTrackRef.current = track.id;
       const localDate = new Intl.DateTimeFormat("en-CA").format(new Date());
       void supabase.from("daily_songs").insert({
         user_id: userId,
@@ -76,7 +90,7 @@ export function SocialPresenceBridge() {
       });
       void supabase.from("listening_events").insert({ user_id: userId, track_id: track.id, track_title: track.title, track_artist: track.artist, track_image: track.image });
     }
-  }, [player.current?.id, player.playing]);
+  }, [player.current?.id, player.playing, player.position]);
 
   return null;
 }

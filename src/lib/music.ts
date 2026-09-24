@@ -10,6 +10,7 @@ export type Track = {
   duration: number;
   year: string;
   language: string;
+  lyricsId?: string;
 };
 
 export type Section = {

@@ -108,6 +108,12 @@ function SettingsPage() {
           onChange={(v) => update({ audio: { ...audio, autoSkip: v } })}
         />
         <Toggle
+          label="Touch sounds"
+          hint="A soft click on buttons and actions"
+          value={audio.touchSounds}
+          onChange={(v) => update({ audio: { ...audio, touchSounds: v } })}
+        />
+        <Toggle
           label="Shuffle new queues"
           hint="Randomises the order when you start a mix"
           value={audio.shuffle}

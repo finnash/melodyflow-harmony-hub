@@ -43,6 +43,7 @@
   --color-surface-raised: var(--surface-raised);
   --color-hairline: var(--hairline);
   --color-brass: var(--brass);
+  --color-presence-online: var(--presence-online);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -60,6 +61,7 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --shadow-lift: 0 18px 48px -22px oklch(0 0 0 / 0.75);
   --shadow-tab: 0 -1px 0 0 var(--hairline);
+  --shadow-presence-online: 0 0 0 3px color-mix(in oklab, var(--presence-online) 18%, transparent);
 }
 
 :root {
@@ -78,6 +80,7 @@
   --popover-foreground: oklch(0.965 0.006 80);
 
   --brass: oklch(0.79 0.126 78);
+  --presence-online: oklch(0.76 0.16 153);
   --primary: oklch(0.79 0.126 78);
   --primary-foreground: oklch(0.17 0.02 70);
 
