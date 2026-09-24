@@ -17,6 +17,7 @@ import { PlayerDock } from "../components/PlayerDock";
 import { TabBar } from "../components/TabBar";
 import { registerOfflineSupport } from "../lib/register-offline";
 import { SocialPresenceBridge } from "../components/SocialPresenceBridge";
+import { TouchSoundBridge } from "../components/TouchSoundBridge";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -156,6 +157,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <PlayerProvider>
         <SocialPresenceBridge />
+        <TouchSoundBridge />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         {chrome ? (

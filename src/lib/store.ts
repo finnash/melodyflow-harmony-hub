@@ -23,6 +23,7 @@ export type Prefs = {
     autoSkip: boolean;
     shuffle: boolean;
     repeat: "off" | "one" | "all";
+    touchSounds: boolean;
   };
 };
 
@@ -42,6 +43,7 @@ export const defaultPrefs: Prefs = {
     autoSkip: true,
     shuffle: false,
     repeat: "all",
+    touchSounds: true,
   },
 };
 
