@@ -70,6 +70,7 @@ type RawSong = {
     encrypted_media_url?: string;
     artistMap?: { primary_artists?: { name: string }[] };
     "320kbps"?: string;
+    lyrics_id?: string;
   };
 };
 
@@ -89,6 +90,7 @@ function normalize(raw: RawSong): Track | null {
     duration: Number(info.duration ?? 0) || 0,
     year: raw.year ?? "",
     language: raw.language ?? "",
+    lyricsId: info.lyrics_id || undefined,
   };
 }
 
@@ -215,4 +217,23 @@ export async function songsByIds(ids: string[]): Promise<Track[]> {
   );
   const list = Array.isArray(data) ? data : ((data as { songs?: unknown })?.songs ?? []);
   return clean(list);
+}
+
+export async function lyrics(songId: string, knownLyricsId?: string) {
+  let lyricsId = knownLyricsId;
+  if (!lyricsId) {
+    const details = await call<{ songs?: RawSong[] } | RawSong[]>(
+      `__call=song.getDetails&pids=${encodeURIComponent(songId)}`,
+    );
+    const songs = Array.isArray(details) ? details : details.songs ?? [];
+    lyricsId = songs[0]?.more_info?.lyrics_id;
+  }
+  if (!lyricsId) return { text: "", synced: false };
+  const result = await call<{ lyrics?: string; snippet?: string }>(
+    `__call=lyrics.getLyrics&lyrics_id=${encodeURIComponent(lyricsId)}`,
+  );
+  return {
+    text: decodeEntities(result.lyrics ?? result.snippet ?? "").replace(/<br\s*\/?>/gi, "\n"),
+    synced: false,
+  };
 }
