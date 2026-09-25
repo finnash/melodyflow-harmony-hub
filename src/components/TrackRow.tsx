@@ -57,8 +57,6 @@ export function TrackRow({
           )}
         </span>
       </button>
-      <ShareSongDialog track={track} />
-
       <button type="button" onClick={onPlay} className="min-w-0 flex-1 text-left">
         <p
           className={cn(
@@ -76,6 +74,8 @@ export function TrackRow({
           {track.duration ? ` · ${formatTime(track.duration)}` : ""}
         </p>
       </button>
+
+      <ShareSongDialog track={track} />
 
       <button
         type="button"
