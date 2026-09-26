@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlayer } from "@/lib/player";
 
 export function SocialPresenceBridge() {
   const player = usePlayer();
+  const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastPlaybackSyncRef = useRef(0);
@@ -59,7 +61,8 @@ export function SocialPresenceBridge() {
     if (!trackChanged && nowMs - lastPlaybackSyncRef.current < 15_000 && player.playing) return;
     lastPlaybackSyncRef.current = nowMs;
     const startedAt = player.playing ? new Date(Date.now() - player.position * 1000).toISOString() : null;
-    void supabase.from("presence").update({
+    void supabase.from("presence").upsert({
+      user_id: userId,
       track_id: track.id,
       track_title: track.title,
       track_artist: track.artist,
@@ -70,7 +73,12 @@ export function SocialPresenceBridge() {
       playback_started_at: startedAt,
       playback_position: Math.floor(player.position),
       is_playing: player.playing,
-    }).eq("user_id", userId);
+      heartbeat_at: new Date().toISOString(),
+      last_active_at: new Date().toISOString(),
+      state: "online",
+    }).then(({ error }) => {
+      if (!error) void queryClient.invalidateQueries({ queryKey: ["social-hub"] });
+    });
     if (player.playing && trackChanged) {
       recordedTrackRef.current = track.id;
       const localDate = new Intl.DateTimeFormat("en-CA").format(new Date());
@@ -88,7 +96,7 @@ export function SocialPresenceBridge() {
       });
       void supabase.from("listening_events").insert({ user_id: userId, track_id: track.id, track_title: track.title, track_artist: track.artist, track_image: track.image });
     }
-  }, [userId, player.current?.id, player.playing, player.position]);
+  }, [userId, player.current?.id, player.playing, player.position, queryClient]);
 
   return null;
 }

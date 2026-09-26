@@ -15,4 +15,4 @@
 - [ ] Add native background notifications, lock-screen presentation, widgets, and offline downloads after the feature baseline.
 - [ ] Verify online, offline, Shorts, notification controls, and heat on a signed Android device build. Blocked until the project is opened and signed in Android Studio.
 - [ ] Publish only after the user approves and requests it.
-- [ ] Current build: Finish Discord-style live listening cards with shared playback progress and reliable post-login sync.
+- [x] Current build: Finish Discord-style live listening cards with shared playback progress and reliable post-login sync.
