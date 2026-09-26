@@ -1,10 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlayer } from "@/lib/player";
 
 export function SocialPresenceBridge() {
   const player = usePlayer();
-  const userIdRef = useRef<string | null>(null);
+  const queryClient = useQueryClient();
+  const [userId, setUserId] = useState<string | null>(null);
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastPlaybackSyncRef = useRef(0);
   const recordedTrackRef = useRef<string | null>(null);
@@ -13,19 +15,18 @@ export function SocialPresenceBridge() {
     let cancelled = false;
     const syncUser = async () => {
       const { data } = await supabase.auth.getUser();
-      if (!cancelled) userIdRef.current = data.user?.id ?? null;
+      if (!cancelled) setUserId(data.user?.id ?? null);
     };
     void syncUser();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") userIdRef.current = null;
-      else if (session?.user.id) userIdRef.current = session.user.id;
+      if (event === "SIGNED_OUT") setUserId(null);
+      else if (session?.user.id) setUserId(session.user.id);
     });
     return () => { cancelled = true; data.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
     const setState = (state: "online" | "idle" | "offline") => {
-      const userId = userIdRef.current;
       if (!userId) return;
       const now = new Date().toISOString();
       if (state === "online") {
@@ -50,10 +51,9 @@ export function SocialPresenceBridge() {
       events.forEach((event) => window.removeEventListener(event, markActive));
       setState("offline");
     };
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
-    const userId = userIdRef.current;
     if (!userId || !player.current) return;
     const track = player.current;
     const nowMs = Date.now();
@@ -61,7 +61,8 @@ export function SocialPresenceBridge() {
     if (!trackChanged && nowMs - lastPlaybackSyncRef.current < 15_000 && player.playing) return;
     lastPlaybackSyncRef.current = nowMs;
     const startedAt = player.playing ? new Date(Date.now() - player.position * 1000).toISOString() : null;
-    void supabase.from("presence").update({
+    void supabase.from("presence").upsert({
+      user_id: userId,
       track_id: track.id,
       track_title: track.title,
       track_artist: track.artist,
@@ -72,7 +73,12 @@ export function SocialPresenceBridge() {
       playback_started_at: startedAt,
       playback_position: Math.floor(player.position),
       is_playing: player.playing,
-    }).eq("user_id", userId);
+      heartbeat_at: new Date().toISOString(),
+      last_active_at: new Date().toISOString(),
+      state: "online",
+    }).then(({ error }) => {
+      if (!error) void queryClient.invalidateQueries({ queryKey: ["social-hub"] });
+    });
     if (player.playing && trackChanged) {
       recordedTrackRef.current = track.id;
       const localDate = new Intl.DateTimeFormat("en-CA").format(new Date());
@@ -90,7 +96,7 @@ export function SocialPresenceBridge() {
       });
       void supabase.from("listening_events").insert({ user_id: userId, track_id: track.id, track_title: track.title, track_artist: track.artist, track_image: track.image });
     }
-  }, [player.current?.id, player.playing, player.position]);
+  }, [userId, player.current?.id, player.playing, player.position, queryClient]);
 
   return null;
 }
