@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlayer } from "@/lib/player";
 
 export function SocialPresenceBridge() {
   const player = usePlayer();
-  const userIdRef = useRef<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastPlaybackSyncRef = useRef(0);
   const recordedTrackRef = useRef<string | null>(null);
@@ -13,19 +13,18 @@ export function SocialPresenceBridge() {
     let cancelled = false;
     const syncUser = async () => {
       const { data } = await supabase.auth.getUser();
-      if (!cancelled) userIdRef.current = data.user?.id ?? null;
+      if (!cancelled) setUserId(data.user?.id ?? null);
     };
     void syncUser();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") userIdRef.current = null;
-      else if (session?.user.id) userIdRef.current = session.user.id;
+      if (event === "SIGNED_OUT") setUserId(null);
+      else if (session?.user.id) setUserId(session.user.id);
     });
     return () => { cancelled = true; data.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
     const setState = (state: "online" | "idle" | "offline") => {
-      const userId = userIdRef.current;
       if (!userId) return;
       const now = new Date().toISOString();
       if (state === "online") {
@@ -50,10 +49,9 @@ export function SocialPresenceBridge() {
       events.forEach((event) => window.removeEventListener(event, markActive));
       setState("offline");
     };
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
-    const userId = userIdRef.current;
     if (!userId || !player.current) return;
     const track = player.current;
     const nowMs = Date.now();
@@ -90,7 +88,7 @@ export function SocialPresenceBridge() {
       });
       void supabase.from("listening_events").insert({ user_id: userId, track_id: track.id, track_title: track.title, track_artist: track.artist, track_image: track.image });
     }
-  }, [player.current?.id, player.playing, player.position]);
+  }, [userId, player.current?.id, player.playing, player.position]);
 
   return null;
 }
