@@ -41,7 +41,6 @@ export function ListeningActivity({ presence, empty = false }: { presence?: List
   }
 
   const duration = Math.max(0, presence.track_duration ?? 0);
-  const progress = duration > 0 ? Math.min(100, (position / duration) * 100) : 0;
   return <section className="overflow-hidden rounded-lg border border-primary/35 bg-surface shadow-lift">
     <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
       <div className="flex items-center gap-2"><span className="relative flex size-2"><span className={cn("absolute inline-flex size-full rounded-full bg-presence-online opacity-70", playing && "animate-ping")} /><span className="relative inline-flex size-2 rounded-full bg-presence-online" /></span><p className="text-[11px] font-bold uppercase text-presence-online">Listening to Cadence</p></div>
@@ -51,6 +50,6 @@ export function ListeningActivity({ presence, empty = false }: { presence?: List
       {presence.track_image ? <img src={presence.track_image} alt="" className="size-16 shrink-0 rounded-md object-cover" /> : <span className="grid size-16 shrink-0 place-items-center rounded-md bg-surface-raised"><Music2 className="size-6 text-primary" /></span>}
       <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-bold">{presence.track_title}</p><p className="mt-1 truncate text-[12px] text-muted-foreground">by {presence.track_artist || "Unknown artist"}</p>{presence.track_album ? <p className="mt-0.5 truncate text-[11px] text-muted-foreground">on {presence.track_album}</p> : null}<div className="mt-3 flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground">{playing ? <Play className="size-3 fill-current" /> : <Pause className="size-3 fill-current" />}{playing ? "Playing now" : "Paused"}</div></div>
     </div>
-    {duration > 0 ? <div className="px-4 pb-4"><div className="h-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${formatTime(position)} of ${formatTime(duration)}`} aria-valuemin={0} aria-valuemax={duration} aria-valuenow={Math.min(position, duration)}><div className="h-full rounded-full bg-primary transition-[width] duration-1000" style={{ width: `${progress}%` }} /></div><div className="mt-1 flex justify-between text-[10px] tabular-nums text-muted-foreground"><span>{formatTime(position)}</span><span>{formatTime(duration)}</span></div></div> : null}
+    {duration > 0 ? <div className="px-4 pb-4"><progress value={Math.min(position, duration)} max={duration} aria-label={`${formatTime(position)} of ${formatTime(duration)}`} className="h-1 w-full accent-primary" /><div className="mt-1 flex justify-between text-[10px] tabular-nums text-muted-foreground"><span>{formatTime(position)}</span><span>{formatTime(duration)}</span></div></div> : null}
   </section>;
 }
