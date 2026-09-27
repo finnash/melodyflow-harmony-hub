@@ -17,4 +17,4 @@
 - [ ] Publish only after the user approves and requests it.
 - [x] Current build: Finish Discord-style live listening cards with shared playback progress and reliable post-login sync.
 - [x] Current build: Make touch sounds consistent on intended controls without random or silent taps.
-- [ ] Current build: Add a Home “Buds live now” view with online, last-seen, and Discord-style listening progress.
+- [x] Current build: Add a Home “Buds live now” view with online, last-seen, and Discord-style listening progress.
