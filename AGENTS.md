@@ -1,3 +1,4 @@
+Home friend activity must derive only from accepted friendships and RLS-protected presence data, because unaccepted users must never expose private listening status.
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
