@@ -114,7 +114,10 @@ export const searchTracks = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ q: z.string().min(1).max(80) }).parse(data))
   .handler(async ({ data }): Promise<Track[]> => {
     const { search } = await import("./saavn.server");
-    return search(data.q, 40);
+    const simplified = data.q.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+    const intents = [...new Set([data.q, simplified, `${simplified} original`])].filter(Boolean).slice(0, 3);
+    const lists = await Promise.all(intents.map((query) => search(query, 40).catch(() => [] as Track[])));
+    return dedupe(lists.flat()).slice(0, 60);
   });
 
 /** Vertical shorts feed — fresh songs, shuffled per session. */
