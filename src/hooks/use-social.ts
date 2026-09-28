@@ -9,7 +9,7 @@ export function useSocialHub(enabled = true) {
   const queryClient = useQueryClient();
   useEffect(() => {
     if (!enabled) return;
-    const channel = supabase.channel("cadence-social-hub")
+    const channel = supabase.channel(`cadence-social-hub-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "presence" }, () => void queryClient.invalidateQueries({ queryKey: ["social-hub"] }))
       .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => void queryClient.invalidateQueries({ queryKey: ["social-hub"] }))
       .on("postgres_changes", { event: "*", schema: "public", table: "song_messages" }, () => void queryClient.invalidateQueries({ queryKey: ["social-hub"] }))
