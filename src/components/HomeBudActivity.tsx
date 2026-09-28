@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, Music2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSocialHub } from "@/hooks/use-social";
-import { effectivePresence, lastSeenLabel, type PresenceState } from "@/lib/presence";
+import { effectivePresence, type PresenceState } from "@/lib/presence";
 import { AvatarMark } from "./AvatarMark";
 import { ListeningActivity, type ListeningPresence } from "./ListeningActivity";
 import { cn } from "@/lib/utils";
