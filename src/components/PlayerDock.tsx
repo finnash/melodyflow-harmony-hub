@@ -42,7 +42,7 @@ export function PlayerDock() {
     setLyricsMessage("");
     if (panel !== "lyrics" || !current) return;
     setLyricsMessage("Loading lyrics…");
-    void fetchLyrics({ data: { id: current.id, ...(current.lyricsId ? { lyricsId: current.lyricsId } : {}) } })
+    void fetchLyrics({ data: { id: current.id, title: current.title, artist: current.artist, album: current.album, duration: current.duration, ...(current.lyricsId ? { lyricsId: current.lyricsId } : {}) } })
       .then((result) => {
         setLyrics(result.text);
         setLyricsMessage(result.text ? "" : "Lyrics are not available for this recording.");

@@ -141,8 +141,18 @@
   h3 {
     font-family: var(--font-display);
     font-weight: 400;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
   }
+}
+
+@keyframes listening-bar {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1); }
+}
+
+@utility animate-listening-bar {
+  animation: listening-bar 0.8s ease-in-out infinite;
+  transform-origin: bottom;
 }
 
 @utility page {

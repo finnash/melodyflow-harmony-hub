@@ -24,6 +24,7 @@ async function call<T>(query: string): Promise<T> {
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(8_000),
   });
   if (!res.ok) throw new Error(`catalogue request failed: ${res.status}`);
   const value = (await res.json()) as T;
@@ -220,7 +221,33 @@ export async function songsByIds(ids: string[]): Promise<Track[]> {
   return clean(list);
 }
 
-export async function lyrics(songId: string, knownLyricsId?: string) {
+type LyricsMatch = { title: string; artist: string; album?: string; duration?: number };
+
+async function fallbackLyrics(match: LyricsMatch) {
+  const artist = match.artist.split(",")[0]?.trim() ?? match.artist;
+  const params = new URLSearchParams({ track_name: match.title, artist_name: artist });
+  if (match.album) params.set("album_name", match.album);
+  if (match.duration) params.set("duration", String(Math.round(match.duration)));
+  try {
+    const response = await fetch(`https://lrclib.net/api/get?${params}`, { headers: { "User-Agent": "Cadence/1.0" }, signal: AbortSignal.timeout(6_000) });
+    if (response.ok) {
+      const result = await response.json() as { plainLyrics?: string; syncedLyrics?: string };
+      const text = result.plainLyrics?.trim() ?? "";
+      if (text) return { text, synced: Boolean(result.syncedLyrics), source: "LRCLIB" };
+    }
+  } catch { /* try the second metadata provider */ }
+  try {
+    const response = await fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(match.title)}`, { signal: AbortSignal.timeout(6_000) });
+    if (response.ok) {
+      const result = await response.json() as { lyrics?: string };
+      const text = result.lyrics?.trim() ?? "";
+      if (text) return { text, synced: false, source: "Lyrics.ovh" };
+    }
+  } catch { /* unavailable remains an honest empty state */ }
+  return { text: "", synced: false, source: null };
+}
+
+export async function lyrics(songId: string, knownLyricsId: string | undefined, match: LyricsMatch) {
   let lyricsId = knownLyricsId;
   if (!lyricsId) {
     const details = await call<{ songs?: RawSong[] } | RawSong[]>(
@@ -229,12 +256,12 @@ export async function lyrics(songId: string, knownLyricsId?: string) {
     const songs = Array.isArray(details) ? details : details.songs ?? [];
     lyricsId = songs[0]?.more_info?.lyrics_id;
   }
-  if (!lyricsId) return { text: "", synced: false };
-  const result = await call<{ lyrics?: string; snippet?: string }>(
-    `__call=lyrics.getLyrics&lyrics_id=${encodeURIComponent(lyricsId)}`,
-  );
-  return {
-    text: decodeEntities(result.lyrics ?? result.snippet ?? "").replace(/<br\s*\/?>/gi, "\n"),
-    synced: false,
-  };
+  if (lyricsId) {
+    try {
+      const result = await call<{ lyrics?: string; snippet?: string }>(`__call=lyrics.getLyrics&lyrics_id=${encodeURIComponent(lyricsId)}`);
+      const text = decodeEntities(result.lyrics ?? result.snippet ?? "").replace(/<br\s*\/?>/gi, "\n").trim();
+      if (text) return { text, synced: false, source: "Catalogue" };
+    } catch { /* continue to metadata matching */ }
+  }
+  return fallbackLyrics(match);
 }

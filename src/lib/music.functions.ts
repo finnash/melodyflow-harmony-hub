@@ -5,6 +5,8 @@ import type { Section, Track } from "./music";
 const langSchema = z.object({
   languages: z.array(z.string()).min(1).max(6),
   tags: z.array(z.string()).max(12).optional(),
+  recentArtists: z.array(z.string().max(80)).max(8).optional(),
+  savedArtists: z.array(z.string().max(80)).max(8).optional(),
 });
 
 // Seeded per 6-hour window so a mix stays stable while you browse, but still
@@ -37,13 +39,15 @@ export const getFeed = createServerFn({ method: "GET" })
     const languages = data.languages.slice(0, 4);
     const tags = (data.tags ?? []).slice(0, 4);
 
-    const [trendingLists, newLists, tagLists] = await Promise.all([
+    const tasteArtists = [...new Set([...(data.recentArtists ?? []), ...(data.savedArtists ?? [])])].slice(0, 4);
+    const [trendingLists, newLists, tagLists, artistLists] = await Promise.all([
       Promise.all(languages.map((l) => trending(l).catch(() => []))),
       Promise.all(
         languages.map((l) =>
           search(`new ${l} songs 2026`, 20).catch(() => [] as Track[]),
         ),
       ),
+      Promise.all(tasteArtists.map((artist) => search(artist, 20).catch(() => [] as Track[]))),
       Promise.all(
         tags.map((t) => {
           const tag = TAGS.find((x) => x.id === t);
@@ -94,6 +98,11 @@ export const getFeed = createServerFn({ method: "GET" })
       }
     });
 
+    tasteArtists.forEach((artist, i) => {
+      const list = dedupe(artistLists[i] ?? []);
+      if (list.length) sections.unshift({ key: `artist-${artist.toLowerCase()}`, title: `More like ${artist}`, subtitle: "Based on your recent listening", tracks: list.slice(0, 20) });
+    });
+
     const hero = dedupe(
       shuffle(trendingLists.flat().concat(newLists.flat())).slice(0, 6),
     );
@@ -105,7 +114,10 @@ export const searchTracks = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ q: z.string().min(1).max(80) }).parse(data))
   .handler(async ({ data }): Promise<Track[]> => {
     const { search } = await import("./saavn.server");
-    return search(data.q, 40);
+    const simplified = data.q.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+    const intents = [...new Set([data.q, simplified, `${simplified} original`])].filter(Boolean).slice(0, 3);
+    const lists = await Promise.all(intents.map((query) => search(query, 40).catch(() => [] as Track[])));
+    return dedupe(lists.flat()).slice(0, 60);
   });
 
 /** Vertical shorts feed — fresh songs, shuffled per session. */
@@ -148,8 +160,13 @@ export const getTracksByIds = createServerFn({ method: "GET" })
   });
 
 export const getLyrics = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ id: z.string().min(1).max(200), lyricsId: z.string().max(200).optional() }).parse(data))
+  .inputValidator((data: unknown) => z.object({ id: z.string().min(1).max(200), lyricsId: z.string().max(200).optional(), title: z.string().max(300), artist: z.string().max(300), album: z.string().max(300).optional(), duration: z.number().min(0).max(86400).optional() }).parse(data))
   .handler(async ({ data }) => {
     const { lyrics } = await import("./saavn.server");
-    return lyrics(data.id, data.lyricsId);
+    return lyrics(data.id, data.lyricsId, {
+      title: data.title,
+      artist: data.artist,
+      ...(data.album ? { album: data.album } : {}),
+      ...(data.duration !== undefined ? { duration: data.duration } : {}),
+    });
   });

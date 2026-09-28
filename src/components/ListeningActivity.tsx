@@ -18,7 +18,7 @@ function formatTime(seconds: number) {
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
 }
 
-export function ListeningActivity({ presence, empty = false }: { presence?: ListeningPresence | null; empty?: boolean }) {
+export function ListeningActivity({ presence, empty = false, compact = false }: { presence?: ListeningPresence | null; empty?: boolean; compact?: boolean }) {
   const [clock, setClock] = useState(() => Date.now());
   const playing = Boolean(presence?.is_playing && presence.track_title);
 
@@ -41,6 +41,14 @@ export function ListeningActivity({ presence, empty = false }: { presence?: List
   }
 
   const duration = Math.max(0, presence.track_duration ?? 0);
+  if (compact) return <section className="rounded-xl border border-hairline bg-background/55 p-3 backdrop-blur-md">
+    <div className="flex items-center gap-3">
+      {presence.track_image ? <img src={presence.track_image} alt="" className="size-16 shrink-0 rounded-lg object-cover shadow-lift" /> : <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-surface-raised"><Music2 className="size-5 text-primary" /></span>}
+      <div className="min-w-0 flex-1"><p className="truncate text-[14px] font-bold">{presence.track_title}</p><p className="mt-1 truncate text-[11px] text-muted-foreground">{presence.track_artist || "Unknown artist"}</p>{duration > 0 ? <><div className="mt-3 h-1 overflow-hidden rounded-full bg-hairline"><div className="h-full rounded-full bg-primary transition-[width] duration-1000" style={{ width: `${Math.min(100, (position / duration) * 100)}%` }} /></div><div className="mt-1.5 flex justify-between text-[9px] tabular-nums text-muted-foreground"><span>{formatTime(position)}</span><span>{formatTime(duration)}</span></div></> : null}</div>
+      <span className="flex h-6 items-end gap-[2px]" aria-hidden>{[2,4,3,5].map((height,index)=><span key={index} className={cn("w-[2px] rounded-full bg-presence-online", playing && "animate-listening-bar")} style={{height:`${height * 3}px`,animationDelay:`${index * 100}ms`}} />)}</span>
+    </div>
+  </section>;
+
   return <section className="overflow-hidden rounded-lg border border-primary/35 bg-surface shadow-lift">
     <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
       <div className="flex items-center gap-2"><span className="relative flex size-2"><span className={cn("absolute inline-flex size-full rounded-full bg-presence-online opacity-70", playing && "animate-ping")} /><span className="relative inline-flex size-2 rounded-full bg-presence-online" /></span><p className="text-[11px] font-bold uppercase text-presence-online">Listening to Cadence</p></div>

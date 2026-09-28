@@ -1,18 +1,42 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Users } from "lucide-react";
+import { ChevronRight, Music2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSocialHub } from "@/hooks/use-social";
-import { effectivePresence, lastSeenLabel, type PresenceState } from "@/lib/presence";
+import { effectivePresence, type PresenceState } from "@/lib/presence";
 import { AvatarMark } from "./AvatarMark";
 import { ListeningActivity, type ListeningPresence } from "./ListeningActivity";
 import { cn } from "@/lib/utils";
+import demoBudAvatar from "@/assets/demo-bud-leo.jpg";
+import demoCover from "@/assets/demo-afterglow-cover.jpg";
 
 type BudPresence = ListeningPresence & {
   user_id: string;
   state: PresenceState;
   heartbeat_at: string;
   last_active_at: string;
+};
+
+const demoPresence: BudPresence = {
+  user_id: "demo",
+  state: "online",
+  heartbeat_at: new Date().toISOString(),
+  last_active_at: new Date().toISOString(),
+  track_title: "Afterglow",
+  track_artist: "Leo Vale",
+  track_album: "Night Signals",
+  track_image: demoCover,
+  track_duration: 238,
+  playback_position: 97,
+  playback_started_at: null,
+  is_playing: true,
+};
+
+const demoPerson = {
+  user_id: "demo",
+  username: "leovale",
+  display_name: "Leo Vale",
+  avatar_url: demoBudAvatar,
 };
 
 export function HomeBudActivity() {
@@ -55,49 +79,53 @@ export function HomeBudActivity() {
 
   if (!signedIn || hub.isLoading) return null;
 
+  const visibleBuds = buds.length ? buds : [{ person: demoPerson, presence: demoPresence, state: "online" as const }];
+  const featured = visibleBuds[0];
+  const isDemo = !buds.length;
+
   return (
     <section className="mt-7" aria-labelledby="buds-live-heading">
-      <header className="flex items-end justify-between gap-3">
+      <header className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">Together, right now</p>
-          <h2 id="buds-live-heading" className="mt-1.5 font-sans text-[20px] font-bold">Buds live now</h2>
+          <p className="eyebrow">Your circle</p>
+          <h2 id="buds-live-heading" className="mt-1 font-sans text-[20px] font-bold">Buds live now</h2>
         </div>
-        <Link to="/buds" className="flex items-center gap-1 text-[12px] font-semibold text-primary">
-          All buds <ChevronRight className="size-3.5" />
-        </Link>
+        <span className="rounded-full border border-presence-online/30 bg-presence-online/10 px-2.5 py-1 text-[10px] font-bold uppercase text-presence-online">{buds.length || 1} active</span>
       </header>
 
-      {!buds.length ? (
-        <Link to="/buds" className="mt-3 flex items-center gap-3 rounded-lg border border-hairline bg-surface p-4">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-raised text-primary"><Users className="size-4" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold">Find your first bud</span><span className="mt-1 block text-[11px] text-muted-foreground">Their live music and last seen status will appear here.</span></span>
-          <ChevronRight className="size-4 text-muted-foreground" />
+      <div className="no-scrollbar mt-4 flex gap-4 overflow-x-auto pb-2">
+        {visibleBuds.slice(0, 5).map(({ person, state }, index) => (
+          <Link key={person.user_id} to="/profile/$userId" params={{ userId: person.user_id }} className={cn("flex w-16 shrink-0 flex-col items-center gap-2", index > 0 && "opacity-70")}>
+            <span className={cn("relative rounded-full p-0.5", state === "online" ? "bg-presence-online" : "bg-surface-raised")}>
+              {state === "online" ? <span className="absolute inset-0 animate-ping rounded-full border border-presence-online opacity-20" /> : null}
+              <img src={person.avatar_url ?? ""} alt="" loading="lazy" width={64} height={64} className="relative size-16 rounded-full border-2 border-background bg-surface-raised object-cover" />
+              <span className={cn("absolute bottom-1 right-0 size-3.5 rounded-full border-2 border-background", state === "online" ? "bg-presence-online" : state === "idle" ? "bg-primary" : "bg-muted-foreground")} />
+            </span>
+            <span className="max-w-16 truncate text-[11px] font-semibold">{person.display_name.split(" ")[0]}</span>
+          </Link>
+        ))}
+        <Link to="/buds" className="flex w-16 shrink-0 flex-col items-center gap-2">
+          <span className="grid size-[4.25rem] place-items-center rounded-full border border-hairline bg-surface text-primary"><ChevronRight className="size-5" /></span>
+          <span className="text-[11px] text-muted-foreground">All buds</span>
         </Link>
-      ) : (
-        <div className="mt-3 space-y-3">
-          {buds.slice(0, 4).map(({ person, presence, state }) => {
-            const label = state === "online" ? "Online now" : state === "idle" ? "Away" : lastSeenLabel(presence?.last_active_at);
-            return (
-              <article key={person.user_id} className="rounded-lg border border-hairline bg-surface p-3">
-                <Link to="/profile/$userId" params={{ userId: person.user_id }} className="flex items-center gap-3">
-                  <AvatarMark src={person.avatar_url} name={person.display_name} state={state} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-bold">{person.display_name}</span>
-                    <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">@{person.username ?? "cadence"}</span>
-                  </span>
-                  <span className={cn("inline-flex shrink-0 items-center gap-1.5 text-[10px] font-semibold", state === "online" ? "text-presence-online" : state === "idle" ? "text-primary" : "text-muted-foreground")}>
-                    <span className={cn("size-2 rounded-full", state === "online" ? "bg-presence-online shadow-presence-online" : state === "idle" ? "bg-primary" : "bg-muted-foreground")} />
-                    {label}
-                  </span>
-                </Link>
-                {presence?.track_title ? <div className="mt-3"><ListeningActivity presence={presence} /></div> : (
-                  <p className="mt-3 border-t border-hairline pt-3 text-[11px] text-muted-foreground">Not listening right now</p>
-                )}
-              </article>
-            );
-          })}
+      </div>
+
+      {featured ? <article className="relative mt-3 overflow-hidden rounded-2xl border border-hairline bg-surface shadow-lift">
+        {featured.presence?.track_image ? <img src={featured.presence.track_image} alt="" className="absolute inset-0 size-full scale-125 object-cover opacity-10 blur-2xl" /> : null}
+        <div className="relative p-4">
+          <Link to="/profile/$userId" params={{ userId: featured.person.user_id }} className="flex items-center gap-3">
+            <AvatarMark src={featured.person.avatar_url} name={featured.person.display_name} state={featured.state} size="sm" />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2"><strong className="truncate text-[14px]">{featured.person.display_name}</strong>{isDemo ? <span className="rounded border border-hairline px-1.5 py-0.5 text-[8px] font-bold uppercase text-muted-foreground">Demo</span> : null}</span>
+              <span className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold text-presence-online"><span className="size-1.5 rounded-full bg-presence-online shadow-presence-online" />Listening now</span>
+            </span>
+            <ChevronRight className="size-4 text-muted-foreground" />
+          </Link>
+          {featured.presence?.track_title ? <div className="mt-4"><ListeningActivity presence={featured.presence} compact /></div> : <div className="mt-4 flex items-center gap-2 border-t border-hairline pt-3 text-[11px] text-muted-foreground"><Music2 className="size-3.5" />Not listening right now</div>}
         </div>
-      )}
+      </article> : null}
+
+      {!buds.length ? <Link to="/buds" className="mt-3 block text-center text-[11px] font-semibold text-primary">Add a bud to replace this demo</Link> : null}
     </section>
   );
 }
