@@ -41,10 +41,12 @@ function Home() {
   }, [ready, prefs.onboarded, navigate]);
 
   const languages = prefs.languages.length ? prefs.languages : ["hindi", "english"];
+  const recentArtists = [...new Set(prefs.history.slice(0, 12).flatMap((item) => item.artist.split(",").map((artist) => artist.trim())).filter(Boolean))].slice(0, 6);
+  const savedArtists = [...new Set(prefs.library.slice(0, 12).flatMap((item) => item.artist.split(",").map((artist) => artist.trim())).filter(Boolean))].slice(0, 6);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["feed", languages, prefs.tags],
-    queryFn: () => feedFn({ data: { languages, tags: prefs.tags } }),
+    queryKey: ["feed", languages, prefs.tags, recentArtists, savedArtists],
+    queryFn: () => feedFn({ data: { languages, tags: prefs.tags, recentArtists, savedArtists } }),
     enabled: ready,
     staleTime: 1000 * 60 * 10,
   });

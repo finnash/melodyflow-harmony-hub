@@ -1,4 +1,6 @@
 Home friend activity must derive only from accepted friendships and RLS-protected presence data, because unaccepted users must never expose private listening status.
+Music playback stays on the existing catalogue source; broader discovery merges more intents without mixing unreliable or unlicensed stream hosts.
+Lyrics use catalogue text first, then metadata-matched public fallbacks, because availability varies by recording.
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
