@@ -21,3 +21,5 @@
 - [x] Redesign Buds Live and friend profiles with a clearly fictional demo state.
 - [x] Personalize Home mixes from recent artists, saved music, languages, tags, recency, and variety.
 - [x] Expand catalogue query coverage while retaining one reliable playback source, and add two lyrics fallbacks.
+- [x] Expand the mobile-first interface for tablet and desktop with ambient current-track artwork and balanced onboarding.
+- [x] Add LRCLIB time-synced kinetic lyrics with active-line scrolling and tap-to-seek.
