@@ -44,13 +44,13 @@ function Welcome() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col px-6 pb-10 pt-[max(2.5rem,env(safe-area-inset-top))]">
+    <main className="mx-auto grid min-h-screen w-full max-w-6xl grid-rows-[auto_auto_1fr_auto] px-6 pb-10 pt-[max(2.5rem,env(safe-area-inset-top))] md:px-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(24rem,1.1fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-x-20 lg:pb-14 lg:pt-12">
       <div className="flex items-center gap-2.5">
         <img src={icon} alt="" width={64} height={64} className="size-8 rounded-lg" />
         <span className="text-[15px] font-semibold tracking-tight">Cadence</span>
       </div>
 
-      <div className="mt-8 flex gap-1.5" aria-hidden>
+      <div className="mt-8 flex gap-1.5 lg:col-start-2 lg:row-start-1 lg:mt-3" aria-hidden>
         {[0, 1, 2].map((i) => (
           <span
             key={i}
@@ -60,7 +60,7 @@ function Welcome() {
       </div>
 
       {step === 0 ? (
-        <section className="mt-12">
+        <section className="mt-12 max-w-lg lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:mt-24">
           <h1 className="text-[34px] leading-[1.1]">
             Every song,
             <br />
@@ -70,7 +70,7 @@ function Welcome() {
             The latest Bollywood and Hollywood releases, full length, no ads, no interruptions. Tell
             us two things and your feed is ready.
           </p>
-          <label className="mt-8 block">
+          <label className="mt-8 block lg:max-w-md">
             <span className="eyebrow">What should we call you?</span>
             <input
               value={name}
@@ -83,10 +83,10 @@ function Welcome() {
       ) : null}
 
       {step === 1 ? (
-        <section className="mt-10">
+        <section className="mt-10 max-w-xl lg:col-start-2 lg:row-start-2 lg:mt-24">
           <h1 className="text-[30px] leading-tight">Which music do you speak?</h1>
           <p className="mt-2.5 text-[14px] text-muted-foreground">Choose one or more.</p>
-          <div className="mt-6 grid grid-cols-2 gap-2.5">
+          <div className="mt-6 grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-2">
             {LANGUAGES.map((lang) => {
               const on = languages.includes(lang.id);
               return (
@@ -114,7 +114,7 @@ function Welcome() {
       ) : null}
 
       {step === 2 ? (
-        <section className="mt-10">
+        <section className="mt-10 max-w-xl lg:col-start-2 lg:row-start-2 lg:mt-24">
           <h1 className="text-[30px] leading-tight">What are you in the mood for?</h1>
           <p className="mt-2.5 text-[14px] text-muted-foreground">
             These tags train what Cadence plays next.
@@ -143,7 +143,7 @@ function Welcome() {
         </section>
       ) : null}
 
-      <div className="mt-auto pt-12">
+      <div className="mt-auto pt-12 lg:col-start-2 lg:row-start-3">
         <button
           type="button"
           disabled={step === 1 && languages.length === 0}
