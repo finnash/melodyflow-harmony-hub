@@ -32,7 +32,7 @@ function SettingsPage() {
   const audio = prefs.audio;
 
   return (
-    <main className="page mx-auto max-w-md pt-[max(1.5rem,env(safe-area-inset-top))]">
+    <main className="page app-frame relative z-10 pt-[max(1.5rem,env(safe-area-inset-top))]">
       <h1 className="text-[30px] leading-none">Settings</h1>
 
       <section className="mt-7 flex items-center gap-4 rounded-2xl border border-hairline bg-surface p-4">

@@ -13,10 +13,10 @@ export function TabBar() {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-background/95 backdrop-blur-xl"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-background/95 backdrop-blur-xl md:left-1/2 md:right-auto md:bottom-5 md:w-[34rem] md:-translate-x-1/2 md:rounded-xl md:border md:shadow-lift"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
+      <ul className="mx-auto grid max-w-xl grid-cols-5">
         {TABS.map(({ to, label, Icon }) => (
           <li key={to}>
             <Link

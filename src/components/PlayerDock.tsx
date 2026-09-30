@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ChevronDown,
@@ -14,6 +14,7 @@ import {
   Mic2,
 } from "lucide-react";
 import { formatTime } from "@/lib/music";
+import { activeLyricIndex, parseLrc, type LyricLine } from "@/lib/lyrics";
 import { usePlayer } from "@/lib/player";
 import { toggleLibrary, usePrefs, type AudioMode } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -34,17 +35,20 @@ export function PlayerDock() {
   const [scrub, setScrub] = useState<number | null>(null);
   const [panel, setPanel] = useState<"sound" | "lyrics">("sound");
   const [lyrics, setLyrics] = useState("");
+  const [timedLyrics, setTimedLyrics] = useState<LyricLine[]>([]);
   const [lyricsMessage, setLyricsMessage] = useState("");
   const fetchLyrics = useServerFn(getLyrics);
 
   useEffect(() => {
     setLyrics("");
+    setTimedLyrics([]);
     setLyricsMessage("");
     if (panel !== "lyrics" || !current) return;
     setLyricsMessage("Loading lyrics…");
     void fetchLyrics({ data: { id: current.id, title: current.title, artist: current.artist, album: current.album, duration: current.duration, ...(current.lyricsId ? { lyricsId: current.lyricsId } : {}) } })
       .then((result) => {
         setLyrics(result.text);
+        setTimedLyrics(result.lrc ? parseLrc(result.lrc) : []);
         setLyricsMessage(result.text ? "" : "Lyrics are not available for this recording.");
       })
       .catch(() => setLyricsMessage("Lyrics could not be loaded right now."));
@@ -71,7 +75,7 @@ export function PlayerDock() {
         className="fixed inset-x-0 z-40 px-3"
         style={{ bottom: "calc(4.25rem + env(safe-area-inset-bottom))" }}
       >
-        <div className="mx-auto flex max-w-md items-center gap-3 rounded-xl border border-hairline bg-surface-raised/95 p-2 shadow-lift backdrop-blur-xl">
+        <div className="mx-auto flex max-w-md items-center gap-3 overflow-hidden rounded-xl border border-hairline bg-surface-raised/95 p-2 shadow-lift backdrop-blur-xl md:max-w-2xl">
           <button
             type="button"
             onClick={() => player.setExpanded(true)}
@@ -109,7 +113,7 @@ export function PlayerDock() {
             <SkipForward className="size-4" />
           </button>
         </div>
-        <div className="mx-auto mt-1 h-[2px] max-w-md overflow-hidden rounded-full bg-hairline">
+        <div className="mx-auto mt-1 h-[2px] max-w-md overflow-hidden rounded-full bg-hairline md:max-w-2xl">
           <div
             className="h-full bg-primary/70 transition-[width] duration-300"
             style={{ width: total ? `${(position / total) * 100}%` : "0%" }}
@@ -130,7 +134,7 @@ export function PlayerDock() {
           style={{ backgroundImage: `url(${current.image})`, backgroundSize: "cover" }}
           aria-hidden
         />
-        <div className="relative flex h-full flex-col overflow-y-auto px-6 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="relative mx-auto flex h-full w-full max-w-6xl flex-col overflow-y-auto px-6 pb-10 pt-[max(1rem,env(safe-area-inset-top))] md:px-10">
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -154,12 +158,14 @@ export function PlayerDock() {
             </div>
           </div>
 
+          <div className="mt-7 md:grid md:min-h-0 md:flex-1 md:grid-cols-[minmax(18rem,0.82fr)_minmax(22rem,1.18fr)] md:items-center md:gap-12 lg:gap-20">
+          <div className="mx-auto w-full max-w-md">
           <img
             src={current.image}
             alt={`${current.title} cover art`}
             width={640}
             height={640}
-            className="mx-auto mt-7 aspect-square w-full max-w-xs rounded-2xl border border-hairline object-cover shadow-lift"
+            className="aspect-square w-full rounded-2xl border border-hairline object-cover shadow-lift"
           />
 
           <div className="mt-7">
@@ -253,12 +259,14 @@ export function PlayerDock() {
               )}
             </button>
           </div>
+          </div>
 
-          <div className="mt-8 grid grid-cols-2 border-b border-hairline">
+          <div className="mt-8 min-h-0 md:mt-0 md:flex md:h-[70vh] md:flex-col">
+          <div className="grid grid-cols-2 border-b border-hairline">
             <button onClick={() => setPanel("sound")} className={cn("flex items-center justify-center gap-2 border-b-2 py-3 text-[12px] font-semibold", panel === "sound" ? "border-primary text-primary" : "border-transparent text-muted-foreground")}><Sparkles className="size-4"/>Sound</button>
             <button onClick={() => setPanel("lyrics")} className={cn("flex items-center justify-center gap-2 border-b-2 py-3 text-[12px] font-semibold", panel === "lyrics" ? "border-primary text-primary" : "border-transparent text-muted-foreground")}><Mic2 className="size-4"/>Lyrics</button>
           </div>
-          {panel === "lyrics" ? <section className="min-h-56 py-6"><p className="whitespace-pre-line text-[18px] leading-8 text-foreground/90">{lyrics}</p>{lyricsMessage?<p className="text-[13px] text-muted-foreground">{lyricsMessage}</p>:null}</section> : <div className="mt-4 rounded-xl border border-hairline bg-surface/70 p-4">
+          {panel === "lyrics" ? <KineticLyrics lines={timedLyrics} plain={lyrics} message={lyricsMessage} position={position} onSeek={player.seek} /> : <div className="mt-4 rounded-xl border border-hairline bg-surface/70 p-4 md:mt-8">
             <p className="eyebrow flex items-center gap-1.5">
               <Sparkles className="size-3.5" aria-hidden /> Sound
             </p>
@@ -303,8 +311,42 @@ export function PlayerDock() {
               </label>
             ) : null}
           </div>}
+          </div>
+          </div>
         </div>
       </div>
     </>
+  );
+}
+
+function KineticLyrics({ lines, plain, message, position, onSeek }: { lines: LyricLine[]; plain: string; message: string; position: number; onSeek: (seconds: number) => void }) {
+  const active = useMemo(() => activeLyricIndex(lines, position), [lines, position]);
+  const lineRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    if (active < 0) return;
+    lineRefs.current[active]?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [active]);
+
+  if (!lines.length) return <section className="min-h-56 py-6 md:overflow-y-auto md:pr-3"><p className="whitespace-pre-line text-[18px] leading-8 text-foreground/90">{plain}</p>{message ? <p className="text-[13px] text-muted-foreground">{message}</p> : null}</section>;
+
+  return (
+    <section className="no-scrollbar min-h-80 space-y-1 overflow-y-auto py-[35vh] md:flex-1 md:py-[30vh]" aria-label="Time-synced lyrics">
+      {lines.map((line, index) => (
+        <button
+          key={`${line.time}-${index}`}
+          ref={(node) => { lineRefs.current[index] = node; }}
+          type="button"
+          onClick={() => onSeek(line.time)}
+          aria-current={index === active ? "true" : undefined}
+          className={cn(
+            "block w-full py-2 text-left text-[21px] font-semibold leading-snug transition-all duration-300 md:text-[25px]",
+            index === active ? "translate-x-1 text-primary opacity-100" : Math.abs(index - active) <= 1 ? "text-foreground opacity-55" : "text-foreground opacity-25 hover:opacity-65",
+          )}
+        >
+          {line.text}
+        </button>
+      ))}
+    </section>
   );
 }

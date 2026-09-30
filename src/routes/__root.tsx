@@ -18,6 +18,7 @@ import { TabBar } from "../components/TabBar";
 import { registerOfflineSupport } from "../lib/register-offline";
 import { SocialPresenceBridge } from "../components/SocialPresenceBridge";
 import { TouchSoundBridge } from "../components/TouchSoundBridge";
+import { AmbientArtwork } from "../components/AmbientArtwork";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -158,6 +159,7 @@ function RootComponent() {
       <PlayerProvider>
         <SocialPresenceBridge />
         <TouchSoundBridge />
+        {chrome ? <AmbientArtwork /> : null}
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         {chrome ? (

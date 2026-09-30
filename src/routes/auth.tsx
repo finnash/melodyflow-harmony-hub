@@ -45,10 +45,12 @@ function AuthPage() {
     if (!result.redirected) void navigate({ to: "/profile" });
   };
 
-  return <main className="mx-auto flex min-h-screen max-w-md flex-col px-6 pb-10 pt-[max(2rem,env(safe-area-inset-top))]">
+  return <main className="mx-auto min-h-screen w-full max-w-6xl px-6 pb-10 pt-[max(2rem,env(safe-area-inset-top))] md:px-10 lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(24rem,1.1fr)] lg:items-center lg:gap-20">
+    <div className="lg:self-start">
     <div className="flex items-center gap-2.5"><img src={icon} alt="" className="size-9 rounded-lg" /><span className="text-[15px] font-semibold">Cadence</span></div>
-    <div className="mt-10 grid grid-cols-2 rounded-lg border border-hairline bg-surface p-1"><Button type="button" variant={mode==="signin"?"default":"ghost"} onClick={()=>{setMode("signin");setMessage("");}}>Sign in</Button><Button type="button" variant={mode==="signup"?"default":"ghost"} onClick={()=>{setMode("signup");setMessage("");}}>New account</Button></div>
-    <div className="mt-10"><p className="eyebrow">Your music identity</p><h1 className="mt-2 text-[34px] leading-tight">{mode === "signin" ? "Welcome back." : "Start with your account."}</h1><p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">{mode==="signin"?"Your buds, music taste and listening history are waiting.":"Create the secure account first. You’ll claim your username and build your music profile next."}</p></div>
+    <div className="mt-16 max-w-lg lg:mt-40"><p className="eyebrow">Your music identity</p><h1 className="mt-2 text-[42px] leading-tight md:text-[52px]">{mode === "signin" ? "Welcome back." : "Start with your account."}</h1><p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">{mode==="signin"?"Your buds, music taste and listening history are waiting.":"Create the secure account first. You’ll claim your username and build your music profile next."}</p></div>
+    </div><div className="mx-auto mt-10 w-full max-w-md lg:mt-0">
+    <div className="grid grid-cols-2 rounded-lg border border-hairline bg-surface p-1"><Button type="button" variant={mode==="signin"?"default":"ghost"} onClick={()=>{setMode("signin");setMessage("");}}>Sign in</Button><Button type="button" variant={mode==="signup"?"default":"ghost"} onClick={()=>{setMode("signup");setMessage("");}}>New account</Button></div>
     <Button variant="outline" className="mt-8 h-12 w-full" onClick={google} disabled={busy}>Continue with Google</Button>
     <div className="my-6 flex items-center gap-3 text-[11px] uppercase text-muted-foreground"><span className="h-px flex-1 bg-hairline" />or email<span className="h-px flex-1 bg-hairline" /></div>
     <form onSubmit={submit} className="space-y-4">
@@ -57,6 +59,6 @@ function AuthPage() {
       {message ? <p className="text-[13px] text-primary">{message}</p> : null}
       <Button className="h-12 w-full gap-2" disabled={busy}>{busy ? "Please wait" : mode === "signin" ? "Sign in" : "Create account"}<ArrowRight className="size-4" /></Button>
     </form>
-    <div className="mt-5 flex items-center justify-between text-[13px]"><button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMessage(""); }} className="text-primary">{mode === "signin" ? "Create an account" : "I already have an account"}</button>{mode === "signin" ? <button onClick={() => void navigate({ to: "/forgot-password" })} className="text-muted-foreground">Forgot password</button> : null}</div>
+    <div className="mt-5 flex items-center justify-between text-[13px]"><button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMessage(""); }} className="text-primary">{mode === "signin" ? "Create an account" : "I already have an account"}</button>{mode === "signin" ? <button onClick={() => void navigate({ to: "/forgot-password" })} className="text-muted-foreground">Forgot password</button> : null}</div></div>
   </main>;
 }

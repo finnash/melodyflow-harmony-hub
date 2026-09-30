@@ -61,7 +61,7 @@ function Home() {
   const greeting = prefs.name ? `Good to see you, ${prefs.name}` : "Good to see you";
 
   return (
-    <main className="page mx-auto max-w-md pt-[max(1.5rem,env(safe-area-inset-top))]">
+    <main className="page app-frame relative z-10 pt-[max(1.5rem,env(safe-area-inset-top))]">
       <header>
         <p className="eyebrow">{greeting}</p>
         <h1 className="mt-2 text-[30px] leading-none">Today</h1>
@@ -103,9 +103,11 @@ function Home() {
         </section>
       ) : null}
 
-      {data?.sections.map((section, i) => (
-        <Shelf key={section.key} section={section} size={i === 0 ? "lg" : "md"} />
-      ))}
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-10">
+        {data?.sections.map((section, i) => (
+          <div key={section.key} className={i < 2 ? "lg:col-span-2" : ""}><Shelf section={section} size={i === 0 ? "lg" : "md"} /></div>
+        ))}
+      </div>
     </main>
   );
 }

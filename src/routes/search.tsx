@@ -46,7 +46,7 @@ function SearchPage() {
   const suggestions = TAGS.slice(0, 8);
 
   return (
-    <main className="page mx-auto max-w-md pt-[max(1.5rem,env(safe-area-inset-top))]">
+    <main className="page app-frame relative z-10 pt-[max(1.5rem,env(safe-area-inset-top))]">
       <h1 className="text-[30px] leading-none">Search</h1>
 
       <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-hairline bg-surface px-4 py-3.5 focus-within:border-primary/60">
@@ -86,7 +86,7 @@ function SearchPage() {
       {isFetching ? <p className="mt-8 text-[13px] text-muted-foreground">Searching…</p> : null}
 
       {data?.length ? (
-        <ul className="mt-6 divide-y divide-hairline">
+        <ul className="mt-6 grid divide-y divide-hairline md:grid-cols-2 md:gap-x-8 md:divide-y-0">
           {data.map((track, i) => (
             <li key={track.id}>
               <TrackRow track={track} onPlay={() => player.playQueue(data, i)} />

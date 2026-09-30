@@ -233,7 +233,8 @@ async function fallbackLyrics(match: LyricsMatch) {
     if (response.ok) {
       const result = await response.json() as { plainLyrics?: string; syncedLyrics?: string };
       const text = result.plainLyrics?.trim() ?? "";
-      if (text) return { text, synced: Boolean(result.syncedLyrics), source: "LRCLIB" };
+      const lrc = result.syncedLyrics?.trim() ?? "";
+      if (text || lrc) return { text: text || lrc.replace(/\[[^\]]+\]/g, "").trim(), lrc, synced: Boolean(lrc), source: "LRCLIB" };
     }
   } catch { /* try the second metadata provider */ }
   try {
@@ -241,10 +242,10 @@ async function fallbackLyrics(match: LyricsMatch) {
     if (response.ok) {
       const result = await response.json() as { lyrics?: string };
       const text = result.lyrics?.trim() ?? "";
-      if (text) return { text, synced: false, source: "Lyrics.ovh" };
+      if (text) return { text, lrc: "", synced: false, source: "Lyrics.ovh" };
     }
   } catch { /* unavailable remains an honest empty state */ }
-  return { text: "", synced: false, source: null };
+  return { text: "", lrc: "", synced: false, source: null };
 }
 
 export async function lyrics(songId: string, knownLyricsId: string | undefined, match: LyricsMatch) {
@@ -260,7 +261,11 @@ export async function lyrics(songId: string, knownLyricsId: string | undefined, 
     try {
       const result = await call<{ lyrics?: string; snippet?: string }>(`__call=lyrics.getLyrics&lyrics_id=${encodeURIComponent(lyricsId)}`);
       const text = decodeEntities(result.lyrics ?? result.snippet ?? "").replace(/<br\s*\/?>/gi, "\n").trim();
-      if (text) return { text, synced: false, source: "Catalogue" };
+      if (text) {
+        const timed = await fallbackLyrics(match);
+        if (timed.lrc) return { text, lrc: timed.lrc, synced: true, source: "Catalogue + LRCLIB" };
+        return { text, lrc: "", synced: false, source: "Catalogue" };
+      }
     } catch { /* continue to metadata matching */ }
   }
   return fallbackLyrics(match);
