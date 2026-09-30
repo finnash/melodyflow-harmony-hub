@@ -17,7 +17,7 @@ export function Shelf({ section, size = "md" }: { section: Section; size?: "md" 
         </div>
       </header>
 
-      <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-5 pb-1">
+      <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-5 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 lg:grid-cols-5">
         {section.tracks.map((track, i) => (
           <Card
             key={track.id}
@@ -47,7 +47,7 @@ function Card({
     <button
       type="button"
       onClick={onPlay}
-      className={cn("shrink-0 snap-start text-left", size === "lg" ? "w-44" : "w-[8.5rem]")}
+      className={cn("shrink-0 snap-start text-left md:w-full", size === "lg" ? "w-44" : "w-[8.5rem]")}
     >
       <div
         className={cn(

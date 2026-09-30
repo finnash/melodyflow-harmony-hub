@@ -34,7 +34,7 @@ function LibraryPage() {
   const list = tab === "saved" ? prefs.library : recent;
 
   return (
-    <main className="page mx-auto max-w-md pt-[max(1.5rem,env(safe-area-inset-top))]">
+    <main className="page app-frame relative z-10 pt-[max(1.5rem,env(safe-area-inset-top))]">
       <h1 className="text-[30px] leading-none">Library</h1>
 
       <div className="mt-5 flex gap-2">
@@ -69,7 +69,7 @@ function LibraryPage() {
           >
             <Play className="size-4" aria-hidden /> Play all
           </button>
-          <ul className="mt-4 divide-y divide-hairline">
+          <ul className="mt-4 grid divide-y divide-hairline md:grid-cols-2 md:gap-x-8 md:divide-y-0">
             {list.map((track, i) => (
               <li key={track.id}>
                 <TrackRow track={track} onPlay={() => player.playQueue(list, i)} />
