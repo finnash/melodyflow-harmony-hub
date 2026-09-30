@@ -261,7 +261,11 @@ export async function lyrics(songId: string, knownLyricsId: string | undefined, 
     try {
       const result = await call<{ lyrics?: string; snippet?: string }>(`__call=lyrics.getLyrics&lyrics_id=${encodeURIComponent(lyricsId)}`);
       const text = decodeEntities(result.lyrics ?? result.snippet ?? "").replace(/<br\s*\/?>/gi, "\n").trim();
-      if (text) return { text, lrc: "", synced: false, source: "Catalogue" };
+      if (text) {
+        const timed = await fallbackLyrics(match);
+        if (timed.lrc) return { text, lrc: timed.lrc, synced: true, source: "Catalogue + LRCLIB" };
+        return { text, lrc: "", synced: false, source: "Catalogue" };
+      }
     } catch { /* continue to metadata matching */ }
   }
   return fallbackLyrics(match);
