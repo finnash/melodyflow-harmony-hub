@@ -167,12 +167,15 @@ function relevance(track: Track, query: string) {
 export async function search(query: string, count = 30): Promise<Track[]> {
   // Read two pages plus the autocomplete index, then rank — one page of the raw
   // index is mostly covers, so there is nothing good to rank without the width.
-  const [pageOne, pageTwo, auto] = await Promise.all([
+  const [pageOne, pageTwo, pageThree, auto] = await Promise.all([
     call<{ results?: unknown }>(
       `__call=search.getResults&q=${encodeURIComponent(query)}&p=1&n=${Math.min(count, 40)}`,
     ).catch(() => ({}) as { results?: unknown }),
     call<{ results?: unknown }>(
       `__call=search.getResults&q=${encodeURIComponent(query)}&p=2&n=${Math.min(count, 40)}`,
+    ).catch(() => ({}) as { results?: unknown }),
+    call<{ results?: unknown }>(
+      `__call=search.getResults&q=${encodeURIComponent(query)}&p=3&n=${Math.min(count, 40)}`,
     ).catch(() => ({}) as { results?: unknown }),
     call<{ songs?: { data?: unknown } }>(
       `__call=autocomplete.get&query=${encodeURIComponent(query)}&cc=in&includeMetaTags=1`,
@@ -187,7 +190,7 @@ export async function search(query: string, count = 30): Promise<Track[]> {
     .slice(0, 8);
   const topHits = topIds.length ? await songsByIds(topIds).catch(() => [] as Track[]) : [];
 
-  const merged = dedupeTracks([...topHits, ...clean(pageOne?.results), ...clean(pageTwo?.results)]);
+  const merged = dedupeTracks([...topHits, ...clean(pageOne?.results), ...clean(pageTwo?.results), ...clean(pageThree?.results)]);
 
   return merged
     .map((track, i) => ({ track, score: relevance(track, query) - i * 0.01 }))
