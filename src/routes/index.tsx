@@ -8,7 +8,6 @@ import { usePrefs } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { Shelf } from "@/components/Shelf";
 import { TrackRow } from "@/components/TrackRow";
-import { HomeBudActivity } from "@/components/HomeBudActivity";
 import { Play } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -66,8 +65,6 @@ function Home() {
         <p className="eyebrow">{greeting}</p>
         <h1 className="mt-2 text-[30px] leading-none">Today</h1>
       </header>
-
-      <HomeBudActivity />
 
       {isLoading ? <Skeletons /> : null}
 
