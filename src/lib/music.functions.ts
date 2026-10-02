@@ -40,7 +40,7 @@ export const getFeed = createServerFn({ method: "GET" })
     const tags = (data.tags ?? []).slice(0, 4);
 
     const tasteArtists = [...new Set([...(data.recentArtists ?? []), ...(data.savedArtists ?? [])])].slice(0, 4);
-    const [trendingLists, newLists, tagLists, artistLists] = await Promise.all([
+    const [trendingLists, newLists, artistLists, tagLists] = await Promise.all([
       Promise.all(languages.map((l) => trending(l).catch(() => []))),
       Promise.all(
         languages.map((l) =>
