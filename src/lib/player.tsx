@@ -316,7 +316,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const seek = useCallback((seconds: number) => {
     const el = audioRef.current;
-    if (el) el.currentTime = seconds;
+    if (!el) return;
+    const nextPosition = Math.max(0, Math.min(seconds, Number.isFinite(el.duration) ? el.duration : seconds));
+    el.currentTime = nextPosition;
+    setState((currentState) => ({ ...currentState, position: nextPosition }));
   }, []);
 
   // lock-screen / notification controls

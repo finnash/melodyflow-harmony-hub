@@ -286,11 +286,16 @@ export function PlayerDock() {
           </div>
 
           <div className="mt-8 min-h-0 md:mt-0 md:flex md:h-[70vh] md:flex-col">
-          <div className="flex items-center justify-between border-b border-hairline pb-3">
-            <p className="eyebrow">Lyrics</p>
-            <p className="text-[11px] text-muted-foreground">Tap a line to seek</p>
+          <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface/75 shadow-player backdrop-blur-xl md:flex-1">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-hairline px-5 py-4 md:px-6">
+              <div className="min-w-0">
+                <p className="eyebrow">Lyrics</p>
+                <p className="mt-1 truncate text-[12px] text-muted-foreground">Following the song</p>
+              </div>
+              {timedLyrics.length ? <p className="shrink-0 text-[11px] text-muted-foreground">Tap to seek</p> : null}
+            </div>
+            <KineticLyrics lines={timedLyrics} plain={lyrics} message={lyricsMessage} position={position} onSeek={player.seek} />
           </div>
-          <KineticLyrics lines={timedLyrics} plain={lyrics} message={lyricsMessage} position={position} onSeek={player.seek} />
           </div>
           </div>
         </div>
@@ -308,14 +313,18 @@ function KineticLyrics({ lines, plain, message, position, onSeek }: { lines: Lyr
     const scroller = scrollerRef.current;
     const line = lineRefs.current[active];
     if (!scroller || !line || active < 0) return;
-    const top = line.offsetTop - scroller.clientHeight * 0.42 + line.clientHeight / 2;
+    const scrollerBox = scroller.getBoundingClientRect();
+    const lineBox = line.getBoundingClientRect();
+    const currentCenter = lineBox.top - scrollerBox.top + scroller.scrollTop + lineBox.height / 2;
+    const top = currentCenter - scroller.clientHeight / 2;
     scroller.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
   }, [active]);
 
-  if (!lines.length) return <section className="no-scrollbar h-[34dvh] overflow-y-auto py-5 md:h-auto md:flex-1 md:pr-3"><p className="whitespace-pre-line font-sans text-[17px] leading-8 text-foreground/90">{plain}</p>{message ? <p className="text-[13px] text-muted-foreground">{message}</p> : null}</section>;
+  if (!lines.length) return <section className="no-scrollbar h-[32dvh] overflow-y-auto px-5 py-5 md:h-auto md:flex-1 md:px-6"><p className="whitespace-pre-line font-sans text-[17px] leading-8 text-foreground/90">{plain}</p>{message ? <p className="text-[13px] text-muted-foreground">{message}</p> : null}</section>;
 
   return (
-    <section ref={scrollerRef} className="no-scrollbar h-[34dvh] space-y-0.5 overflow-y-auto py-4 font-sans md:h-auto md:flex-1 md:py-5" aria-label="Time-synced lyrics">
+    <section ref={scrollerRef} className="no-scrollbar h-[34dvh] min-h-0 space-y-0.5 overflow-y-auto overscroll-contain px-5 font-sans md:h-auto md:flex-1 md:px-6" aria-label="Time-synced lyrics">
+      <div className="h-[38%] min-h-20" aria-hidden />
       {lines.map((line, index) => (
         <button
           key={`${line.time}-${index}`}
@@ -324,13 +333,14 @@ function KineticLyrics({ lines, plain, message, position, onSeek }: { lines: Lyr
           onClick={() => onSeek(line.time)}
           aria-current={index === active ? "true" : undefined}
           className={cn(
-            "block w-full py-2.5 text-left text-[20px] font-medium leading-[1.35] transition-[color,opacity] duration-500 ease-out md:text-[23px]",
-            index === active ? "text-primary opacity-100" : Math.abs(index - active) <= 1 ? "text-foreground opacity-55" : "text-foreground opacity-25 hover:opacity-65",
+            "block w-full py-2.5 text-left text-[19px] font-semibold leading-[1.45] transition-[color,opacity] duration-300 ease-out md:text-[22px]",
+            index === active ? "text-primary opacity-100" : Math.abs(index - active) <= 1 ? "text-foreground opacity-60" : "text-foreground opacity-30 hover:opacity-70",
           )}
         >
           {line.text}
         </button>
       ))}
+      <div className="h-[38%] min-h-20" aria-hidden />
     </section>
   );
 }

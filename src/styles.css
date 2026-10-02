@@ -186,6 +186,28 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ambient-art { animation: none; }
+  [aria-label="Time-synced lyrics"] { scroll-behavior: auto; }
+}
+
+@utility cadence-seek {
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    border: 3px solid var(--color-primary-foreground);
+    background: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent);
+  }
+
+  &::-moz-range-thumb {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 9999px;
+    border: 3px solid var(--color-primary-foreground);
+    background: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent);
+  }
 }
 
 @utility eyebrow {
