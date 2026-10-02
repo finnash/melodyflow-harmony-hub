@@ -226,6 +226,25 @@ export async function songsByIds(ids: string[]): Promise<Track[]> {
 
 type LyricsMatch = { title: string; artist: string; album?: string; duration?: number };
 
+type LrcResult = {
+  trackName?: string;
+  artistName?: string;
+  duration?: number;
+  plainLyrics?: string;
+  syncedLyrics?: string;
+};
+
+function normalizeMatchText(value: string) {
+  return value.toLowerCase().replace(/&amp;/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function lrcPayload(result: LrcResult) {
+  const text = result.plainLyrics?.trim() ?? "";
+  const lrc = result.syncedLyrics?.trim() ?? "";
+  if (!text && !lrc) return null;
+  return { text: text || lrc.replace(/\[[^\]]+\]/g, "").trim(), lrc, synced: Boolean(lrc), source: "LRCLIB" };
+}
+
 async function fallbackLyrics(match: LyricsMatch) {
   const artist = match.artist.split(",")[0]?.trim() ?? match.artist;
   const params = new URLSearchParams({ track_name: match.title, artist_name: artist });
@@ -234,12 +253,35 @@ async function fallbackLyrics(match: LyricsMatch) {
   try {
     const response = await fetch(`https://lrclib.net/api/get?${params}`, { headers: { "User-Agent": "Cadence/1.0" }, signal: AbortSignal.timeout(6_000) });
     if (response.ok) {
-      const result = await response.json() as { plainLyrics?: string; syncedLyrics?: string };
-      const text = result.plainLyrics?.trim() ?? "";
-      const lrc = result.syncedLyrics?.trim() ?? "";
-      if (text || lrc) return { text: text || lrc.replace(/\[[^\]]+\]/g, "").trim(), lrc, synced: Boolean(lrc), source: "LRCLIB" };
+      const payload = lrcPayload(await response.json() as LrcResult);
+      if (payload) return payload;
     }
   } catch { /* try the second metadata provider */ }
+  try {
+    const searchParams = new URLSearchParams({ track_name: match.title, artist_name: match.artist });
+    const response = await fetch(`https://lrclib.net/api/search?${searchParams}`, { headers: { "User-Agent": "Cadence/1.0" }, signal: AbortSignal.timeout(6_000) });
+    if (response.ok) {
+      const results = await response.json() as LrcResult[];
+      const wantedTitle = normalizeMatchText(match.title);
+      const wantedArtists = normalizeMatchText(match.artist).split(" ").filter((word) => word.length > 2);
+      const ranked = results
+        .map((result) => {
+          const resultTitle = normalizeMatchText(result.trackName ?? "");
+          const resultArtist = normalizeMatchText(result.artistName ?? "");
+          let score = resultTitle === wantedTitle ? 8 : resultTitle.includes(wantedTitle) || wantedTitle.includes(resultTitle) ? 4 : 0;
+          score += wantedArtists.filter((word) => resultArtist.includes(word)).length * 2;
+          if (match.duration && result.duration) score += Math.max(0, 4 - Math.abs(match.duration - result.duration) / 3);
+          if (result.syncedLyrics) score += 2;
+          return { result, score };
+        })
+        .sort((a, b) => b.score - a.score);
+      const best = ranked[0];
+      if (best && best.score >= 6) {
+        const payload = lrcPayload(best.result);
+        if (payload) return payload;
+      }
+    }
+  } catch { /* continue to plain lyrics */ }
   try {
     const response = await fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(match.title)}`, { signal: AbortSignal.timeout(6_000) });
     if (response.ok) {
