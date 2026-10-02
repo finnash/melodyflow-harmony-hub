@@ -210,7 +210,7 @@ export function PlayerDock() {
                 if (scrub !== null) player.seek(scrub);
                 setScrub(null);
               }}
-              className="h-1.5 w-full appearance-none rounded-full bg-hairline accent-primary"
+              className="cadence-seek h-2 w-full cursor-pointer appearance-none rounded-full bg-hairline accent-primary"
             />
             <div className="mt-2 flex justify-between text-[11.5px] tabular-nums text-muted-foreground">
               <span>{formatTime(value)}</span>
