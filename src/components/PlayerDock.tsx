@@ -134,7 +134,7 @@ export function PlayerDock() {
           style={{ backgroundImage: `url(${current.image})`, backgroundSize: "cover" }}
           aria-hidden
         />
-        <div className="relative mx-auto flex h-full w-full max-w-6xl flex-col overflow-y-auto px-6 pb-10 pt-[max(1rem,env(safe-area-inset-top))] md:px-10">
+        <div className="relative mx-auto flex h-full w-full max-w-6xl flex-col overflow-y-auto px-5 pb-10 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 md:px-10">
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -182,17 +182,17 @@ export function PlayerDock() {
             </section>
           ) : null}
 
-          <div className="mt-7 md:grid md:min-h-0 md:flex-1 md:grid-cols-[minmax(18rem,0.82fr)_minmax(22rem,1.18fr)] md:items-center md:gap-12 lg:gap-20">
-          <div className="mx-auto w-full max-w-md">
+          <div className="mt-5 md:grid md:min-h-0 md:flex-1 md:grid-cols-[minmax(18rem,0.78fr)_minmax(24rem,1.22fr)] md:items-center md:gap-10 lg:gap-16">
+          <div className="mx-auto w-full max-w-[20rem] md:max-w-md">
           <img
             src={current.image}
             alt={`${current.title} cover art`}
             width={640}
             height={640}
-            className="aspect-square w-full rounded-2xl border border-hairline object-cover shadow-lift"
+            className="aspect-square w-full rounded-xl border border-hairline object-cover shadow-lift md:rounded-2xl"
           />
 
-          <div className="mt-7">
+          <div className="mt-5 md:mt-7">
             <h1 className="text-[27px] leading-tight">{current.title}</h1>
             <p className="mt-1.5 text-[14px] text-muted-foreground">{current.artist}</p>
           </div>
@@ -285,9 +285,9 @@ export function PlayerDock() {
           </div>
           </div>
 
-          <div className="mt-8 min-h-0 md:mt-0 md:flex md:h-[70vh] md:flex-col">
-          <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface/75 shadow-player backdrop-blur-xl md:flex-1">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-hairline px-5 py-4 md:px-6">
+          <div className="mt-7 min-h-0 md:mt-0 md:flex md:h-[74vh] md:flex-col">
+          <div className="flex h-[32rem] min-h-0 flex-col overflow-hidden rounded-xl border border-hairline bg-surface/80 shadow-player backdrop-blur-2xl md:h-auto md:flex-1">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-hairline px-5 py-3.5 md:px-7 md:py-4">
               <div className="min-w-0">
                 <p className="eyebrow">Lyrics</p>
                 <p className="mt-1 truncate text-[12px] text-muted-foreground">Following the song</p>
@@ -320,10 +320,10 @@ function KineticLyrics({ lines, plain, message, position, onSeek }: { lines: Lyr
     scroller.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
   }, [active]);
 
-  if (!lines.length) return <section className="no-scrollbar h-[32dvh] overflow-y-auto px-5 py-5 md:h-auto md:flex-1 md:px-6"><p className="whitespace-pre-line font-sans text-[17px] leading-8 text-foreground/90">{plain}</p>{message ? <p className="text-[13px] text-muted-foreground">{message}</p> : null}</section>;
+  if (!lines.length) return <section className="no-scrollbar h-[27rem] flex-1 overflow-y-auto px-5 py-6 md:h-auto md:px-7"><p className="whitespace-pre-line font-sans text-[18px] font-semibold leading-9 text-foreground/90">{plain}</p>{message ? <p className="text-[13px] text-muted-foreground">{message}</p> : null}</section>;
 
   return (
-    <section ref={scrollerRef} className="no-scrollbar h-[34dvh] min-h-0 space-y-0.5 overflow-y-auto overscroll-contain px-5 font-sans md:h-auto md:flex-1 md:px-6" aria-label="Time-synced lyrics">
+    <section ref={scrollerRef} className="no-scrollbar h-[27rem] min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-5 font-sans md:h-auto md:px-7" aria-label="Time-synced lyrics">
       <div className="h-[38%] min-h-20" aria-hidden />
       {lines.map((line, index) => (
         <button
@@ -333,8 +333,8 @@ function KineticLyrics({ lines, plain, message, position, onSeek }: { lines: Lyr
           onClick={() => onSeek(line.time)}
           aria-current={index === active ? "true" : undefined}
           className={cn(
-            "block w-full py-2.5 text-left text-[19px] font-semibold leading-[1.45] transition-[color,opacity] duration-300 ease-out md:text-[22px]",
-            index === active ? "text-primary opacity-100" : Math.abs(index - active) <= 1 ? "text-foreground opacity-60" : "text-foreground opacity-30 hover:opacity-70",
+            "block w-full py-3 text-left text-[22px] font-bold leading-[1.38] transition-[color,opacity,transform] duration-300 ease-out md:text-[25px]",
+            index === active ? "translate-x-1 text-primary opacity-100" : Math.abs(index - active) <= 1 ? "text-foreground opacity-55" : "text-foreground opacity-20 hover:opacity-65",
           )}
         >
           {line.text}
