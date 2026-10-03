@@ -239,6 +239,24 @@ export type Database = {
         }
         Relationships: []
       }
+      song_link_views: {
+        Row: {
+          track_id: string
+          updated_at: string
+          views: number
+        }
+        Insert: {
+          track_id: string
+          updated_at?: string
+          views?: number
+        }
+        Update: {
+          track_id?: string
+          updated_at?: string
+          views?: number
+        }
+        Relationships: []
+      }
       song_messages: {
         Row: {
           approval_status: Database["public"]["Enums"]["approval_state"] | null
@@ -376,6 +394,7 @@ export type Database = {
         }[]
       }
       normalize_username: { Args: { raw: string }; Returns: string }
+      record_song_link_view: { Args: { _track_id: string }; Returns: number }
       request_bud: {
         Args: { target: string }
         Returns: {

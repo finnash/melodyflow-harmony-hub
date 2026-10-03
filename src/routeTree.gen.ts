@@ -23,6 +23,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AuthenticatedBudsRouteImport } from './routes/_authenticated/buds'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as STrackIdRouteImport } from './routes/s.$trackId'
 import { Route as AuthenticatedProfileIndexRouteImport } from './routes/_authenticated/profile.index'
 import { Route as AuthenticatedProfileUserIdRouteImport } from './routes/_authenticated/profile.$userId'
 
@@ -95,6 +96,11 @@ const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const STrackIdRoute = STrackIdRouteImport.update({
+  id: '/s/$trackId',
+  path: '/s/$trackId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedProfileIndexRoute =
   AuthenticatedProfileIndexRouteImport.update({
     id: '/profile/',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/buds': typeof AuthenticatedBudsRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/s/$trackId': typeof STrackIdRoute
   '/profile/$userId': typeof AuthenticatedProfileUserIdRoute
   '/profile/': typeof AuthenticatedProfileIndexRoute
 }
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/buds': typeof AuthenticatedBudsRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/s/$trackId': typeof STrackIdRoute
   '/profile/$userId': typeof AuthenticatedProfileUserIdRoute
   '/profile': typeof AuthenticatedProfileIndexRoute
 }
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/_authenticated/buds': typeof AuthenticatedBudsRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/s/$trackId': typeof STrackIdRoute
   '/_authenticated/profile/$userId': typeof AuthenticatedProfileUserIdRoute
   '/_authenticated/profile/': typeof AuthenticatedProfileIndexRoute
 }
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/buds'
     | '/inbox'
     | '/onboarding'
+    | '/s/$trackId'
     | '/profile/$userId'
     | '/profile/'
   fileRoutesByTo: FileRoutesByTo
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/buds'
     | '/inbox'
     | '/onboarding'
+    | '/s/$trackId'
     | '/profile/$userId'
     | '/profile'
   id:
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/_authenticated/buds'
     | '/_authenticated/inbox'
     | '/_authenticated/onboarding'
+    | '/s/$trackId'
     | '/_authenticated/profile/$userId'
     | '/_authenticated/profile/'
   fileRoutesById: FileRoutesById
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   ShortsRoute: typeof ShortsRoute
   WelcomeRoute: typeof WelcomeRoute
+  STrackIdRoute: typeof STrackIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/s/$trackId': {
+      id: '/s/$trackId'
+      path: '/s/$trackId'
+      fullPath: '/s/$trackId'
+      preLoaderRoute: typeof STrackIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/profile/': {
       id: '/_authenticated/profile/'
       path: '/profile'
@@ -378,6 +398,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   ShortsRoute: ShortsRoute,
   WelcomeRoute: WelcomeRoute,
+  STrackIdRoute: STrackIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
