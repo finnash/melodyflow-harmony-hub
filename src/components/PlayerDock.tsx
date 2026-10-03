@@ -286,7 +286,7 @@ export function PlayerDock() {
           </div>
 
           <div className="mt-7 min-h-0 md:mt-0 md:flex md:h-[74vh] md:flex-col">
-          <div className="flex min-h-[32rem] flex-col overflow-hidden rounded-xl border border-hairline bg-surface/80 shadow-player backdrop-blur-2xl md:min-h-0 md:flex-1">
+          <div className="flex h-[32rem] min-h-0 flex-col overflow-hidden rounded-xl border border-hairline bg-surface/80 shadow-player backdrop-blur-2xl md:h-auto md:flex-1">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-hairline px-5 py-3.5 md:px-7 md:py-4">
               <div className="min-w-0">
                 <p className="eyebrow">Lyrics</p>
