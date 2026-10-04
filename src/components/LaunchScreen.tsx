@@ -29,7 +29,13 @@ export function LaunchScreen({ enabled }: { enabled: boolean }) {
   if (!visible) return null;
 
   return (
-    <div className="cadence-launch" aria-hidden="true">
+    <div
+      className="cadence-launch"
+      aria-hidden="true"
+      onAnimationEnd={(event) => {
+        if (event.animationName === "cadence-launch-screen") setVisible(false);
+      }}
+    >
       <div className="cadence-launch__halo" />
       <div className="cadence-launch__logo-wrap">
         <span className="cadence-launch__ring cadence-launch__ring--outer" />
