@@ -20,6 +20,7 @@ import { registerOfflineSupport } from "../lib/register-offline";
 import { SocialPresenceBridge } from "../components/SocialPresenceBridge";
 import { TouchSoundBridge } from "../components/TouchSoundBridge";
 import { AmbientArtwork } from "../components/AmbientArtwork";
+import { LaunchScreen } from "../components/LaunchScreen";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -144,6 +145,7 @@ function RootComponent() {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const chrome = !pathname.startsWith("/s/") && !["/welcome", "/auth", "/auth-callback", "/forgot-password", "/reset-password", "/onboarding"].includes(pathname);
+  const animatedLaunch = !pathname.startsWith("/s/");
 
   useEffect(() => {
     void registerOfflineSupport();
@@ -158,6 +160,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <PlayerProvider>
+        <LaunchScreen enabled={animatedLaunch} />
         <SocialPresenceBridge />
         <TouchSoundBridge />
         {chrome ? <AmbientArtwork /> : null}

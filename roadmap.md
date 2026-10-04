@@ -24,3 +24,4 @@
 - [x] Remove Buds Live from Home, make lyrics the player default, refine lyric motion/spacing, relocate Sound, and broaden search coverage.
 - [x] Keep the active synced lyric centered inside a dedicated lyrics card, polish seeking, and strengthen per-user Home mixes.
 - [x] Enlarge the mobile lyrics stage and refine the five-tab navigation into a floating glass dock.
+- [x] Add a brief animated Cadence logo launch screen with a seamless native splash handoff.
