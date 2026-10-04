@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import icon from "@/assets/cadence-icon.png";
 
 const LAUNCH_DURATION_MS = 1800;
+const LAUNCH_STARTED_KEY = "cadence.launch-started";
 
 export function LaunchScreen({ enabled }: { enabled: boolean }) {
   const [visible, setVisible] = useState(enabled);
@@ -12,7 +13,16 @@ export function LaunchScreen({ enabled }: { enabled: boolean }) {
       return;
     }
 
-    const timer = window.setTimeout(() => setVisible(false), LAUNCH_DURATION_MS);
+    const storedStart = Number(window.sessionStorage.getItem(LAUNCH_STARTED_KEY));
+    const start = Number.isFinite(storedStart) && storedStart > 0 ? storedStart : Date.now();
+    window.sessionStorage.setItem(LAUNCH_STARTED_KEY, String(start));
+    const remaining = Math.max(0, LAUNCH_DURATION_MS - (Date.now() - start));
+    if (remaining === 0) {
+      setVisible(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => setVisible(false), remaining);
     return () => window.clearTimeout(timer);
   }, [enabled]);
 
