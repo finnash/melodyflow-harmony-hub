@@ -111,7 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap",
       },
       { rel: "preconnect", href: "https://c.saavncdn.com" },
       { rel: "preconnect", href: "https://aac.saavncdn.com" },
@@ -144,8 +144,9 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const chrome = !pathname.startsWith("/s/") && !["/welcome", "/auth", "/auth-callback", "/forgot-password", "/reset-password", "/onboarding"].includes(pathname);
-  const animatedLaunch = !pathname.startsWith("/s/");
+  const publicStandalone = pathname.startsWith("/s/") || ["/download", "/privacy", "/terms"].includes(pathname);
+  const chrome = !publicStandalone && !["/welcome", "/auth", "/auth-callback", "/forgot-password", "/reset-password", "/onboarding"].includes(pathname);
+  const animatedLaunch = !publicStandalone;
 
   useEffect(() => {
     void registerOfflineSupport();
