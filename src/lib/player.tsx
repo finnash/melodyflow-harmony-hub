@@ -56,6 +56,22 @@ function needsGraph(audio: ReturnType<typeof getPrefs>["audio"]) {
   );
 }
 
+function updateMediaSessionPosition(el: HTMLAudioElement, fallbackDuration = 0) {
+  if (!("mediaSession" in navigator) || !("setPositionState" in navigator.mediaSession)) return;
+  const duration = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : fallbackDuration;
+  if (!duration) return;
+  const position = Math.max(0, Math.min(el.currentTime, duration));
+  try {
+    navigator.mediaSession.setPositionState({
+      duration,
+      playbackRate: el.playbackRate || 1,
+      position,
+    });
+  } catch {
+    /* Some browsers reject position state while media is still loading. */
+  }
+}
+
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { prefs } = usePrefs();
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -95,11 +111,21 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (second === lastSecond) return;
       lastSecond = second;
       setState((s) => ({ ...s, position: el.currentTime }));
+      updateMediaSessionPosition(el);
     };
-    const onMeta = () => setState((s) => ({ ...s, duration: el.duration || 0 }));
-    const onPlay = () => setState((s) => ({ ...s, playing: true, loading: false }));
+    const onMeta = () => {
+      setState((s) => ({ ...s, duration: el.duration || 0 }));
+      updateMediaSessionPosition(el);
+    };
+    const onPlay = () => {
+      setState((s) => ({ ...s, playing: true, loading: false }));
+      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+      updateMediaSessionPosition(el);
+    };
     const onPause = () => {
       setState((s) => ({ ...s, playing: false }));
+      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+      updateMediaSessionPosition(el);
       const g = graphRef.current;
       if (g && g.ctx.state === "running") void g.ctx.suspend();
     };
@@ -223,7 +249,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         resumeGraph();
         void el.play().catch(() => setState((s) => ({ ...s, playing: false, loading: false })));
       }
-      if (!isNativeAndroid() && "mediaSession" in navigator) {
+      if ("mediaSession" in navigator) {
         const artwork = ["96x96", "192x192", "256x256", "384x384", "512x512"].map((sizes) => ({
           src: track.image,
           sizes,
@@ -235,6 +261,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           album: track.album || "Cadence",
           artwork,
         });
+        navigator.mediaSession.playbackState = autoplay ? "playing" : "paused";
+        updateMediaSessionPosition(el, track.duration);
       }
     },
     [resumeGraph],
@@ -320,16 +348,27 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const nextPosition = Math.max(0, Math.min(seconds, Number.isFinite(el.duration) ? el.duration : seconds));
     el.currentTime = nextPosition;
     setState((currentState) => ({ ...currentState, position: nextPosition }));
+    updateMediaSessionPosition(el);
   }, []);
 
   // lock-screen / notification controls
   useEffect(() => {
-    if (isNativeAndroid() || !("mediaSession" in navigator)) return;
+    if (!("mediaSession" in navigator)) return;
     navigator.mediaSession.setActionHandler("play", () => toggle());
     navigator.mediaSession.setActionHandler("pause", () => toggle());
     navigator.mediaSession.setActionHandler("nexttrack", () => next());
     navigator.mediaSession.setActionHandler("previoustrack", () => prev());
-  }, [next, prev, toggle]);
+    navigator.mediaSession.setActionHandler("seekto", (details) => {
+      if (typeof details.seekTime === "number") seek(details.seekTime);
+    });
+    return () => {
+      navigator.mediaSession.setActionHandler("play", null);
+      navigator.mediaSession.setActionHandler("pause", null);
+      navigator.mediaSession.setActionHandler("nexttrack", null);
+      navigator.mediaSession.setActionHandler("previoustrack", null);
+      navigator.mediaSession.setActionHandler("seekto", null);
+    };
+  }, [next, prev, seek, toggle]);
 
   // Android owns the notification and lock-screen identity; the web player remains
   // the single audio source so effects and queue state never run twice.

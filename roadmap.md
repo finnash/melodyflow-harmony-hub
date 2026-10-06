@@ -26,3 +26,4 @@
 - [x] Enlarge the mobile lyrics stage and refine the five-tab navigation into a floating glass dock.
 - [x] Add a brief animated Cadence logo launch screen with a seamless native splash handoff.
 - [x] Add a public Android download landing page with real app screens, glass navigation, and essential legal pages.
+- [x] Enable full MediaSession metadata, position state, and transport controls across browsers and the Android app while preserving native updates.

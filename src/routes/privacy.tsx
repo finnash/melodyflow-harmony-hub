@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({ meta: [
@@ -22,7 +23,7 @@ function Privacy() {
   </LegalPage>;
 }
 
-export function LegalPage({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
+export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return <main className="landing-shell min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
     <div className="mx-auto max-w-3xl"><Link to="/download" className="font-landing-body text-[13px] text-primary">← Back to Cadence</Link><h1 className="mt-14 font-landing-heading text-5xl font-semibold">{title}</h1><p className="mt-3 font-landing-body text-[12px] text-muted-foreground">Last updated {updated}</p><article className="legal-copy mt-12">{children}</article></div>
   </main>;
