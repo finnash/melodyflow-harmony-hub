@@ -56,9 +56,9 @@ function needsGraph(audio: ReturnType<typeof getPrefs>["audio"]) {
   );
 }
 
-function updateMediaSessionPosition(el: HTMLAudioElement) {
+function updateMediaSessionPosition(el: HTMLAudioElement, fallbackDuration = 0) {
   if (!("mediaSession" in navigator) || !("setPositionState" in navigator.mediaSession)) return;
-  const duration = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 0;
+  const duration = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : fallbackDuration;
   if (!duration) return;
   const position = Math.max(0, Math.min(el.currentTime, duration));
   try {
@@ -262,6 +262,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           artwork,
         });
         navigator.mediaSession.playbackState = autoplay ? "playing" : "paused";
+        updateMediaSessionPosition(el, track.duration);
       }
     },
     [resumeGraph],
