@@ -1,14 +1,18 @@
-# Welcome to your Lovable project
+# Melody Stream
+
+All right. So, uh, we are building an APK, and obviously, it's possible to create a context with MD file. Then we are gonna use PWA builder on that URL, and I'll be creating an APK out of it, uh, with the proper logo design. Uh, it can be Spotify, uh, like clone type thingy, and we're building for testing. It's a music application, and we need a public library of all the Hollywood, Bollywood, or all the latest music which launch gets updated into our application, and we play it exactly. Okay, and the option for audio control, like eight D, two D, no-- a normal voice and proper tone, adjusting, skipping, auto-skipping, shuffle, creating a watch list, account settings, uh, trending section, a short section. A short section meaning like scrolling shorts and new, new songs pops up. A algorithm build up based on tags and tag selection, proper onboarding flow, uh, when we open, proper UI customized design. So we're gonna do a lot of these things for our application building on version one. Uh, we are-- version one is gonna be like the first version, and we'll go up to version twelve. Twelfth version would be the final version where everything is sorted, authentication, application and everything. Okay? So what I want you to do now is, uh, create the version one, okay, with everything which is necessary you should add, and figure out how we're gonna pump the music. Like what algorithm, what API we're gonna use to populate the latest music and m- so multiple users. Like obviously, um, I will be the one testing it, but let's say ten other people are also using the same application, and like it's not changing. There's no issues, uh, happening. So that's how we, we're gonna make it. Like proper labeling and proper, uh, UI design, proper flow, proper buttons, proper button borders. Like it looks premium, it looks good, proper mobile screen friendly, proper fitted, no lag, no anything, no extra complication of codes, but proper UI. For UI, what I want to do is search the Apple App Store and see all the music applications, take the screenshot, scan it, and store it into a MD file properly in your bucket. So you take it as a reference, and we wanna recreate those in our own version. Uh, application, uh, can call, uh, can be called, uh, Symphony or anything else like, you know. Not Symphony basically. Musically or anything like that, like in a proper term. Don't combine two words, only select one single word which is gonna be your application name. Sometimes you do connect two words to make it, um, name, so don't do that. Or three words, okay? Choose a proper name for our application. I've given some examples, but I'm not sure if I'm gonna go with these examples. Okay, and the application should be really fast, like priority. So, uh, you need to do three things in, in the version one. Research about these application in App Store, take the screenshots, uh, from the reference image, like, uh, in App Store in the description, like in the showcase gallery, they have the application image of UIs, right? How they look. So you can scan those things. Uh, at least do this for three, four applications in App Store. Even if Play Store is possible, then, uh, design that and create a custom instruction prompt based on that and start building the application. And also figure out the logic, how will it be possible to pump the audios like musically live without delays, and it instantly plays. Obviously, we're not hosting all of the billions of songs in our own setup. That would be very terrified and, you know, impossible for us to host. But there should be an provider which provides us song. Like it can be YouTube provider API or any other which provides u- us with full access with no limitation, unlimited music label, with zero encryption, uh, zero ads and, uh, it's also free. Like it's a method which is free. At least for fifty to hundred users, like first hundred application users, uh, it's completely free to use and, uh, we don't wanna put any ads or anything like that. The experience should be really premium and re- really good. So how we gonna, like do, uh, are there any other APIs or there other methods possibly? Spotify does allow the API, but only on paid plans, I guess. I'm not sure if they provide a free plan. So make a context or MD file as well. Put everything which I said into that context about design, text, setup, the UI and, um, other instructions which I said and what you don't need to do. You don't need to follow the UI, shitty UI structure and the default AI designs, like neon colors and repetitive corners and shitty font structure. Everything should be organized from homepage placement to other pages with the button spacing and, uh, the text should-- Do not do, overdo anything. It should feel like an application which has been there since ages and has been done, uh, the art work like from professional. So there are a lot of things to, you know, do and pursue properly. So, uh, it'll definitely make a difference. Okay. Do this properly, and we're good to go. Yeah.
 
 This project was built with [Lovable](https://lovable.dev).
 
+**Live app**: https://melodyflow-harmony-hub.lovable.app
+
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/f4004fb0-5b7e-4ab0-a941-aa1c9c70393f).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +24,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
