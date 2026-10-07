@@ -375,6 +375,34 @@
 .landing-screen-card__frame { overflow: hidden; aspect-ratio: 390 / 844; border: 3px solid var(--color-surface-raised); border-radius: 2rem; background: var(--color-background); box-shadow: var(--shadow-lift); }
 .landing-screen-card__frame img { width: 100%; height: 100%; object-fit: cover; transition: transform 500ms ease; }
 .landing-screen-card:hover .landing-screen-card__frame img { transform: scale(1.025); }
+.landing-screen-card__frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.landing-screen-gallery { align-items: flex-start; padding-top: 2rem; }
+.landing-store-option { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.landing-store-option > span { font-size: 11px; color: var(--muted-foreground); }
+.landing-store-badge { width: 178px; height: 58px; padding: 0; border-radius: 8px; }
+.landing-store-badge img { width: 100%; height: 100%; object-fit: contain; }
+.landing-store-option:first-child .landing-store-badge img { width: 204px; max-width: none; height: 79px; }
+.landing-profile-preview { container-type: inline-size; height: 100%; padding: 6%; font-family: var(--font-sans); background: var(--background); }
+.landing-profile-preview header { display: flex; align-items: center; justify-content: space-between; color: var(--muted-foreground); font-size: 2.5cqw; }
+.landing-profile-preview header > span:first-child { font-size: 8cqw; }
+.landing-profile-identity { margin-top: 5cqw; padding: 6cqw; border: 1px solid var(--hairline); border-radius: 4cqw; background: var(--surface); }
+.landing-profile-identity > img { width: 25cqw; height: 25cqw; border-radius: 50%; border: 2px solid var(--presence-online); object-fit: cover; }
+.landing-profile-identity h3 { margin-top: 5cqw; font: 700 8cqw/1.2 var(--font-sans); }
+.landing-profile-identity > p { margin-top: 2cqw; font-size: 3.3cqw; color: var(--muted-foreground); }
+.landing-profile-online { display: block; margin-top: 4cqw; font-size: 2.9cqw; font-weight: 600; color: var(--presence-online); }
+.landing-profile-bio { border-top: 1px solid var(--hairline); padding-top: 4cqw; }
+.landing-profile-preview h4 { margin: 7cqw 0 3cqw; font: 700 4.3cqw/1.2 var(--font-sans); }
+.landing-profile-activity { border: 1px solid color-mix(in oklab, var(--primary) 35%, transparent); border-radius: 2cqw; padding: 4cqw; background: var(--surface); }
+.landing-profile-activity > p:first-child { margin-top: 0; padding-bottom: 3cqw; border-bottom: 1px solid var(--hairline); }
+.landing-profile-activity > div, .landing-profile-song { display: flex; align-items: center; gap: 3cqw; padding: 4cqw 0; }
+.landing-profile-activity img, .landing-profile-song img { width: 17cqw; height: 17cqw; object-fit: cover; border-radius: 2cqw; }
+.landing-profile-preview strong { display: block; font-size: 4cqw; }
+.landing-profile-preview small { display: block; margin-top: 2cqw; font-size: 2.9cqw; color: var(--muted-foreground); }
+.landing-profile-activity progress { width: 100%; height: 1cqw; accent-color: var(--primary); }
+.landing-profile-times { display: flex; justify-content: space-between; font-size: 2.6cqw; color: var(--muted-foreground); }
+.landing-profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; border-block: 1px solid var(--hairline); margin-top: 6cqw; padding: 5cqw 0; }
+.landing-profile-stats span + span { border-left: 1px solid var(--hairline); }
+.landing-profile-stats span:last-child strong { color: var(--presence-online); }
 .legal-copy { font: 400 1rem/1.8 var(--font-landing-body); color: var(--color-muted-foreground); }
 .legal-copy h2 { margin-top: 2.5rem; color: var(--color-foreground); font: 600 1.45rem/1.25 var(--font-landing-heading); }
 .legal-copy p { margin-top: 0.75rem; }
@@ -390,7 +418,7 @@
   .landing-phone--main { width: 21rem; left: 53%; }
   .landing-phone--rear { width: 17.5rem; left: 6%; top: 6rem; }
   .landing-status-pill { right: 3%; bottom: 8rem; }
-  .landing-screen-card { width: auto; max-width: none; }
+  .landing-screen-card { width: 15rem; max-width: 15rem; }
 }
 
 @utility marquee-fade {

@@ -1,20 +1,44 @@
 import { Link } from "@tanstack/react-router";
-import { Apple, ArrowDown, Download, Music2, Play, ShieldCheck } from "lucide-react";
+import { ArrowDown, Download, Music2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import icon from "@/assets/cadence-icon.png";
-import homeScreen from "@/assets/landing/cadence-home.png.asset.json";
-import searchScreen from "@/assets/landing/cadence-search.png.asset.json";
+import homeScreen from "@/assets/landing/cadence-home-loaded.png.asset.json";
+import searchScreen from "@/assets/landing/cadence-search-loaded.png.asset.json";
 import shortsScreen from "@/assets/landing/cadence-shorts.png.asset.json";
-import libraryScreen from "@/assets/landing/cadence-library.png.asset.json";
+import libraryScreen from "@/assets/landing/cadence-library-loaded.png.asset.json";
 import playerScreen from "@/assets/landing/cadence-player.png.asset.json";
+import lyricsVideo from "@/assets/landing/cadence-lyrics-demo.mp4.asset.json";
+import lyricsPoster from "@/assets/landing/cadence-lyrics-poster.png.asset.json";
+import googleBadge from "@/assets/landing/google-play-badge.png.asset.json";
+import appleBadge from "@/assets/landing/app-store-badge.svg.asset.json";
+import { DownloadProfilePreview } from "@/components/DownloadProfilePreview";
+import { useEffect, useRef } from "react";
 
 const SCREENS = [
   { name: "Home", detail: "Your listening, reshaped every day.", image: homeScreen.url },
   { name: "Search", detail: "Find the exact recording, not a close guess.", image: searchScreen.url },
   { name: "Shorts", detail: "Move through new music one track at a time.", image: shortsScreen.url },
-  { name: "Player", detail: "Full controls, sound modes and synced lyrics.", image: playerScreen.url },
+  { name: "Player", detail: "Boom Shaka, front and centre.", image: playerScreen.url },
+  { name: "Lyrics", detail: "Follow every line as the song moves.", image: lyricsPoster.url },
   { name: "Library", detail: "The songs you keep, always within reach.", image: libraryScreen.url },
+  { name: "Profile", detail: "Your music identity. Fictional preview.", image: "" },
 ] as const;
+
+function LyricsPreview() {
+  const ref = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && !motion.matches) void video.play().catch(() => {});
+      else video.pause();
+    }, { threshold: 0.2 });
+    observer.observe(video);
+    return () => { observer.disconnect(); video.pause(); };
+  }, []);
+  return <video ref={ref} src={lyricsVideo.url} poster={lyricsPoster.url} muted loop playsInline preload="none" width={390} height={844} aria-label="Shape of You player with moving time-synced lyrics" />;
+}
 
 export function DownloadLanding() {
   return (
@@ -46,23 +70,21 @@ export function DownloadLanding() {
               New releases, deep cuts and the songs you already know—played in full, shaped around your taste.
             </p>
             <div id="download" className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:justify-start">
-              <Button disabled size="lg" className="h-16 justify-start rounded-xl px-5 disabled:opacity-100">
-                <span className="grid size-9 place-items-center rounded-lg bg-primary-foreground/10"><Play className="size-5 fill-current" /></span>
-                <span className="text-left">
-                  <span className="block text-[10px] font-medium uppercase tracking-[0.12em] opacity-70">Android APK</span>
-                  <span className="block text-[15px] font-semibold">Added after V1 compile</span>
-                </span>
-              </Button>
-              <Button disabled variant="outline" size="lg" className="h-16 justify-start rounded-xl border-hairline bg-surface/55 px-5 disabled:opacity-100">
-                <Apple className="size-7" />
-                <span className="text-left">
-                  <span className="block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Download on iOS</span>
-                  <span className="block text-[15px] font-semibold">Coming soon</span>
-                </span>
-              </Button>
+              <div className="landing-store-option">
+                <Button disabled variant="ghost" className="landing-store-badge disabled:opacity-100" aria-label="Android download coming after V1 compilation">
+                  <img src={googleBadge.url} alt="Google Play" width={646} height={250} />
+                </Button>
+                <span>Android APK · after V1 compile</span>
+              </div>
+              <div className="landing-store-option">
+                <Button disabled variant="ghost" className="landing-store-badge disabled:opacity-100" aria-label="iOS coming soon">
+                  <img src={appleBadge.url} alt="App Store" width={120} height={40} />
+                </Button>
+                <span>iOS · coming soon</span>
+              </div>
             </div>
             <p className="mt-4 flex items-center justify-center gap-2 font-landing-body text-[12px] text-muted-foreground lg:justify-start">
-              <ShieldCheck className="size-4 text-primary" /> The signed Android build will live here.
+              <ShieldCheck className="size-4 text-primary" /> Downloads are not available yet. Not listed in stores.
             </p>
           </div>
 
@@ -73,8 +95,8 @@ export function DownloadLanding() {
             <div className="landing-phone landing-phone--main">
               <span className="landing-phone__speaker" aria-hidden />
               <div className="landing-demo-reel">
-                {[playerScreen, shortsScreen, homeScreen].map((screen, index) => (
-                  <img key={screen.asset_id} src={screen.url} alt={index === 0 ? "Cadence player with playback controls and lyrics" : ""} width={390} height={844} />
+                {[homeScreen, shortsScreen, lyricsPoster].map((screen, index) => (
+                  <img key={screen.asset_id} src={screen.url} alt={index === 0 ? "Fully loaded Cadence Home with your daily mix and trending music" : ""} width={390} height={844} />
                 ))}
               </div>
             </div>
@@ -95,11 +117,11 @@ export function DownloadLanding() {
             <p className="font-landing-body text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">The actual app</p>
             <h2 className="mt-4 font-landing-heading text-[clamp(2.4rem,6vw,4.8rem)] font-semibold leading-[0.96]">No renders. No promises.<br />This is Cadence.</h2>
           </div>
-          <div className="no-scrollbar -mx-5 mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
+          <div className="landing-screen-gallery no-scrollbar -mx-5 mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 sm:-mx-8 sm:px-8 lg:-mx-5 lg:px-5">
             {SCREENS.map((screen, index) => (
               <article key={screen.name} className={`landing-screen-card ${index === 3 ? "lg:-translate-y-8" : index === 1 ? "lg:translate-y-8" : ""}`}>
                 <div className="landing-screen-card__frame">
-                  <img src={screen.image} alt={`${screen.name} screen in Cadence`} width={390} height={844} loading="lazy" />
+                  {screen.name === "Lyrics" ? <LyricsPreview /> : screen.name === "Profile" ? <DownloadProfilePreview /> : <img src={screen.image} alt={`${screen.name} screen in Cadence`} width={390} height={844} loading="lazy" />}
                 </div>
                 <p className="mt-4 font-landing-heading text-[17px] font-semibold">{screen.name}</p>
                 <p className="mt-1 font-landing-body text-[12px] leading-5 text-muted-foreground">{screen.detail}</p>
