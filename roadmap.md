@@ -1,5 +1,7 @@
 # Cadence work roadmap
 
+- [ ] Refresh download Home captures, add moving lyrics and fictional profile previews, and replace generic store icons with recognizable download badges.
+
 - [x] Add a guarded offline app shell so Cadence opens without internet and shows a branded reconnect state.
 - [x] Make Shorts settle one card at a time and prevent intermediate tracks from autoplaying during fast swipes.
 - [x] Complete a mobile battery, CPU, rendering, and network pass; fix confirmed regressions.
