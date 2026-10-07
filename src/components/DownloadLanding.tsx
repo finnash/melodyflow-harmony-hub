@@ -8,6 +8,7 @@ import shortsScreen from "@/assets/landing/cadence-shorts.png.asset.json";
 import libraryScreen from "@/assets/landing/cadence-library-loaded.png.asset.json";
 import playerScreen from "@/assets/landing/cadence-player.png.asset.json";
 import lyricsVideo from "@/assets/landing/cadence-lyrics-motion.mp4.asset.json";
+import lyricsWebm from "@/assets/landing/cadence-lyrics-motion.webm.asset.json";
 import lyricsPoster from "@/assets/landing/cadence-lyrics-poster.png.asset.json";
 import googleBadge from "@/assets/landing/google-play-badge.png.asset.json";
 import appleBadge from "@/assets/landing/app-store-badge.svg.asset.json";
@@ -39,7 +40,7 @@ function LyricsPreview() {
     observer.observe(video);
     return () => { observer.disconnect(); video.pause(); };
   }, []);
-  return <video ref={ref} src={lyricsVideo.url} poster={lyricsPoster.url} muted loop playsInline preload="metadata" width={390} height={844} aria-label="Shape of You player with moving time-synced lyrics" />;
+  return <video ref={ref} poster={lyricsPoster.url} muted loop playsInline preload="metadata" width={390} height={844} aria-label="Shape of You player with moving time-synced lyrics"><source src={lyricsWebm.url} type="video/webm" /><source src={lyricsVideo.url} type="video/mp4" /></video>;
 }
 
 export function DownloadLanding() {
