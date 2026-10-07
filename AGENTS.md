@@ -4,6 +4,7 @@ Lyrics use catalogue text first, then metadata-matched public fallbacks, because
 Responsive presentation uses one shared wide app frame and the player owns ambient artwork, because route-specific shells drift and duplicate playback state.
 Startup branding uses one shared non-blocking launch overlay and bypasses public song links, because shared links must open immediately.
 The public download and legal pages use standalone chrome, because acquisition pages must not inherit the signed-in player or app navigation.
+Download previews use loaded captures, viewport-paused silent lyric recordings, and explicitly fictional profile fixtures; public marketing must not query private profiles or imply available downloads before release.
 Browser MediaSession and native Android media updates run together, because OS controls and bridge apps can depend on either integration path.
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
