@@ -7,7 +7,7 @@ import searchScreen from "@/assets/landing/cadence-search-loaded.png.asset.json"
 import shortsScreen from "@/assets/landing/cadence-shorts.png.asset.json";
 import libraryScreen from "@/assets/landing/cadence-library-loaded.png.asset.json";
 import playerScreen from "@/assets/landing/cadence-player.png.asset.json";
-import lyricsVideo from "@/assets/landing/cadence-lyrics-demo.mp4.asset.json";
+import lyricsVideo from "@/assets/landing/cadence-lyrics-motion.mp4.asset.json";
 import lyricsPoster from "@/assets/landing/cadence-lyrics-poster.png.asset.json";
 import googleBadge from "@/assets/landing/google-play-badge.png.asset.json";
 import appleBadge from "@/assets/landing/app-store-badge.svg.asset.json";
@@ -29,15 +29,17 @@ function LyricsPreview() {
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
+    video.muted = true;
+    video.defaultMuted = true;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const observer = new IntersectionObserver(([entry]) => {
       if (entry?.isIntersecting && !motion.matches) void video.play().catch(() => {});
       else video.pause();
-    }, { threshold: 0.2 });
+    }, { threshold: 0.05 });
     observer.observe(video);
     return () => { observer.disconnect(); video.pause(); };
   }, []);
-  return <video ref={ref} src={lyricsVideo.url} poster={lyricsPoster.url} muted loop playsInline preload="none" width={390} height={844} aria-label="Shape of You player with moving time-synced lyrics" />;
+  return <video ref={ref} src={lyricsVideo.url} poster={lyricsPoster.url} muted loop playsInline preload="metadata" width={390} height={844} aria-label="Shape of You player with moving time-synced lyrics" />;
 }
 
 export function DownloadLanding() {
