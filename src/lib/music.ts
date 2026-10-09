@@ -11,6 +11,21 @@ export type Track = {
   year: string;
   language: string;
   lyricsId?: string;
+  artistId?: string;
+};
+
+export type ArtistSummary = { id: string; name: string; image: string; role?: string };
+
+export type ArtistAlbum = { id: string; title: string; image: string; year: string };
+
+export type ArtistPage = ArtistSummary & {
+  followers: number;
+  language: string;
+  verified: boolean;
+  topSongs: Track[];
+  latest: ArtistAlbum[];
+  albums: ArtistAlbum[];
+  similar: ArtistSummary[];
 };
 
 export type Section = {
