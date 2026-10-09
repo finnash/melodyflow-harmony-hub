@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, Download, Music2, ShieldCheck } from "lucide-react";
+import { ArrowDown, Check, CircleDashed, Download, Music2, ShieldCheck, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import icon from "@/assets/cadence-icon.png";
 import homeScreen from "@/assets/landing/cadence-home-loaded.png.asset.json";
@@ -14,6 +14,7 @@ import googleBadge from "@/assets/landing/google-play-badge.png.asset.json";
 import appleBadge from "@/assets/landing/app-store-badge.svg.asset.json";
 import { DownloadProfilePreview } from "@/components/DownloadProfilePreview";
 import { useEffect, useRef } from "react";
+import { CADENCE_RELEASES } from "@/lib/releases";
 
 const SCREENS = [
   { name: "Home", detail: "Your listening, reshaped every day.", image: homeScreen.url },
@@ -55,7 +56,7 @@ export function DownloadLanding() {
           <div className="flex items-center gap-1 sm:gap-3">
             <a href="#inside" className="hidden px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground sm:block">Inside the app</a>
             <Button asChild size="sm" className="rounded-xl px-4">
-              <a href="#download">Get Cadence</a>
+              <a href="#top">Get Cadence</a>
             </Button>
           </div>
         </nav>
@@ -114,6 +115,30 @@ export function DownloadLanding() {
         </a>
       </section>
 
+      <section aria-labelledby="release-status-title" className="border-y border-hairline bg-surface/35 px-5 py-14 sm:px-8">
+        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:items-end">
+          <div>
+            <p className="font-landing-body text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Release status</p>
+            <h2 id="release-status-title" className="mt-4 font-landing-heading text-[clamp(2.2rem,5vw,4rem)] font-semibold leading-[0.98]">Version 1 is taking shape.</h2>
+            <p className="mt-4 max-w-lg font-landing-body text-[14px] leading-6 text-muted-foreground">The app can be previewed now. The signed Android build comes after Version 1 is approved; iOS follows later.</p>
+          </div>
+          <div className="landing-release-status" role="list" aria-label="Cadence release status">
+            <div role="listitem">
+              <span className="landing-release-status__icon landing-release-status__icon--ready"><Check aria-hidden /></span>
+              <span><strong>Web preview</strong><small>Live for testing</small></span>
+            </div>
+            <div role="listitem">
+              <span className="landing-release-status__icon"><Smartphone aria-hidden /></span>
+              <span><strong>Android APK</strong><small>After V1 approval</small></span>
+            </div>
+            <div role="listitem">
+              <span className="landing-release-status__icon"><CircleDashed aria-hidden /></span>
+              <span><strong>iOS</strong><small>Coming later</small></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="inside" className="border-y border-hairline bg-surface/35 px-5 py-20 sm:px-8 lg:py-28">
         <div className="mx-auto max-w-7xl">
           <div className="max-w-2xl">
@@ -134,7 +159,34 @@ export function DownloadLanding() {
         </div>
       </section>
 
-      <section className="px-5 py-20 sm:px-8 lg:py-28">
+      <section aria-labelledby="version-log-title" className="px-5 py-20 sm:px-8 lg:py-28">
+        <div className="mx-auto max-w-5xl">
+          <div className="flex items-end justify-between gap-6 border-b border-hairline pb-7">
+            <div>
+              <p className="font-landing-body text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Major changes only</p>
+              <h2 id="version-log-title" className="mt-4 font-landing-heading text-[clamp(2.3rem,5vw,4.2rem)] font-semibold leading-none">Version log</h2>
+            </div>
+            <img src={icon} alt="Cadence" width={64} height={64} className="size-14 rounded-xl sm:size-16" />
+          </div>
+          <div className="landing-version-log">
+            {CADENCE_RELEASES.map((release) => (
+              <article key={release.version}>
+                <img src={icon} alt="" width={44} height={44} />
+                <div className="landing-version-log__meta">
+                  <strong>{release.version}</strong>
+                  <span>{release.date}</span>
+                </div>
+                <div>
+                  <h3>{release.title}</h3>
+                  <p>{release.description}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-hairline px-5 py-20 sm:px-8 lg:py-28">
         <div className="mx-auto grid max-w-5xl gap-10 border-y border-hairline py-12 md:grid-cols-[1fr_auto] md:items-center">
           <div>
             <Music2 className="size-6 text-primary" />
