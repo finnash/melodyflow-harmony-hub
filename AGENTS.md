@@ -6,6 +6,7 @@ Startup branding uses one shared non-blocking launch overlay and bypasses public
 The public download and legal pages use standalone chrome, because acquisition pages must not inherit the signed-in player or app navigation.
 Download previews use loaded captures, viewport-paused silent lyric recordings, and explicitly fictional profile fixtures; public marketing must not query private profiles or imply available downloads before release.
 Browser MediaSession and native Android media updates run together, because OS controls and bridge apps can depend on either integration path.
+The public version log is sourced from one curated release list and records only major product or interface changes, because minor fixes would make it noisy and untrustworthy.
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
