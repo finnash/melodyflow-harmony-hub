@@ -26,6 +26,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AuthenticatedBudsRouteImport } from './routes/_authenticated/buds'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as ArtistArtistIdRouteImport } from './routes/artist.$artistId'
 import { Route as STrackIdRouteImport } from './routes/s.$trackId'
 import { Route as AuthenticatedProfileIndexRouteImport } from './routes/_authenticated/profile.index'
 import { Route as AuthenticatedProfileUserIdRouteImport } from './routes/_authenticated/profile.$userId'
@@ -114,6 +115,11 @@ const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ArtistArtistIdRoute = ArtistArtistIdRouteImport.update({
+  id: '/artist/$artistId',
+  path: '/artist/$artistId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const STrackIdRoute = STrackIdRouteImport.update({
   id: '/s/$trackId',
   path: '/s/$trackId',
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/buds': typeof AuthenticatedBudsRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/artist/$artistId': typeof ArtistArtistIdRoute
   '/s/$trackId': typeof STrackIdRoute
   '/profile/$userId': typeof AuthenticatedProfileUserIdRoute
   '/profile/': typeof AuthenticatedProfileIndexRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/buds': typeof AuthenticatedBudsRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/artist/$artistId': typeof ArtistArtistIdRoute
   '/s/$trackId': typeof STrackIdRoute
   '/profile/$userId': typeof AuthenticatedProfileUserIdRoute
   '/profile': typeof AuthenticatedProfileIndexRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/_authenticated/buds': typeof AuthenticatedBudsRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/artist/$artistId': typeof ArtistArtistIdRoute
   '/s/$trackId': typeof STrackIdRoute
   '/_authenticated/profile/$userId': typeof AuthenticatedProfileUserIdRoute
   '/_authenticated/profile/': typeof AuthenticatedProfileIndexRoute
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/buds'
     | '/inbox'
     | '/onboarding'
+    | '/artist/$artistId'
     | '/s/$trackId'
     | '/profile/$userId'
     | '/profile/'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/buds'
     | '/inbox'
     | '/onboarding'
+    | '/artist/$artistId'
     | '/s/$trackId'
     | '/profile/$userId'
     | '/profile'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/_authenticated/buds'
     | '/_authenticated/inbox'
     | '/_authenticated/onboarding'
+    | '/artist/$artistId'
     | '/s/$trackId'
     | '/_authenticated/profile/$userId'
     | '/_authenticated/profile/'
@@ -279,6 +291,7 @@ export interface RootRouteChildren {
   ShortsRoute: typeof ShortsRoute
   TermsRoute: typeof TermsRoute
   WelcomeRoute: typeof WelcomeRoute
+  ArtistArtistIdRoute: typeof ArtistArtistIdRoute
   STrackIdRoute: typeof STrackIdRoute
 }
 
@@ -403,6 +416,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/artist/$artistId': {
+      id: '/artist/$artistId'
+      path: '/artist/$artistId'
+      fullPath: '/artist/$artistId'
+      preLoaderRoute: typeof ArtistArtistIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/s/$trackId': {
       id: '/s/$trackId'
       path: '/s/$trackId'
@@ -461,6 +481,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShortsRoute: ShortsRoute,
   TermsRoute: TermsRoute,
   WelcomeRoute: WelcomeRoute,
+  ArtistArtistIdRoute: ArtistArtistIdRoute,
   STrackIdRoute: STrackIdRoute,
 }
 export const routeTree = rootRouteImport

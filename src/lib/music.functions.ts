@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { Section, Track } from "./music";
+import type { ArtistPage, ArtistSummary, Section, Track } from "./music";
 
 const langSchema = z.object({
   languages: z.array(z.string()).min(1).max(6),
@@ -112,8 +112,8 @@ export const getFeed = createServerFn({ method: "GET" })
 
 export const searchTracks = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ q: z.string().min(1).max(80) }).parse(data))
-  .handler(async ({ data }): Promise<Track[]> => {
-    const { search } = await import("./saavn.server");
+  .handler(async ({ data }): Promise<{ tracks: Track[]; artists: ArtistSummary[]; originalMissing: boolean }> => {
+    const { search, searchArtists } = await import("./saavn.server");
     const simplified = data.q.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
     const intents = [...new Set([
       data.q,
@@ -122,8 +122,43 @@ export const searchTracks = createServerFn({ method: "GET" })
       `${simplified} official`,
       `${simplified} album`,
     ])].filter(Boolean).slice(0, 5);
-    const lists = await Promise.all(intents.map((query) => search(query, 50).catch(() => [] as Track[])));
-    return dedupe(lists.flat()).slice(0, 100);
+    const [artists, ...lists] = await Promise.all([
+      searchArtists(simplified).catch(() => [] as ArtistSummary[]),
+      ...intents.map((query) => search(query, 50).catch(() => [] as Track[])),
+    ]);
+    const tracks = dedupe(lists.flat()).slice(0, 100);
+    return { tracks, artists, originalMissing: onlyCovers(simplified, tracks) };
+  });
+
+const COVER_HINT = /cover|remix|karaoke|instrumental|tribute|originally|piano|violin|guitar|lofi|slowed|version/i;
+
+/**
+ * True when the title matched but every hit looks like a cover or re-upload,
+ * meaning the original recording is most likely not licensed to the catalogue.
+ */
+export function onlyCovers(q: string, tracks: Track[]) {
+  const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  if (words.length < 2 || !tracks.length) return false;
+  const top = tracks.slice(0, 12);
+  const titleHit = top.some((t) => words.some((w) => t.title.toLowerCase().includes(w)));
+  const original = top.some(
+    (t) => !COVER_HINT.test(t.title) && words.every((w) => `${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(w)),
+  );
+  return titleHit && !original;
+}
+
+export const getArtist = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => z.object({ id: z.string().regex(/^\d{1,12}$/) }).parse(data))
+  .handler(async ({ data }): Promise<ArtistPage | null> => {
+    const { artistDetails } = await import("./saavn.server");
+    return artistDetails(data.id).catch(() => null);
+  });
+
+export const getArtistSongs = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => z.object({ id: z.string().regex(/^\d{1,12}$/), page: z.number().int().min(0).max(50) }).parse(data))
+  .handler(async ({ data }) => {
+    const { artistSongs } = await import("./saavn.server");
+    return artistSongs(data.id, data.page).catch(() => ({ tracks: [] as Track[], hasMore: false }));
   });
 
 /** Vertical shorts feed — fresh songs, shuffled per session. */

@@ -4,7 +4,7 @@
 // the public audio CDN to the device, so our server never proxies audio and
 // concurrent listeners cost us nothing.
 import CryptoJS from "crypto-js";
-import type { Track } from "./music";
+import type { ArtistAlbum, ArtistPage, ArtistSummary, Track } from "./music";
 
 const BASE = "https://www.jiosaavn.com/api.php";
 const COMMON = "_format=json&_marker=0&ctx=web6dot0&api_version=4";
@@ -69,7 +69,7 @@ type RawSong = {
     duration?: string;
     album?: string;
     encrypted_media_url?: string;
-    artistMap?: { primary_artists?: { name: string }[] };
+    artistMap?: { primary_artists?: { name: string; id?: string }[] };
     "320kbps"?: string;
     lyrics_id?: string;
   };
@@ -93,6 +93,8 @@ function normalize(raw: RawSong): Track | null {
     language: raw.language ?? "",
   };
   if (info.lyrics_id) track.lyricsId = info.lyrics_id;
+  const leadId = info.artistMap?.primary_artists?.[0]?.id;
+  if (leadId) track.artistId = String(leadId);
   return track;
 }
 
@@ -314,4 +316,68 @@ export async function lyrics(songId: string, knownLyricsId: string | undefined, 
     } catch { /* continue to metadata matching */ }
   }
   return fallbackLyrics(match);
+}
+
+// ---- Artists ---------------------------------------------------------------
+
+const bigImage = (u: unknown) => String(u ?? "").replace(/150x150|50x50/, "500x500");
+
+type RawAlbum = { id?: string; title?: string; image?: string; year?: string };
+function albums(list: unknown): ArtistAlbum[] {
+  if (!Array.isArray(list)) return [];
+  return (list as RawAlbum[])
+    .filter((a) => a?.id && a.title)
+    .map((a) => ({ id: String(a.id), title: decodeEntities(a.title!), image: bigImage(a.image), year: a.year ?? "" }));
+}
+
+type RawArtist = { id?: string; artistid?: string; name?: string; title?: string; image?: string; role?: string; description?: string };
+function artistSummary(a: RawArtist): ArtistSummary | null {
+  const id = a?.artistid ?? a?.id;
+  const name = a?.name ?? a?.title;
+  if (!id || !name) return null;
+  return { id: String(id), name: decodeEntities(name), image: bigImage(a.image), role: a.role ?? a.description ?? "" };
+}
+
+export async function artistDetails(id: string): Promise<ArtistPage | null> {
+  const d = await call<Record<string, unknown>>(
+    `__call=artist.getArtistPageDetails&artistId=${encodeURIComponent(id)}&n_song=20&n_album=20&page=0&category=popularity&sort_order=desc`,
+  );
+  if (!d?.name) return null;
+  const top = (d.topSongs as { songs?: unknown } | undefined)?.songs ?? d.topSongs;
+  const latest = albums(d.latest_release).concat(albums(d.singles)).slice(0, 16);
+  return {
+    id,
+    name: decodeEntities(String(d.name)),
+    image: bigImage(d.image),
+    role: String(d.dominantType ?? ""),
+    followers: Number(d.follower_count ?? 0) || 0,
+    language: String(d.dominantLanguage ?? ""),
+    verified: Boolean(d.isVerified),
+    topSongs: clean(top),
+    latest,
+    albums: albums((d.topAlbums as { albums?: unknown } | undefined)?.albums ?? d.topAlbums).slice(0, 20),
+    similar: (Array.isArray(d.similarArtists) ? (d.similarArtists as RawArtist[]) : [])
+      .map(artistSummary)
+      .filter((a): a is ArtistSummary => Boolean(a))
+      .slice(0, 12),
+  };
+}
+
+export async function artistSongs(id: string, page: number): Promise<{ tracks: Track[]; hasMore: boolean }> {
+  const d = await call<{ topSongs?: { songs?: unknown; last_page?: boolean } }>(
+    `__call=artist.getArtistMoreSong&artistId=${encodeURIComponent(id)}&n_song=40&page=${page}&category=latest&sort_order=desc`,
+  );
+  const tracks = clean(d?.topSongs?.songs);
+  return { tracks, hasMore: !d?.topSongs?.last_page && tracks.length > 0 };
+}
+
+export async function searchArtists(q: string): Promise<ArtistSummary[]> {
+  const d = await call<{ artists?: { data?: RawArtist[] } }>(
+    `__call=autocomplete.get&query=${encodeURIComponent(q)}`,
+  );
+  return (d?.artists?.data ?? [])
+    .map((a) => artistSummary(a))
+    .filter((a): a is ArtistSummary => Boolean(a))
+    // the autocomplete merges duo credits like "Pritam & Arijit Singh"; keep them but cap the row
+    .slice(0, 8);
 }
