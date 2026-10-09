@@ -140,10 +140,11 @@ export function onlyCovers(q: string, tracks: Track[]) {
   const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
   if (words.length < 2 || !tracks.length) return false;
   const top = tracks.slice(0, 12);
-  const titleHits = top.filter((t) => words.some((w) => t.title.toLowerCase().includes(w)));
-  if (titleHits.length < 3) return false;
-  return titleHits.every((t) => COVER_HINT.test(`${t.title} ${t.album}`) || !words.some((w) => t.artist.toLowerCase().includes(w)))
-    && !top.some((t) => words.filter((w) => `${t.title} ${t.artist}`.toLowerCase().includes(w)).length === words.length && !COVER_HINT.test(t.title));
+  const titleHit = top.some((t) => words.some((w) => t.title.toLowerCase().includes(w)));
+  const original = top.some(
+    (t) => !COVER_HINT.test(t.title) && words.every((w) => `${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(w)),
+  );
+  return titleHit && !original;
 }
 
 export const getArtist = createServerFn({ method: "GET" })
