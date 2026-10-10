@@ -73,13 +73,16 @@ export function TrackRow({
         </p>
       </button>
         <p className="mt-1 truncate text-[13px] text-muted-foreground">
-          {track.artistId ? (
-            <Link to="/artist/$artistId" params={{ artistId: track.artistId }} className="hover:text-foreground hover:underline">
-              {track.artist}
-            </Link>
-          ) : (
-            track.artist
-          )}
+          {track.artists?.length
+            ? track.artists.map((a, i) => (
+                <span key={a.id}>
+                  {i ? ", " : ""}
+                  <Link to="/artist/$artistId" params={{ artistId: a.id }} className="hover:text-foreground hover:underline">
+                    {a.name}
+                  </Link>
+                </span>
+              ))
+            : track.artist}
           {track.duration ? ` · ${formatTime(track.duration)}` : ""}
         </p>
       </div>
