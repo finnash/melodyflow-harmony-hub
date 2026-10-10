@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -85,17 +85,37 @@ function SearchPage() {
 
       {isFetching ? <p className="mt-8 text-[13px] text-muted-foreground">Searching…</p> : null}
 
-      {data?.length ? (
+      {data?.artists.length ? (
+        <section className="mt-6">
+          <p className="eyebrow">Artists</p>
+          <div className="no-scrollbar -mx-5 mt-3 flex gap-4 overflow-x-auto px-5 md:mx-0 md:px-0">
+            {data.artists.map((a) => (
+              <Link key={a.id} to="/artist/$artistId" params={{ artistId: a.id }} className="w-20 shrink-0 text-center">
+                <img src={a.image} alt="" loading="lazy" width={80} height={80} className="size-20 rounded-full border border-hairline object-cover" />
+                <p className="mt-2 line-clamp-2 text-[12.5px] leading-tight">{a.name}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {data?.originalMissing ? (
+        <p className="mt-6 rounded-xl border border-hairline bg-surface px-4 py-3 text-[13px] text-muted-foreground">
+          Original not available in Cadence yet. These are covers and versions by other artists.
+        </p>
+      ) : null}
+
+      {data?.tracks.length ? (
         <ul className="mt-6 grid divide-y divide-hairline md:grid-cols-2 md:gap-x-8 md:divide-y-0">
-          {data.map((track, i) => (
+          {data.tracks.map((track, i) => (
             <li key={track.id}>
-              <TrackRow track={track} onPlay={() => player.playQueue(data, i)} />
+              <TrackRow track={track} onPlay={() => player.playQueue(data.tracks, i)} />
             </li>
           ))}
         </ul>
       ) : null}
 
-      {debounced.length > 1 && !isFetching && data && !data.length ? (
+      {debounced.length > 1 && !isFetching && data && !data.tracks.length && !data.artists.length ? (
         <p className="mt-8 text-[14px] text-muted-foreground">
           Nothing for “{debounced}”. Try an artist name.
         </p>

@@ -194,7 +194,11 @@ export function PlayerDock() {
 
           <div className="mt-5 md:mt-7">
             <h1 className="text-[27px] leading-tight">{current.title}</h1>
-            <p className="mt-1.5 text-[14px] text-muted-foreground">{current.artist}</p>
+            {current.artistId ? (
+              <Link to="/artist/$artistId" params={{ artistId: current.artistId }} onClick={() => setExpanded(false)} className="mt-1.5 block text-[14px] text-muted-foreground hover:text-foreground">{current.artist}</Link>
+            ) : (
+              <p className="mt-1.5 text-[14px] text-muted-foreground">{current.artist}</p>
+            )}
           </div>
 
           <div className="mt-6">
