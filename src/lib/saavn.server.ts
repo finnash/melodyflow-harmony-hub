@@ -339,7 +339,7 @@ function artistSummary(a: RawArtist): ArtistSummary | null {
 }
 
 export async function artistDetails(id: string): Promise<ArtistPage | null> {
-  const d = await call<Record<string, unknown>>(
+  const d = await call<{ name?: string; topSongs?: unknown; latest_release?: unknown; singles?: unknown; image?: string; dominantType?: string; follower_count?: string; dominantLanguage?: string; isVerified?: boolean; topAlbums?: unknown; similarArtists?: unknown }>(
     `__call=artist.getArtistPageDetails&artistId=${encodeURIComponent(id)}&n_song=20&n_album=20&page=0&category=popularity&sort_order=desc`,
   );
   if (!d?.name) return null;
