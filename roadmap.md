@@ -30,3 +30,6 @@
 - [x] Add a public Android download landing page with real app screens, glass navigation, and essential legal pages.
 - [x] Enable full MediaSession metadata, position state, and transport controls across browsers and the Android app while preserving native updates.
 - [x] Add a curated major-version log and honest platform status section to the download page, and make “Get Cadence” return to the hero top.
+
+- [x] Artist pages (popular, releases, albums, all songs, fans also like) + artist search + "original not available" note
+- [ ] Private log of searches with missing originals (deferred)

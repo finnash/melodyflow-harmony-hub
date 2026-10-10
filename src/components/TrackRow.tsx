@@ -1,4 +1,5 @@
 import { Heart, Play } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import type { Track } from "@/lib/music";
 import { formatTime } from "@/lib/music";
 import { toggleLibrary, usePrefs } from "@/lib/store";
@@ -57,7 +58,8 @@ export function TrackRow({
           )}
         </span>
       </button>
-      <button type="button" onClick={onPlay} className="min-w-0 flex-1 text-left">
+      <div className="min-w-0 flex-1">
+      <button type="button" onClick={onPlay} className="block w-full min-w-0 text-left">
         <p
           className={cn(
             "truncate text-[15px] leading-tight font-medium",
@@ -69,11 +71,18 @@ export function TrackRow({
           ) : null}
           {track.title}
         </p>
+      </button>
         <p className="mt-1 truncate text-[13px] text-muted-foreground">
-          {track.artist}
+          {track.artistId ? (
+            <Link to="/artist/$artistId" params={{ artistId: track.artistId }} className="hover:text-foreground hover:underline">
+              {track.artist}
+            </Link>
+          ) : (
+            track.artist
+          )}
           {track.duration ? ` · ${formatTime(track.duration)}` : ""}
         </p>
-      </button>
+      </div>
 
       <ShareSongDialog track={track} />
 
