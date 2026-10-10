@@ -195,11 +195,16 @@ export function PlayerDock() {
 
           <div className="mt-5 md:mt-7">
             <h1 className="text-[27px] leading-tight">{current.title}</h1>
-            {current.artistId ? (
-              <Link to="/artist/$artistId" params={{ artistId: current.artistId }} onClick={() => player.setExpanded(false)} className="mt-1.5 block text-[14px] text-muted-foreground hover:text-foreground">{current.artist}</Link>
-            ) : (
-              <p className="mt-1.5 text-[14px] text-muted-foreground">{current.artist}</p>
-            )}
+            <p className="mt-1.5 text-[14px] text-muted-foreground">
+              {current.artists?.length
+                ? current.artists.map((a, i) => (
+                    <span key={a.id}>
+                      {i ? ", " : ""}
+                      <Link to="/artist/$artistId" params={{ artistId: a.id }} onClick={() => player.setExpanded(false)} className="hover:text-foreground">{a.name}</Link>
+                    </span>
+                  ))
+                : current.artist}
+            </p>
           </div>
 
           <div className="mt-6">

@@ -95,6 +95,11 @@ function normalize(raw: RawSong): Track | null {
   if (info.lyrics_id) track.lyricsId = info.lyrics_id;
   const leadId = info.artistMap?.primary_artists?.[0]?.id;
   if (leadId) track.artistId = String(leadId);
+  const credited = (info.artistMap?.primary_artists ?? [])
+    .filter((a) => a.id && a.name)
+    .slice(0, 2)
+    .map((a) => ({ id: String(a.id), name: decodeEntities(a.name) }));
+  if (credited.length) track.artists = credited;
   return track;
 }
 
@@ -372,12 +377,12 @@ export async function artistSongs(id: string, page: number): Promise<{ tracks: T
 }
 
 export async function searchArtists(q: string): Promise<ArtistSummary[]> {
-  const d = await call<{ artists?: { data?: RawArtist[] } }>(
-    `__call=autocomplete.get&query=${encodeURIComponent(q)}`,
+  const d = await call<{ results?: RawArtist[] }>(
+    `__call=search.getArtistResults&q=${encodeURIComponent(q)}&n=20&p=1`,
   );
-  return (d?.artists?.data ?? [])
-    .map((a) => artistSummary(a))
-    .filter((a): a is ArtistSummary => Boolean(a))
-    // the autocomplete merges duo credits like "Pritam & Arijit Singh"; keep them but cap the row
-    .slice(0, 8);
+  const list = (d?.results ?? []).map((a) => artistSummary(a)).filter((a): a is ArtistSummary => Boolean(a));
+  // The catalogue also stores duo credits ("Pritam & Arijit Singh") as artists.
+  // Show real solo artists only so a search lands on the person.
+  const solo = list.filter((a) => !/[&|,]| x | ft\.? | feat\.? /i.test(a.name));
+  return (solo.length ? solo : list).slice(0, 8);
 }

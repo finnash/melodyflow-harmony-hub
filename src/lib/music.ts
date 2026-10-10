@@ -12,6 +12,7 @@ export type Track = {
   language: string;
   lyricsId?: string;
   artistId?: string;
+  artists?: { id: string; name: string }[];
 };
 
 export type ArtistSummary = { id: string; name: string; image: string; role?: string };
