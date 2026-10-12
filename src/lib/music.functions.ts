@@ -169,19 +169,21 @@ const shortsSchema = langSchema.extend({
 
 const SHORTS_JUNK = /nursery|rhyme|kids|baby shark|lullaby|karaoke|instrumental|cover|tribute|mashup|jukebox|non ?stop|ringtone|slowed|reverb|lofi|8d|meditation|white noise|originally/i;
 
+// Well-known current artists per language. Searching by artist returns real
+// label releases instead of the keyword-stuffed uploads that generic queries hit.
+const SHORT_ARTISTS: Record<string, string[]> = {
+  hindi: ["Arijit Singh", "Shreya Ghoshal", "Pritam", "Vishal Mishra", "Jubin Nautiyal", "Sachin-Jigar", "Badshah", "Neha Kakkar", "Atif Aslam", "Anirudh Ravichander", "Tanishk Bagchi", "Darshan Raval", "King", "Seedhe Maut", "Armaan Malik", "Mitraz"],
+  english: ["The Weeknd", "Dua Lipa", "Sabrina Carpenter", "Billie Eilish", "Bruno Mars", "Charlie Puth", "Imagine Dragons", "Post Malone", "Calvin Harris", "Shawn Mendes", "Benson Boone", "Coldplay", "SZA", "Doja Cat", "Teddy Swims", "Tate McRae"],
+  punjabi: ["Diljit Dosanjh", "Karan Aujla", "AP Dhillon", "Shubh", "Sidhu Moose Wala", "Guru Randhawa", "Jassa Dhillon", "Arjan Dhillon"],
+  tamil: ["Anirudh Ravichander", "Sid Sriram", "A.R. Rahman", "Yuvan Shankar Raja", "G.V. Prakash Kumar", "Santhosh Narayanan"],
+  telugu: ["Thaman S", "Devi Sri Prasad", "Sid Sriram", "Anurag Kulkarni", "Mangli"],
+  marathi: ["Ajay-Atul", "Shreya Ghoshal", "Avadhoot Gupte", "Adarsh Shinde"],
+};
+
 const SHORT_INTENTS = [
   (l: string) => `latest ${l} hits`,
-  (l: string) => `new ${l} songs 2026`,
-  (l: string) => `${l} viral songs`,
   (l: string) => `${l} chartbusters`,
-  (l: string) => `${l} reels trending`,
-  (l: string) => `${l} new singles`,
-  (l: string) => `${l} top 50`,
-  (l: string) => `${l} songs 2025`,
-  (l: string) => `${l} party hits`,
-  (l: string) => `${l} love songs new`,
-  (l: string) => `${l} indie new`,
-  (l: string) => `${l} hip hop new`,
+  (l: string) => `${l} viral hits`,
 ];
 
 /**
@@ -200,12 +202,18 @@ export const getShorts = createServerFn({ method: "GET" })
     const pick = <T,>(list: readonly T[], k: number) => list.length ? list[(data.seed + data.page * 7 + k * 13) % list.length] : undefined;
 
     const queries: string[] = [];
+    queries.push(pick(SHORT_INTENTS, data.page)!(pick(languages, 0) ?? "hindi"));
+    // three artist pulls per page, rotating through every chosen language
     for (let k = 0; k < 3; k++) {
       const lang = pick(languages, k) ?? "hindi";
-      queries.push(pick(SHORT_INTENTS, k + data.page)!(lang));
+      const pool = SHORT_ARTISTS[lang] ?? SHORT_ARTISTS["hindi"]!;
+      queries.push(pick(pool, k + data.page * 3)!);
     }
-    const artist = pick(artists, data.page);
-    if (artist) queries.push(`${artist} new song`);
+    // the listener's own artists, twice as often as the editorial pool
+    for (let k = 0; k < 2; k++) {
+      const artist = pick(artists, data.page * 2 + k);
+      if (artist) queries.push(artist);
+    }
     const tagId = pick(tags, data.page);
     const tag = TAGS.find((t) => t.id === tagId);
     if (tag) queries.push(`${tag.query} ${pick(languages, 1) ?? ""} new`.trim());
