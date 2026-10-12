@@ -31,7 +31,7 @@ const SEEN_KEY = "cadence.shorts-seen";
 const WINDOW = 2; // cards rendered either side of the visible one
 
 /** Most choruses land around a third of the way in. */
-export function hookStart(duration: number) {
+function hookStart(duration: number) {
   if (!duration || duration < 75) return 0;
   return Math.round(Math.min(Math.max(duration * 0.33, 30), duration - HOOK_SECONDS - 5));
 }
