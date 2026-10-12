@@ -24,7 +24,7 @@ type PlayerState = {
 };
 
 type PlayerApi = PlayerState & {
-  playQueue: (tracks: Track[], startIndex?: number) => void;
+  playQueue: (tracks: Track[], startIndex?: number, startAt?: number) => void;
   toggle: () => void;
   next: () => void;
   prev: () => void;
@@ -300,7 +300,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         : playable;
       const index = ordered.findIndex((t) => t.id === first.id);
       setState((s) => ({ ...s, queue: ordered, index }));
-      load(first, true);
+      load(first, true, startAt);
     },
     [load],
   );
