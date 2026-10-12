@@ -167,6 +167,8 @@ const shortsSchema = langSchema.extend({
   exclude: z.array(z.string().max(40)).max(400).optional(),
 });
 
+const SHORTS_JUNK = /nursery|rhyme|kids|baby shark|lullaby|karaoke|instrumental|cover|tribute|mashup|jukebox|non ?stop|ringtone|slowed|reverb|lofi|8d|meditation|white noise|originally/i;
+
 const SHORT_INTENTS = [
   (l: string) => `latest ${l} hits`,
   (l: string) => `new ${l} songs 2026`,
@@ -216,7 +218,7 @@ export const getShorts = createServerFn({ method: "GET" })
     const seen = new Set(data.exclude ?? []);
     const year = new Date().getFullYear();
     const fresh = dedupe(lists.flat()).filter(
-      (t) => !seen.has(t.id) && t.duration >= 90 && (!t.year || Number(t.year) >= year - 3),
+      (t) => !seen.has(t.id) && t.duration >= 90 && t.duration <= 480 && !SHORTS_JUNK.test(`${t.title} ${t.album} ${t.artist}`) && (!t.year || Number(t.year) >= year - 3),
     );
     // keep one artist from dominating a page
     const perArtist = new Map<string, number>();
