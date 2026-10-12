@@ -33,3 +33,5 @@
 
 - [x] Artist pages (popular, releases, albums, all songs, fans also like) + artist search + "original not available" note
 - [ ] Private log of searches with missing originals (deferred)
+- [x] Shorts: endless taste-based feed, 30s hook previews, play full song, smoother snapping
+- [ ] Shorts video previews (needs decision: official YouTube embeds vs artwork)

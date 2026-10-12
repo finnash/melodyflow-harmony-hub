@@ -24,7 +24,7 @@ type PlayerState = {
 };
 
 type PlayerApi = PlayerState & {
-  playQueue: (tracks: Track[], startIndex?: number) => void;
+  playQueue: (tracks: Track[], startIndex?: number, startAt?: number) => void;
   toggle: () => void;
   next: () => void;
   prev: () => void;
@@ -232,15 +232,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   // --- playback ------------------------------------------------------------
   const load = useCallback(
-    (track: Track, autoplay: boolean) => {
+    (track: Track, autoplay: boolean, startAt = 0) => {
       const el = audioRef.current;
       if (!el) return;
-      el.src = track.url;
+      // A media fragment lets the browser fetch from the hook directly instead of
+      // buffering from zero and then jumping.
+      el.src = startAt > 0 ? `${track.url}#t=${Math.floor(startAt)}` : track.url;
       el.load();
       setState((s) => ({
         ...s,
         current: track,
-        position: 0,
+        position: startAt,
         duration: track.duration,
         loading: true,
       }));
@@ -288,7 +290,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const playQueue = useCallback(
-    (tracks: Track[], startIndex = 0) => {
+    (tracks: Track[], startIndex = 0, startAt = 0) => {
       const playable = tracks.filter((t) => t.url);
       if (!playable.length) return;
       const audio = getPrefs().audio;
@@ -298,7 +300,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         : playable;
       const index = ordered.findIndex((t) => t.id === first.id);
       setState((s) => ({ ...s, queue: ordered, index }));
-      load(first, true);
+      load(first, true, startAt);
     },
     [load],
   );

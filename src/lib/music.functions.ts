@@ -161,25 +161,82 @@ export const getArtistSongs = createServerFn({ method: "GET" })
     return artistSongs(data.id, data.page).catch(() => ({ tracks: [] as Track[], hasMore: false }));
   });
 
-/** Vertical shorts feed — fresh songs, shuffled per session. */
+const shortsSchema = langSchema.extend({
+  page: z.number().int().min(0).max(200).default(0),
+  seed: z.number().int().min(0).max(2_147_483_646).default(1),
+  exclude: z.array(z.string().max(40)).max(400).optional(),
+});
+
+const SHORTS_JUNK = /nursery|rhyme|kids|baby shark|lullaby|karaoke|instrumental|cover|tribute|mashup|jukebox|non ?stop|ringtone|slowed|reverb|lofi|8d|meditation|white noise|originally/i;
+
+// Well-known current artists per language. Searching by artist returns real
+// label releases instead of the keyword-stuffed uploads that generic queries hit.
+const SHORT_ARTISTS: Record<string, string[]> = {
+  hindi: ["Arijit Singh", "Shreya Ghoshal", "Pritam", "Vishal Mishra", "Jubin Nautiyal", "Sachin-Jigar", "Badshah", "Neha Kakkar", "Atif Aslam", "Anirudh Ravichander", "Tanishk Bagchi", "Darshan Raval", "King", "Seedhe Maut", "Armaan Malik", "Mitraz"],
+  english: ["The Weeknd", "Dua Lipa", "Sabrina Carpenter", "Billie Eilish", "Bruno Mars", "Charlie Puth", "Imagine Dragons", "Post Malone", "Calvin Harris", "Shawn Mendes", "Benson Boone", "Coldplay", "SZA", "Doja Cat", "Teddy Swims", "Tate McRae"],
+  punjabi: ["Diljit Dosanjh", "Karan Aujla", "AP Dhillon", "Shubh", "Sidhu Moose Wala", "Guru Randhawa", "Jassa Dhillon", "Arjan Dhillon"],
+  tamil: ["Anirudh Ravichander", "Sid Sriram", "A.R. Rahman", "Yuvan Shankar Raja", "G.V. Prakash Kumar", "Santhosh Narayanan"],
+  telugu: ["Thaman S", "Devi Sri Prasad", "Sid Sriram", "Anurag Kulkarni", "Mangli"],
+  marathi: ["Ajay-Atul", "Shreya Ghoshal", "Avadhoot Gupte", "Adarsh Shinde"],
+};
+
+const SHORT_INTENTS = [
+  (l: string) => `latest ${l} hits`,
+  (l: string) => `${l} chartbusters`,
+  (l: string) => `${l} viral hits`,
+];
+
+/**
+ * Endless shorts feed. Each page rotates through different search intents
+ * (fresh, viral, taste artists, moods) so scrolling keeps reaching new songs,
+ * and everything the listener has already seen is excluded.
+ */
 export const getShorts = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => langSchema.parse(data))
+  .inputValidator((data: unknown) => shortsSchema.parse(data))
   .handler(async ({ data }): Promise<Track[]> => {
     const { trending, search } = await import("./saavn.server");
     const { TAGS } = await import("./music");
-    const languages = data.languages.slice(0, 3);
-    const tags = (data.tags ?? []).slice(0, 3);
+    const languages = data.languages.slice(0, 4);
+    const tags = data.tags ?? [];
+    const artists = [...new Set([...(data.recentArtists ?? []), ...(data.savedArtists ?? [])])];
+    const pick = <T,>(list: readonly T[], k: number) => list.length ? list[(data.seed + data.page * 7 + k * 13) % list.length] : undefined;
+
+    const queries: string[] = [];
+    queries.push(pick(SHORT_INTENTS, data.page)!(pick(languages, 0) ?? "hindi"));
+    // three artist pulls per page, rotating through every chosen language
+    for (let k = 0; k < 3; k++) {
+      const lang = pick(languages, k) ?? "hindi";
+      const pool = SHORT_ARTISTS[lang] ?? SHORT_ARTISTS["hindi"]!;
+      queries.push(pick(pool, k + data.page * 3)!);
+    }
+    // the listener's own artists, twice as often as the editorial pool
+    for (let k = 0; k < 2; k++) {
+      const artist = pick(artists, data.page * 2 + k);
+      if (artist) queries.push(artist);
+    }
+    const tagId = pick(tags, data.page);
+    const tag = TAGS.find((t) => t.id === tagId);
+    if (tag) queries.push(`${tag.query} ${pick(languages, 1) ?? ""} new`.trim());
 
     const lists = await Promise.all([
-      ...languages.map((l) => trending(l).catch(() => [] as Track[])),
-      ...languages.map((l) => search(`latest ${l} hits`, 25).catch(() => [] as Track[])),
-      ...tags.map((t) => {
-        const tag = TAGS.find((x) => x.id === t);
-        return search(`${tag?.query ?? t}`, 20).catch(() => [] as Track[]);
-      }),
+      ...(data.page === 0 ? languages.map((l) => trending(l).catch(() => [] as Track[])) : []),
+      ...queries.map((q) => search(q, 30).catch(() => [] as Track[])),
     ]);
 
-    return shuffle(dedupe(lists.flat())).slice(0, 40);
+    const seen = new Set(data.exclude ?? []);
+    const year = new Date().getFullYear();
+    const fresh = dedupe(lists.flat()).filter(
+      (t) => !seen.has(t.id) && t.duration >= 90 && t.duration <= 480 && !SHORTS_JUNK.test(`${t.title} ${t.album} ${t.artist}`) && (!t.year || Number(t.year) >= year - 3),
+    );
+    // keep one artist from dominating a page
+    const perArtist = new Map<string, number>();
+    const varied = shuffle(fresh, data.seed + data.page).filter((t) => {
+      const lead = t.artist.split(",")[0]!.trim().toLowerCase();
+      const n = perArtist.get(lead) ?? 0;
+      perArtist.set(lead, n + 1);
+      return n < 2;
+    });
+    return varied.slice(0, 20);
   });
 
 /** Radio: build a queue that continues from a seed track. */
