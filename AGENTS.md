@@ -1,6 +1,7 @@
 Home friend activity must derive only from accepted friendships and RLS-protected presence data, because unaccepted users must never expose private listening status.
 Music playback stays on the existing catalogue source; broader discovery merges more intents without mixing unreliable or unlicensed stream hosts.
 Lyrics use catalogue text first, then metadata-matched public fallbacks, because availability varies by recording.
+The player lyric summary, preview, and full-screen timeline share the existing playback position and one lyric fetch; separate views must never create another audio engine or timer.
 Responsive presentation uses one shared wide app frame and the player owns ambient artwork, because route-specific shells drift and duplicate playback state.
 Startup branding uses one shared non-blocking launch overlay and bypasses public song links, because shared links must open immediately.
 The public download and legal pages use standalone chrome, because acquisition pages must not inherit the signed-in player or app navigation.
