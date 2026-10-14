@@ -1,5 +1,7 @@
 # Cadence work roadmap
 
+- [ ] Upgrade the player with a compact synced lyric, a preview below controls, an expandable full lyrics view, and polished playback buttons.
+
 - [x] Refresh download Home captures, add moving lyrics and fictional profile previews, and replace generic store icons with recognizable download badges.
 
 - [x] Add a guarded offline app shell so Cadence opens without internet and shows a branded reconnect state.

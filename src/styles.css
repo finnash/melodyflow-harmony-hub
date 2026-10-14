@@ -319,6 +319,17 @@
   }
 }
 
+.player-current-lyric { display: flex; align-items: center; gap: 0.7rem; min-height: 3.5rem; margin-top: 1rem; }
+.player-lyrics-preview { padding: 1.5rem; border: 1px solid var(--hairline); border-radius: 8px; background: color-mix(in oklab, var(--surface-raised) 88%, transparent); box-shadow: var(--shadow-player); }
+.player-preview-lines { min-height: 12rem; }
+.player-preview-line { transition: color 300ms ease; }
+.player-lyric-scroller { mask-image: linear-gradient(transparent, var(--foreground) 7%, var(--foreground) 93%, transparent); }
+.player-transport button { transition: background-color 180ms ease, color 180ms ease, transform 180ms ease; }
+.player-transport button:active { transform: scale(0.94); }
+.player-line-enter { animation: player-line-in 280ms ease-out; }
+@keyframes player-line-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .player-line-enter { animation: none; } .player-transport button, .player-preview-line { transition: none; } }
+
 @utility eyebrow {
   font-size: 0.6875rem;
   font-weight: 600;
