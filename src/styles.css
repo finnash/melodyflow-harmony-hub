@@ -320,6 +320,8 @@
 }
 
 .player-current-lyric { display: flex; align-items: center; gap: 0.7rem; min-height: 3.5rem; margin-top: 1rem; }
+.player-cover { margin-inline: auto; }
+@media (max-width: 767px) { .player-cover { width: min(100%, max(14rem, calc(100svh - 25rem))); } }
 .player-lyrics-preview { padding: 1.5rem; border: 1px solid var(--hairline); border-radius: 8px; background: color-mix(in oklab, var(--surface-raised) 88%, transparent); box-shadow: var(--shadow-player); }
 .player-preview-lines { min-height: 12rem; }
 .player-preview-line { transition: color 300ms ease; }

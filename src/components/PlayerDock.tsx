@@ -306,7 +306,7 @@ export function PlayerDock() {
           </div>
 
           <div className="mx-auto mt-8 w-full max-w-[25rem] md:mt-0 md:max-w-none">
-            <PlayerLyrics lines={timedLyrics} plain={lyrics} message={lyricsMessage} position={position} onSeek={player.seek} title={current.title} artist={current.artist} open={fullLyricsOpen} onOpenChange={setFullLyricsOpen} />
+            <PlayerLyrics lines={timedLyrics} plain={lyrics} message={lyricsMessage} position={position} onSeek={player.seek} title={current.title} artist={current.artist} open={fullLyricsOpen} onOpenChange={setFullLyricsOpen} playing={playing} onToggle={player.toggle} />
           </div>
           </div>
         </div>

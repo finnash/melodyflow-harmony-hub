@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowUpRight, ChevronDown, Mic2 } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Mic2, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { activeLyricIndex, type LyricLine } from "@/lib/lyrics";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,7 @@ export function CurrentLyric({ lines, position }: Pick<LyricsProps, "lines" | "p
   );
 }
 
-export function PlayerLyrics(props: LyricsProps & { title: string; artist: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function PlayerLyrics(props: LyricsProps & { title: string; artist: string; open: boolean; onOpenChange: (open: boolean) => void; playing: boolean; onToggle: () => void }) {
   const { lines, plain, message, position, title, artist, open, onOpenChange } = props;
   const active = activeLyricIndex(lines, position);
   const start = Math.max(0, active - 1);
@@ -58,7 +58,7 @@ export function PlayerLyrics(props: LyricsProps & { title: string; artist: strin
           <header className="mx-auto flex w-full max-w-3xl shrink-0 items-center gap-4 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] md:px-8">
             <Dialog.Close asChild><Button variant="ghost" size="icon" aria-label="Close full lyrics" title="Back to player" className="size-11 shrink-0 rounded-full border border-hairline"><ChevronDown className="size-5" /></Button></Dialog.Close>
             <div className="min-w-0"><Dialog.Title className="truncate font-sans text-[16px] font-bold">{title}</Dialog.Title><p className="mt-1 truncate text-[12px] text-muted-foreground">{artist}</p></div>
-            <Mic2 className="ml-auto size-5 shrink-0 text-primary" aria-hidden />
+            <Button variant="default" size="icon" onClick={props.onToggle} aria-label={props.playing ? "Pause song" : "Play song"} title={props.playing ? "Pause" : "Play"} className="ml-auto size-11 shrink-0 rounded-full">{props.playing ? <Pause /> : <Play />}</Button>
           </header>
           <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col"><KineticLyrics {...props} /></div>
           <div className="shrink-0 border-t border-hairline px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-center text-[11px] font-medium text-muted-foreground">{lines.length ? "Lyrics · Synced" : "Lyrics"}</div>
