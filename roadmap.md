@@ -1,6 +1,7 @@
 # Cadence work roadmap
 
-- [ ] Upgrade the player with a compact synced lyric, a preview below controls, an expandable full lyrics view, and polished playback buttons.
+- [x] Upgrade the player with a compact synced lyric, a preview below controls, an expandable full lyrics view, and polished playback buttons.
+- [ ] Verify the updated lyric summary and full timeline during live audio playback. Blocked in the test browser: catalogue streams did not begin playback and the tested recordings returned plain or unavailable lyrics.
 
 - [x] Refresh download Home captures, add moving lyrics and fictional profile previews, and replace generic store icons with recognizable download badges.
 

@@ -259,7 +259,7 @@ export function PlayerDock() {
             >
               <SkipBack className="size-5" />
             </Button>
-            <Button variant="ghost"
+            <Button variant="default"
               type="button"
               onClick={player.toggle}
               aria-label={playing ? "Pause" : "Play"}
