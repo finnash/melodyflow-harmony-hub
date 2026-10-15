@@ -44,6 +44,7 @@
   --color-hairline: var(--hairline);
   --color-brass: var(--brass);
   --color-presence-online: var(--presence-online);
+  --color-discovery-foreground: var(--discovery-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -84,6 +85,11 @@
 
   --brass: oklch(0.79 0.126 78);
   --presence-online: oklch(0.76 0.16 153);
+  --discovery-foreground: oklch(0.98 0.004 90);
+  --discovery-teal: oklch(0.38 0.07 205);
+  --discovery-rose: oklch(0.40 0.10 355);
+  --discovery-red: oklch(0.40 0.10 25);
+  --discovery-green: oklch(0.36 0.07 150);
   --primary: oklch(0.79 0.126 78);
   --primary-foreground: oklch(0.17 0.02 70);
 
@@ -120,6 +126,14 @@
 .dark {
   color-scheme: dark;
 }
+
+.discovery-tile { color: var(--discovery-foreground); transition: filter 180ms ease; }
+.discovery-tile:hover { filter: brightness(1.12); }
+.discovery-teal, .discovery-global { background: var(--discovery-teal); }
+.discovery-rose { background: var(--discovery-rose); }
+.discovery-red { background: var(--discovery-red); }
+.discovery-green, .discovery-india { background: var(--discovery-green); }
+.discovery-chart { color: var(--discovery-foreground); }
 
 @layer base {
   * {
