@@ -124,6 +124,11 @@ export async function trending(language: string): Promise<Track[]> {
   return clean(data);
 }
 
+export async function chartPlaylist(id: string): Promise<Track[]> {
+  const data = await call<{ list?: unknown }>(`__call=playlist.getDetails&listid=${encodeURIComponent(id)}&n=50`);
+  return clean(data.list);
+}
+
 // The catalogue's song index is heavily polluted with karaoke, instrumental and
 // cover re-uploads that outrank the real recording. These patterns demote them.
 const JUNK = [

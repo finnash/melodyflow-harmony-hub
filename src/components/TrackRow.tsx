@@ -6,6 +6,7 @@ import { toggleLibrary, usePrefs } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { cn } from "@/lib/utils";
 import { ShareSongDialog } from "@/components/ShareSongDialog";
+import { Button } from "@/components/ui/button";
 
 export function TrackRow({
   track,
@@ -23,10 +24,10 @@ export function TrackRow({
 
   return (
     <div className="flex items-center gap-3 py-2">
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={onPlay}
-        className="group relative size-13 shrink-0 overflow-hidden rounded-lg border border-hairline bg-surface"
+        className="group relative size-13 shrink-0 overflow-hidden rounded-lg border border-hairline bg-surface p-0"
         aria-label={`Play ${track.title}`}
       >
         <img
@@ -57,9 +58,9 @@ export function TrackRow({
             <Play className="size-4 text-primary" aria-hidden />
           )}
         </span>
-      </button>
+      </Button>
       <div className="min-w-0 flex-1">
-      <button type="button" onClick={onPlay} className="block w-full min-w-0 text-left">
+      <Button variant="ghost" type="button" onClick={onPlay} className="block h-auto w-full min-w-0 rounded-none p-0 text-left hover:bg-transparent">
         <p
           className={cn(
             "truncate text-[15px] leading-tight font-medium",
@@ -71,7 +72,7 @@ export function TrackRow({
           ) : null}
           {track.title}
         </p>
-      </button>
+      </Button>
         <p className="mt-1 truncate text-[13px] text-muted-foreground">
           {track.artists?.length
             ? track.artists.map((a, i) => (
@@ -89,14 +90,14 @@ export function TrackRow({
 
       <ShareSongDialog track={track} />
 
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => toggleLibrary(track)}
         aria-label={saved ? "Remove from library" : "Save to library"}
         className="grid size-9 shrink-0 place-items-center rounded-full border border-hairline text-muted-foreground transition-colors active:bg-surface-raised"
       >
         <Heart className={cn("size-4", saved && "fill-primary text-primary")} aria-hidden />
-      </button>
+      </Button>
     </div>
   );
 }

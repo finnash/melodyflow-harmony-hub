@@ -9,6 +9,12 @@ export type CadenceRelease = {
 // interface changes belong in the public release log.
 export const CADENCE_RELEASES: readonly CadenceRelease[] = [
   {
+    version: "Version 1 · Discovery preview",
+    date: "October 15, 2026",
+    title: "Search finds its rhythm",
+    description: "Platform-ranked Global and India charts, hourly discovery checks, and artwork-led language and mood browsing join a refined Search experience.",
+  },
+  {
     version: "Version 1 · Player preview",
     date: "October 14, 2026",
     title: "Two ways to follow every line",
