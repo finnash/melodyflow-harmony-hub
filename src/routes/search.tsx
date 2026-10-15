@@ -53,7 +53,7 @@ function SearchPage() {
 
   const openQuery = (query: string) => { setTerm(query); void navigate({ to: "/search", search: { q: query, chart: undefined } }); };
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch: retrySearch } = useQuery({
     queryKey: ["search", q],
     queryFn: () => search({ data: { q } }),
     enabled: q.length > 1,
@@ -87,6 +87,7 @@ function SearchPage() {
       {!q ? <SearchDiscovery data={discovery} chartId={chart} onChart={(id) => { void navigate({ to: "/search", search: { q: "", chart: id === "global" || id === "india" ? id : undefined } }); }} onSearch={openQuery} onRefresh={() => { void refetch(); }} refreshing={refreshing} /> : null}
 
       {q && isFetching ? <p role="status" className="mt-8 text-[13px] text-muted-foreground">Searching…</p> : null}
+      {q && isError ? <div role="alert" className="mt-8"><p className="text-[13px] text-muted-foreground">Search is temporarily unavailable.</p><Button variant="outline" className="mt-3" onClick={() => { void retrySearch(); }}>Try again</Button></div> : null}
 
       {q && data?.artists.length ? (
         <section className="mt-6">
