@@ -27,7 +27,7 @@ export function TrackRow({
       <Button variant="ghost"
         type="button"
         onClick={onPlay}
-        className="group relative size-13 shrink-0 overflow-hidden rounded-lg border border-hairline bg-surface"
+        className="group relative size-13 shrink-0 overflow-hidden rounded-lg border border-hairline bg-surface p-0"
         aria-label={`Play ${track.title}`}
       >
         <img
