@@ -5,7 +5,7 @@ import { TrackRow } from "@/components/TrackRow";
 import { usePlayer } from "@/lib/player";
 import type { Discovery, DiscoveryChart } from "@/lib/discovery";
 
-type Props = { data: Discovery; chartId?: string; onChart: (id?: string) => void; onSearch: (query: string) => void; onRefresh: () => void; refreshing: boolean };
+type Props = { data: Discovery; chartId: string | undefined; onChart: (id?: string) => void; onSearch: (query: string) => void; onRefresh: () => void; refreshing: boolean };
 
 export function SearchDiscovery({ data, chartId, onChart, onSearch, onRefresh, refreshing }: Props) {
   const player = usePlayer();

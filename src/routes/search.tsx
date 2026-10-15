@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, type SearchSchemaInput } from "@tanstack/react-router";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -14,7 +14,7 @@ import { DISCOVERY_REFRESH_MS } from "@/lib/discovery";
 const discoveryOptions = queryOptions({ queryKey: ["search-discovery"], queryFn: () => getDiscovery(), staleTime: DISCOVERY_REFRESH_MS, refetchInterval: DISCOVERY_REFRESH_MS });
 
 export const Route = createFileRoute("/search")({
-  validateSearch: (search: Record<string, unknown>) => ({ q: typeof search.q === "string" ? search.q.slice(0, 80) : "", chart: search.chart === "global" || search.chart === "india" ? search.chart : undefined }),
+  validateSearch: (search: { q?: unknown; chart?: unknown } & SearchSchemaInput) => ({ q: typeof search.q === "string" ? search.q.slice(0, 80) : "", chart: search.chart === "global" || search.chart === "india" ? search.chart : undefined }),
   loader: ({ context }) => context.queryClient.ensureQueryData(discoveryOptions),
   errorComponent: () => <main className="page app-frame pt-8"><h1>Search</h1><p className="mt-4 text-muted-foreground">Discovery could not be loaded. Please try again.</p><Button className="mt-4" onClick={() => window.location.reload()}>Retry</Button></main>,
   notFoundComponent: () => <main className="page app-frame pt-8">Search is unavailable.</main>,
