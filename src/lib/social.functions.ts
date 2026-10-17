@@ -118,7 +118,7 @@ export const getSocialHub = createServerFn({ method: "GET" })
     const [peopleResult, peoplePresenceResult] = otherIds.length
       ? await Promise.all([
           admin.from("profiles").select("user_id,username,display_name,avatar_path,custom_status,score,taste_score").in("user_id", otherIds),
-          admin.from("presence").select("*").in("user_id", otherIds),
+          context.supabase.from("presence").select("*").in("user_id", friendships.filter(row => row.state === "accepted").map(row => row.requester_id === context.userId ? row.addressee_id : row.requester_id)),
         ])
       : [{ data: [], error: null }, { data: [], error: null }];
     if (peopleResult.error || peoplePresenceResult.error) throw new Error((peopleResult.error ?? peoplePresenceResult.error)?.message ?? "Could not load buds");

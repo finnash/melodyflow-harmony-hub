@@ -9,6 +9,7 @@ import { usePlayer } from "@/lib/player";
 import { Shelf } from "@/components/Shelf";
 import { TrackRow } from "@/components/TrackRow";
 import { Play } from "lucide-react";
+import { BudCircles } from "@/components/BudCircles";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -61,9 +62,10 @@ function Home() {
 
   return (
     <main className="page app-frame relative z-10 pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <header>
-        <p className="eyebrow">{greeting}</p>
-        <h1 className="mt-2 text-[30px] leading-none">Today</h1>
+      <header className="flex items-end justify-between gap-3">
+        <div className="min-w-0"><p className="eyebrow break-words">{greeting}</p>
+        <h1 className="mt-2 text-[30px] leading-none">Today</h1></div>
+        <BudCircles />
       </header>
 
       {isLoading ? <Skeletons /> : null}

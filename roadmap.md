@@ -1,5 +1,11 @@
 # Cadence work roadmap
 
+- [ ] Add a maximum of four minimal Home friend circles with status popovers and double-tap profile navigation.
+- [ ] Refresh own and friend profiles with the clean player visual pattern.
+- [ ] Replace text-based startup with a drawn-logo cinematic reveal.
+- [ ] Later: replace discovery charts with Spotify-sourced rankings and investigate legal playable catalogue matching. Blocked on chart access and playback licensing; names alone are not playable tracks.
+- [ ] Later: Windows/macOS desktop app, synchronized accounts and secure QR sign-in. Deferred by user.
+
 - [x] Upgrade Search with platform-ranked Global discovery, India Superhits, hourly cached refreshes, artwork browse cards, and polished search controls.
 
 - [x] Upgrade the player with a compact synced lyric, a preview below controls, an expandable full lyrics view, and polished playback buttons.
