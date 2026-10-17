@@ -1,101 +1,27 @@
-import { useEffect, useRef, useState } from "react";
-import icon from "@/assets/cadence-icon.png";
-
-const LAUNCH_DURATION_MS = 2400;
-const LAUNCH_STARTED_KEY = "cadence.launch-started";
-
+import { useEffect, useState } from "react";
+const DURATION = 1800;
+const KEY = "cadence.launch-started";
 export function LaunchScreen({ enabled }: { enabled: boolean }) {
-  const [phase, setPhase] = useState<"burst" | "hold" | "exit" | "gone">(
-    enabled ? "burst" : "gone",
-  );
-  const doneRef = useRef(false);
-
+  const [visible, setVisible] = useState(enabled);
   useEffect(() => {
-    if (!enabled) {
-      setPhase("gone");
-      return;
-    }
-    if (doneRef.current) return;
-
-    const storedStart = Number(window.sessionStorage.getItem(LAUNCH_STARTED_KEY));
-    const start =
-      Number.isFinite(storedStart) && storedStart > 0 ? storedStart : Date.now();
-    window.sessionStorage.setItem(LAUNCH_STARTED_KEY, String(start));
-    const elapsed = Date.now() - start;
-
-    if (elapsed >= LAUNCH_DURATION_MS) {
-      doneRef.current = true;
-      setPhase("gone");
-      return;
-    }
-
-    const remaining = LAUNCH_DURATION_MS - elapsed;
-
-    // Phase timeline (relative to remaining):
-    // 0        → burst (logo pops + rings expand)
-    // 600ms    → hold  (everything visible)
-    // remaining - 500ms → exit (fade + scale)
-    const holdDelay = Math.min(600, remaining * 0.28);
-    const exitDelay = Math.max(holdDelay + 100, remaining - 500);
-
-    const t1 = window.setTimeout(() => setPhase("hold"), holdDelay);
-    const t2 = window.setTimeout(() => setPhase("exit"), exitDelay);
-    const t3 = window.setTimeout(() => {
-      doneRef.current = true;
-      setPhase("gone");
-    }, remaining);
-
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-    };
+    if (!enabled) { setVisible(false); return; }
+    let remaining = DURATION;
+    try {
+      const stored = Number(sessionStorage.getItem(KEY));
+      const start = Number.isFinite(stored) && stored > 0 ? stored : Date.now();
+      sessionStorage.setItem(KEY, String(start));
+      remaining = Math.max(0, DURATION - (Date.now() - start));
+    } catch { /* Storage restrictions must never trap the launch layer. */ }
+    if (!remaining) { setVisible(false); return; }
+    const timer = setTimeout(() => setVisible(false), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 200 : remaining);
+    return () => clearTimeout(timer);
   }, [enabled]);
-
-  if (phase === "gone") return null;
-
-  return (
-    <div
-      className={[
-        "cadence-launch",
-        phase === "burst" && "cadence-launch--burst",
-        phase === "hold" && "cadence-launch--hold",
-        phase === "exit" && "cadence-launch--exit",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      aria-hidden="true"
-    >
-      {/* Deep ambient glow */}
-      <div className="cadence-launch__bg-glow" />
-      <div className="cadence-launch__bg-glow cadence-launch__bg-glow--2" />
-
-      {/* Particle ring burst */}
-      <div className="cadence-launch__burst-ring cadence-launch__burst-ring--1" />
-      <div className="cadence-launch__burst-ring cadence-launch__burst-ring--2" />
-      <div className="cadence-launch__burst-ring cadence-launch__burst-ring--3" />
-
-      {/* Logo */}
-      <div className="cadence-launch__logo-wrap">
-        {/* Subtle orbit rings */}
-        <span className="cadence-launch__ring cadence-launch__ring--outer" />
-        <span className="cadence-launch__ring cadence-launch__ring--inner" />
-
-        <img
-          src={icon}
-          alt=""
-          width={1024}
-          height={1024}
-          className="cadence-launch__logo"
-        />
-
-        {/* Shine sweep */}
-        <div className="cadence-launch__shine" />
-      </div>
-
-      {/* Text */}
-      <div className="cadence-launch__name">Cadence</div>
-      <div className="cadence-launch__note">Music, beautifully played</div>
-    </div>
-  );
+  if (!visible) return null;
+  return <div className="cadence-launch" aria-hidden="true" onAnimationEnd={e => { if(e.animationName === "cadence-launch-screen") setVisible(false); }}>
+    <svg className="cadence-launch-mark" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <path className="cadence-mark-outer" d="M55 14 A36 36 0 0 0 55 86" pathLength="1" />
+      <path className="cadence-mark-inner" d="M55 28 A22 22 0 0 0 55 72" pathLength="1" />
+      <circle className="cadence-mark-center" cx="48" cy="50" r="9" />
+    </svg>
+  </div>;
 }
