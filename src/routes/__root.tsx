@@ -21,6 +21,7 @@ import { SocialPresenceBridge } from "../components/SocialPresenceBridge";
 import { TouchSoundBridge } from "../components/TouchSoundBridge";
 import { AmbientArtwork } from "../components/AmbientArtwork";
 import { LaunchScreen } from "../components/LaunchScreen";
+import { PlaybackActivityBridge } from "../components/PlaybackActivityBridge";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -162,6 +163,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <PlayerProvider>
+        <PlaybackActivityBridge />
         <LaunchScreen enabled={animatedLaunch} />
         <SocialPresenceBridge />
         <TouchSoundBridge />
