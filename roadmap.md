@@ -1,5 +1,7 @@
 # Cadence work roadmap
 
+- [ ] Add a PreMiD activity integration for Cadence PC playback, with installation and library submission instructions. Live Discord verification requires the user’s desktop PreMiD setup.
+
 - [ ] Add a maximum of four minimal Home friend circles with status popovers and double-tap profile navigation.
 - [ ] Refresh own and friend profiles with the clean player visual pattern.
 - [ ] Replace text-based startup with a drawn-logo cinematic reveal.
