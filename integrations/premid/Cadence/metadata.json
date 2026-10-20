@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schemas.premid.app/metadata/1.17",
+  "apiVersion": 1,
+  "author": {
+    "name": "Adith Garg",
+    "id": "591861805928939522"
+  },
+  "service": "Cadence",
+  "description": {
+    "en": "Cadence is a music app with personalized discovery, synced lyrics and shared listening."
+  },
+  "url": "melodyflow-harmony-hub.lovable.app",
+  "regExp": "^https://melodyflow-harmony-hub\\.lovable\\.app(?:/|$)",
+  "version": "1.0.0",
+  "logo": "https://melodyflow-harmony-hub.lovable.app/icons/icon-512.png",
+  "thumbnail": "https://melodyflow-harmony-hub.lovable.app/icons/icon-512.png",
+  "color": "#BFA26A",
+  "category": "music",
+  "tags": [
+    "music",
+    "cadence",
+    "audio"
+  ]
+}
