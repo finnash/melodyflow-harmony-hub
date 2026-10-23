@@ -15,6 +15,7 @@ import appleBadge from "@/assets/landing/app-store-badge.svg.asset.json";
 import { DownloadProfilePreview } from "@/components/DownloadProfilePreview";
 import { useEffect, useRef } from "react";
 import { CADENCE_RELEASES } from "@/lib/releases";
+import { UI_CHANGES } from "@/lib/ui-gallery";
 
 const SCREENS = [
   { name: "Home", detail: "Your listening, reshaped every day.", image: homeScreen.url },
@@ -185,6 +186,39 @@ export function DownloadLanding() {
           </div>
         </div>
       </section>
+
+      <section id="ui-changelog" aria-labelledby="ui-changelog-title" className="border-t border-hairline bg-surface/35 px-5 py-20 sm:px-8 lg:py-28">
+        <div className="mx-auto max-w-6xl">
+          <div className="max-w-2xl">
+            <p className="font-landing-body text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">UI change log</p>
+            <h2 id="ui-changelog-title" className="mt-4 font-landing-heading text-[clamp(2.3rem,5vw,4.2rem)] font-semibold leading-none">Then and now.</h2>
+            <p className="mt-4 font-landing-body text-[14px] leading-6 text-muted-foreground">A growing gallery of how Cadence has changed. Each pair shows a real earlier screen next to the version it became.</p>
+          </div>
+          <div className="mt-14 space-y-16">
+            {UI_CHANGES.map((change) => (
+              <article key={change.screen} className="grid gap-8 border-t border-hairline pt-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+                <div>
+                  <p className="font-landing-body text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">{change.screen}</p>
+                  <h3 className="mt-3 font-landing-heading text-[26px] font-semibold leading-tight">{change.title}</h3>
+                  <p className="mt-3 font-landing-body text-[14px] leading-6 text-muted-foreground">{change.description}</p>
+                  <p className="mt-5 font-landing-body text-[12px] text-muted-foreground"><strong className="text-foreground">{change.version}</strong> · {change.date}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-4 sm:gap-6">
+                  {[{ label: "Before", src: change.before }, { label: "After", src: change.after }].map((shot) => (
+                    <figure key={shot.label}>
+                      <div className={`overflow-hidden rounded-[1.6rem] border bg-background shadow-player ${shot.label === "After" ? "border-primary/50" : "border-hairline opacity-80"}`}>
+                        <img src={shot.src} alt={`${change.screen} screen ${shot.label.toLowerCase()} the update`} width={390} height={844} loading="lazy" className="block w-full" />
+                      </div>
+                      <figcaption className={`mt-3 text-center font-landing-body text-[11px] font-semibold uppercase tracking-[0.16em] ${shot.label === "After" ? "text-primary" : "text-muted-foreground"}`}>{shot.label}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
 
       <section className="border-t border-hairline px-5 py-20 sm:px-8 lg:py-28">
         <div className="mx-auto grid max-w-5xl gap-10 border-y border-hairline py-12 md:grid-cols-[1fr_auto] md:items-center">
