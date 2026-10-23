@@ -308,11 +308,13 @@ async function fallbackLyrics(match: LyricsMatch) {
 export async function lyrics(songId: string, knownLyricsId: string | undefined, match: LyricsMatch) {
   let lyricsId = knownLyricsId;
   if (!lyricsId) {
-    const details = await call<{ songs?: RawSong[] } | RawSong[]>(
-      `__call=song.getDetails&pids=${encodeURIComponent(songId)}`,
-    );
-    const songs = Array.isArray(details) ? details : details.songs ?? [];
-    lyricsId = songs[0]?.more_info?.lyrics_id;
+    try {
+      const details = await call<{ songs?: RawSong[] } | RawSong[]>(
+        `__call=song.getDetails&pids=${encodeURIComponent(songId)}`,
+      );
+      const songs = Array.isArray(details) ? details : details?.songs ?? [];
+      lyricsId = songs[0]?.more_info?.lyrics_id;
+    } catch { /* catalogue lookup failed; use public fallbacks */ }
   }
   if (lyricsId) {
     try {
