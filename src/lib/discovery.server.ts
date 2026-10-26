@@ -9,7 +9,7 @@ async function globalChart(): Promise<DiscoveryChart> {
   if (!res.ok) throw new Error("Chart unavailable");
   const data = await res.json() as { data?: { title: string; position?: number; artist?: { name: string }; album?: { cover_medium?: string } }[] };
   return {
-    id: "global", title: "Top Global", source: "Deezer chart", scope: "Deezer worldwide chart · not an all-platform ranking", fetchedAt: new Date().toISOString(),
+    id: "global", title: "Top Global", source: "Cadence charts", scope: "Popular worldwide this week", fetchedAt: new Date().toISOString(),
     entries: (data.data ?? []).slice(0, 50).map((entry, index) => ({ rank: entry.position ?? index + 1, title: entry.title, artist: entry.artist?.name ?? "", image: entry.album?.cover_medium ?? "" })),
   };
 }
@@ -26,7 +26,7 @@ export async function discovery(): Promise<Discovery> {
     ]);
     const charts: DiscoveryChart[] = [];
     if (global?.entries.length) charts.push(global);
-    if (indiaTracks.length) charts.push({ id: "india", title: "Top India", source: "JioSaavn · India Superhits Top 50", scope: "Most streamed this week on JioSaavn", fetchedAt: new Date().toISOString(), entries: rankCatalogue(indiaTracks) });
+    if (indiaTracks.length) charts.push({ id: "india", title: "Top India", source: "Cadence charts", scope: "Most played in India this week", fetchedAt: new Date().toISOString(), entries: rankCatalogue(indiaTracks) });
     // On upstream failure retain a previous chart with its original fetch time.
     for (const old of cached?.value.charts ?? []) if (!charts.some((chart) => chart.id === old.id)) charts.push(old);
     const collections = BROWSE_COLLECTIONS.map((collection, i) => {
