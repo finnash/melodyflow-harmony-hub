@@ -1,5 +1,8 @@
 # Cadence work roadmap
 
+- [ ] Add official YouTube playback in Search with safe audio handoff and song-link input.
+- [ ] Connect official YouTube search for missing songs. Blocked on a YouTube Data API credential.
+
 - [x] Prepare the shared playback marker, PreMiD activity template, configuration script, tests and PREMID.md installation/submission guide.
 - [x] Configure the PreMiD activity with the supplied public Application ID and author user ID, using the published Cadence icon.
 - [ ] Activate and verify Cadence in Discord through PreMiD. Blocked on loading the activity in the user’s desktop extension and testing Discord. Public store submission also requires a wide thumbnail, reviewer approval and free-host eligibility confirmation.
