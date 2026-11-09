@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { SearchDiscovery } from "@/components/SearchDiscovery";
 import { getDiscovery } from "@/lib/discovery.functions";
 import { DISCOVERY_REFRESH_MS } from "@/lib/discovery";
+import { YouTubePlayback } from "@/components/YouTubePlayback";
 
 const discoveryOptions = queryOptions({ queryKey: ["search-discovery"], queryFn: () => getDiscovery(), staleTime: DISCOVERY_REFRESH_MS, refetchInterval: DISCOVERY_REFRESH_MS });
 
@@ -88,6 +89,8 @@ function SearchPage() {
 
       {q && isFetching ? <p role="status" className="mt-8 text-[13px] text-muted-foreground">Searching…</p> : null}
       {q && isError ? <div role="alert" className="mt-8"><p className="text-[13px] text-muted-foreground">Search is temporarily unavailable.</p><Button variant="outline" className="mt-3" onClick={() => { void retrySearch(); }}>Try again</Button></div> : null}
+
+      {q.length > 1 ? <YouTubePlayback query={q} /> : null}
 
       {q && data?.artists.length ? (
         <section className="mt-6">

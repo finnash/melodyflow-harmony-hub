@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getFeed } from "@/lib/music.functions";
 import { madeForYou } from "@/lib/recommend";
@@ -10,6 +10,7 @@ import { Shelf } from "@/components/Shelf";
 import { TrackRow } from "@/components/TrackRow";
 import { Play } from "lucide-react";
 import { BudCircles } from "@/components/BudCircles";
+import { featuredCustomTrack, DITH_FEATURE_END } from "@/lib/custom-music";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -37,6 +38,11 @@ function Home() {
   const { prefs, ready } = usePrefs();
   const player = usePlayer();
   const feedFn = useServerFn(getFeed);
+  const [featured, setFeatured] = useState(() => featuredCustomTrack());
+  useEffect(() => {
+    const timer = window.setTimeout(() => setFeatured(featuredCustomTrack()), Math.max(0, DITH_FEATURE_END - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (ready && !prefs.onboarded) void navigate({ to: "/welcome" });
@@ -54,8 +60,11 @@ function Home() {
   });
 
   const picks = useMemo(
-    () => (data ? madeForYou(data.sections, prefs) : []),
-    [data, prefs],
+    () => {
+      const ranked = data ? madeForYou(data.sections, prefs) : [];
+      return featured ? [featured, ...ranked.filter((t) => t.id !== featured.id)] : ranked;
+    },
+    [data, prefs, featured],
   );
 
   const greeting = prefs.name ? `Good to see you, ${prefs.name}` : "Good to see you";

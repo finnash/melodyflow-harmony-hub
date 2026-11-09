@@ -11,6 +11,7 @@ import {
 import type { Track } from "./music";
 import { getPrefs, recordPlay, usePrefs, type AudioMode } from "./store";
 import { isNativeAndroid, listenToNativeMedia, updateNativeMedia } from "./native-media";
+import { announceCataloguePlayback } from "./youtube";
 
 type PlayerState = {
   queue: Track[];
@@ -26,6 +27,7 @@ type PlayerState = {
 type PlayerApi = PlayerState & {
   playQueue: (tracks: Track[], startIndex?: number, startAt?: number) => void;
   toggle: () => void;
+  pause: () => void;
   next: () => void;
   prev: () => void;
   seek: (seconds: number) => void;
@@ -235,6 +237,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (track: Track, autoplay: boolean, startAt = 0) => {
       const el = audioRef.current;
       if (!el) return;
+      announceCataloguePlayback();
       // A media fragment lets the browser fetch from the hook directly instead of
       // buffering from zero and then jumping.
       el.src = startAt > 0 ? `${track.url}#t=${Math.floor(startAt)}` : track.url;
@@ -294,7 +297,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const playable = tracks.filter((t) => t.url);
       if (!playable.length) return;
       const audio = getPrefs().audio;
-      const first = playable[startIndex] ?? playable[0]!;
+      const first = playable[startIndex] ?? playable[0];
+      if (!first) return;
       const ordered = audio.shuffle
         ? [first, ...playable.filter((t) => t.id !== first.id).sort(() => Math.random() - 0.5)]
         : playable;
@@ -337,12 +341,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const el = audioRef.current;
     if (!el || !state.current) return;
     if (el.paused) {
+      announceCataloguePlayback();
       resumeGraph();
       void el.play();
     } else {
       el.pause();
     }
   }, [resumeGraph, state.current]);
+
+  const pause = useCallback(() => { audioRef.current?.pause(); }, []);
 
   const seek = useCallback((seconds: number) => {
     const el = audioRef.current;
@@ -401,12 +408,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       ...state,
       playQueue,
       toggle,
+      pause,
       next,
       prev,
       seek,
       setExpanded: (open: boolean) => setState((s) => ({ ...s, expanded: open })),
     }),
-    [state, playQueue, toggle, next, prev, seek],
+    [state, playQueue, toggle, pause, next, prev, seek],
   );
 
   return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>;
