@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { ArtistPage, ArtistSummary, Section, Track } from "./music";
+import { DITH_TRACK, DITH_ARTIST, featuredCustomTrack, searchCustomTracks } from "./custom-music";
 
 const langSchema = z.object({
   languages: z.array(z.string()).min(1).max(6),
@@ -103,11 +104,13 @@ export const getFeed = createServerFn({ method: "GET" })
       if (list.length) sections.unshift({ key: `artist-${artist.toLowerCase()}`, title: `More like ${artist}`, subtitle: "Based on your recent listening", tracks: list.slice(0, 20) });
     });
 
+    sections.push({ key: "community-releases", title: "Community releases", tracks: [DITH_TRACK] });
+    const featured = featuredCustomTrack();
     const hero = dedupe(
       shuffle(trendingLists.flat().concat(newLists.flat())).slice(0, 6),
     );
 
-    return { sections, hero };
+    return { sections, hero: featured ? [featured, ...hero.filter((t) => t.id !== featured.id)] : hero };
   });
 
 export const searchTracks = createServerFn({ method: "GET" })
@@ -126,7 +129,9 @@ export const searchTracks = createServerFn({ method: "GET" })
       searchArtists(simplified).catch(() => [] as ArtistSummary[]),
       ...intents.map((query) => search(query, 50).catch(() => [] as Track[])),
     ]);
-    const tracks = dedupe(lists.flat()).slice(0, 100);
+    const custom = searchCustomTracks(simplified);
+    if (custom.length) artists.unshift({ id: DITH_ARTIST.id, name: DITH_ARTIST.name, image: DITH_ARTIST.image });
+    const tracks = dedupe([...custom, ...lists.flat()]).slice(0, 100);
     return { tracks, artists, originalMissing: onlyCovers(simplified, tracks) };
   });
 
@@ -148,15 +153,17 @@ export function onlyCovers(q: string, tracks: Track[]) {
 }
 
 export const getArtist = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ id: z.string().regex(/^\d{1,12}$/) }).parse(data))
+  .inputValidator((data: unknown) => z.object({ id: z.string().regex(/^(?:\d{1,12}|dith)$/) }).parse(data))
   .handler(async ({ data }): Promise<ArtistPage | null> => {
+    if (data.id === "dith") return DITH_ARTIST;
     const { artistDetails } = await import("./saavn.server");
     return artistDetails(data.id).catch(() => null);
   });
 
 export const getArtistSongs = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ id: z.string().regex(/^\d{1,12}$/), page: z.number().int().min(0).max(50) }).parse(data))
+  .inputValidator((data: unknown) => z.object({ id: z.string().regex(/^(?:\d{1,12}|dith)$/), page: z.number().int().min(0).max(50) }).parse(data))
   .handler(async ({ data }) => {
+    if (data.id === "dith") return { tracks: data.page === 0 ? [DITH_TRACK] : [], hasMore: false };
     const { artistSongs } = await import("./saavn.server");
     return artistSongs(data.id, data.page).catch(() => ({ tracks: [] as Track[], hasMore: false }));
   });
@@ -254,7 +261,9 @@ export const getTracksByIds = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ ids: z.array(z.string()).max(60) }).parse(data))
   .handler(async ({ data }): Promise<Track[]> => {
     const { songsByIds } = await import("./saavn.server");
-    return songsByIds(data.ids);
+    const custom = data.ids.includes(DITH_TRACK.id) ? [DITH_TRACK] : [];
+    const catalogueIds = data.ids.filter((id) => id !== DITH_TRACK.id);
+    return [...custom, ...await songsByIds(catalogueIds)];
   });
 
 export const getLyrics = createServerFn({ method: "GET" })
