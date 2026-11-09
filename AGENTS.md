@@ -3,6 +3,7 @@ Home friend activity must derive only from accepted friendships and RLS-protecte
 Catalogue audio stays on the existing source; YouTube videos use a visible official embedded player with exclusive audio handoff, because video access must not become extracted audio or mix simultaneous playback.
 Search charts preserve upstream ordering and state platform scope and fetch time; external chart metadata is discovery-only and never supplies audio, while hourly cached refreshes retain dated results on upstream failure.
 Lyrics use catalogue text first, then metadata-matched public fallbacks, because availability varies by recording.
+User-supplied cover recordings use a curated custom catalogue and recording-specific lyric timestamps before provider lookups, because original-recording lyrics and IDs cannot identify a cover accurately.
 The player lyric summary, preview, and full-screen timeline share the existing playback position and one lyric fetch; separate views must never create another audio engine or timer.
 Responsive presentation uses one shared wide app frame and the player owns ambient artwork, because route-specific shells drift and duplicate playback state.
 Startup branding draws the existing logo with lightweight vector animation in one shared non-blocking launch overlay and bypasses public song links, because shared links must open immediately.

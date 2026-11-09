@@ -2,7 +2,7 @@
 
 - [ ] Add uploaded Main Rahoon Ya Na Rahoon cover credited to Dith, selected supplied artwork, searchable normal playback, recording-matched synced lyrics, and first Home position for 24 hours.
 
-- [ ] Add official YouTube playback in Search with safe audio handoff and song-link input.
+- [x] Add official YouTube playback in Search with safe audio handoff and song-link input.
 - [ ] Connect official YouTube search for missing songs. Blocked on a YouTube Data API credential.
 
 - [x] Prepare the shared playback marker, PreMiD activity template, configuration script, tests and PREMID.md installation/submission guide.
