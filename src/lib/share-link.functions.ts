@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Track } from "./music";
+import { DITH_TRACK } from "./custom-music";
 
 const idSchema = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/) });
 
@@ -11,7 +12,7 @@ export const getSharedSong = createServerFn({ method: "GET" })
     const { songsByIds } = await import("./saavn.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [tracks, row] = await Promise.all([
-      songsByIds([data.id]).catch(() => [] as Track[]),
+      data.id === DITH_TRACK.id ? Promise.resolve([DITH_TRACK]) : songsByIds([data.id]).catch(() => [] as Track[]),
       supabaseAdmin.from("song_link_views").select("views").eq("track_id", data.id).maybeSingle(),
     ]);
     return { track: tracks[0] ?? null, views: Number(row.data?.views ?? 0) };

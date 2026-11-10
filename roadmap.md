@@ -1,6 +1,7 @@
 # Cadence work roadmap
 
-- [ ] Add uploaded Main Rahoon Ya Na Rahoon cover credited to Dith, selected supplied artwork, searchable normal playback, recording-matched synced lyrics, and first Home position for 24 hours.
+- [x] Add uploaded Main Rahoon Ya Na Rahoon cover credited to Dith, cassette artwork, searchable normal playback, shared song link, and first Home position for 24 hours.
+- [ ] Complete and verify cover lyric timing for the final verses. First verses have recording-specific cues; final verses require reliable transcription or a user-supplied timed lyric file.
 
 - [x] Add official YouTube playback in Search with safe audio handoff and song-link input.
 - [ ] Connect official YouTube search for missing songs. Blocked on a YouTube Data API credential.
