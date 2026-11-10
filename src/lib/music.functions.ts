@@ -269,6 +269,10 @@ export const getTracksByIds = createServerFn({ method: "GET" })
 export const getLyrics = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ id: z.string().min(1).max(200), lyricsId: z.string().max(200).optional(), title: z.string().max(300), artist: z.string().max(300), album: z.string().max(300).optional(), duration: z.number().min(0).max(86400).optional() }).parse(data))
   .handler(async ({ data }) => {
+    if (data.id === DITH_TRACK.id) {
+      const { DITH_LYRICS } = await import("./dith-lyrics");
+      return DITH_LYRICS;
+    }
     const { lyrics } = await import("./saavn.server");
     return lyrics(data.id, data.lyricsId, {
       title: data.title,
