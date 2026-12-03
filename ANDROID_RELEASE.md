@@ -1,53 +1,34 @@
-# Cadence Android release workflow
+# Cadence Android release checklist
 
-Cadence now has one permanent Android project. PWABuilder is no longer part of the release process.
+Read [compilation.md](compilation.md) for the complete clone, Android Studio, SDK, signing, build, testing, and version-advancement guide. This file is the short release checklist.
 
 ## Permanent identity
 
 - Package ID: `app.lovable.melodyflow_harmony_hub.twa`
 - Original key alias: `my-key-alias`
-- The original `signing.keystore` from the first PWABuilder ZIP is the permanent signing identity.
-- The key and its passwords must never be committed, emailed publicly, or regenerated.
-- Losing the key means Android will reject future releases as updates and a new store listing will be required.
+- Current native baseline: `versionName "2.0.0"`, `versionCode 2`
+- Signing identity: the original `signing.keystore` from the owner's first package
 
-Back up the original PWABuilder ZIP in at least two private locations. Do not rename or modify the keystore inside it.
+Never regenerate the key, change the package ID, reuse a distributed version code, or return to PWABuilder. Keep the original signing ZIP backed up in at least two private locations.
 
-## One-time computer setup
+## Private local setup
 
-1. Install Android Studio and open the `android` folder.
-2. Copy `android/keystore.properties.example` to `android/keystore.properties`.
-3. Set `storeFile` to the absolute path of the original `signing.keystore`.
-4. Fill `storePassword` and `keyPassword` from the private `signing-key-info.txt` in the original ZIP.
-5. Keep `keyAlias=my-key-alias`.
+1. Install Android Studio, JDK 21, Android SDK 36, and Build-Tools 36.0.0.
+2. From the repository root, run `bun install --frozen-lockfile` and `bun run android:sync`.
+3. Copy `android/keystore.properties.example` to `android/keystore.properties`.
+4. Point `storeFile` to the privately stored original keystore and fill its passwords from the original private information file.
+5. Never commit the real properties, keystore, passwords, API secrets, session tokens, or service-role credentials.
 
-The real `keystore.properties`, `.keystore`, and `.jks` files are ignored by the Android project and must remain private.
+The tracked `.env` contains publishable client configuration only. No private API key is required for the current APK.
 
-## Build an update
+## Signed update
 
-1. Change the app normally in Lovable.
-2. For web-only screen or catalogue changes, publish. No Android rebuild is needed.
-3. For native changes, run `bun run android:sync`, then open Android Studio with `bun run android:open`.
-4. Increase `versionCode` in `android/app/build.gradle` for every Android release. Never reuse a published version code.
-5. Build a signed Android App Bundle for Play Store release or a signed APK for direct testing.
-6. Verify the release certificate before distributing it:
+1. Publish website-only changes first. They do not need a new APK.
+2. For native changes, increase `versionCode` and update `versionName` in `android/app/build.gradle`.
+3. Run `bun run android:sync` from the repository root.
+4. Build from `android/` with `./gradlew clean assembleRelease`, or `gradlew.bat clean assembleRelease` on Windows.
+5. Find the release at `android/app/build/outputs/apk/release/app-release.apk`.
+6. Verify it with `apksigner verify --verbose --print-certs` and compare its SHA-256 signer with the original APK.
+7. Test installation over the old app, offline reconnect, playback, background controls, authentication, and long-play behavior on a real phone.
 
-   ```text
-   apksigner verify --print-certs cadence-release.apk
-   ```
-
-   Its SHA-256 must match the certificate recorded in the original package and the published Digital Asset Links file.
-
-## What updates without rebuilding
-
-Published screens, search, catalogue behavior, accounts, profiles, recommendations, and most player controls load from the Cadence site and update when the app is reopened online.
-
-## What requires a new signed Android release
-
-Launcher icon, native splash behavior, permissions, offline engine changes, downloads, notification/media-service changes, and other Android capabilities require a higher version code and a release signed with the same original key.
-
-## Offline behavior
-
-- The APK contains a local Cadence reconnect screen, so a first-ever offline launch cannot expose a Chrome error page.
-- Previously visited screens are cached after an online visit and can open offline.
-- Reconnection restores the live app.
-- Saved songs are bookmarks until the separate download feature is implemented; audio is not claimed to work offline yet.
+The APK opens the published Cadence site and contains a local reconnect page for failed connections. Saved songs are bookmarks; audio downloads remain a future feature.

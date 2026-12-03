@@ -1,5 +1,8 @@
 # Cadence work roadmap
 
+- [x] Remove the Community releases shelf from Home while keeping the Dith cover searchable and available on its artist page.
+- [x] Complete the safe GitHub clone-to-APK handoff and verify a release signed with the original key.
+
 - [x] Add uploaded Main Rahoon Ya Na Rahoon cover credited to Dith, cassette artwork, searchable normal playback, shared song link, and first Home position for 24 hours.
 - [ ] Complete and verify cover lyric timing for the final verses. First verses have recording-specific cues; final verses require reliable transcription or a user-supplied timed lyric file.
 

@@ -104,7 +104,6 @@ export const getFeed = createServerFn({ method: "GET" })
       if (list.length) sections.unshift({ key: `artist-${artist.toLowerCase()}`, title: `More like ${artist}`, subtitle: "Based on your recent listening", tracks: list.slice(0, 20) });
     });
 
-    sections.push({ key: "community-releases", title: "Community releases", tracks: [DITH_TRACK] });
     const featured = featuredCustomTrack();
     const hero = dedupe(
       shuffle(trendingLists.flat().concat(newLists.flat())).slice(0, 6),
