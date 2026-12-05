@@ -113,7 +113,7 @@ function SearchPage() {
       ) : null}
 
       {q && data?.tracks.length ? (
-        <ul className="mt-6 grid divide-y divide-hairline md:grid-cols-2 md:gap-x-8 md:divide-y-0">
+        <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] divide-y divide-hairline md:grid-cols-[repeat(2,minmax(0,1fr))] md:gap-x-8 md:divide-y-0">
           {data.tracks.map((track, i) => (
             <li key={track.id}>
               <TrackRow track={track} onPlay={() => player.playQueue(data.tracks, i)} />

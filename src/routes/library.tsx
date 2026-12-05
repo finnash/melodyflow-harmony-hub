@@ -69,7 +69,7 @@ function LibraryPage() {
           >
             <Play className="size-4" aria-hidden /> Play all
           </button>
-          <ul className="mt-4 grid divide-y divide-hairline md:grid-cols-2 md:gap-x-8 md:divide-y-0">
+          <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] divide-y divide-hairline md:grid-cols-[repeat(2,minmax(0,1fr))] md:gap-x-8 md:divide-y-0">
             {list.map((track, i) => (
               <li key={track.id}>
                 <TrackRow track={track} onPlay={() => player.playQueue(list, i)} />

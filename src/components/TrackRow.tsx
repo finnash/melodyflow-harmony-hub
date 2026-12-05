@@ -23,7 +23,7 @@ export function TrackRow({
   const active = current?.id === track.id;
 
   return (
-    <div className="flex items-center gap-3 py-2">
+    <div className="flex min-w-0 items-center gap-3 py-2">
       <Button variant="ghost"
         type="button"
         onClick={onPlay}
@@ -60,7 +60,7 @@ export function TrackRow({
         </span>
       </Button>
       <div className="min-w-0 flex-1">
-      <Button variant="ghost" type="button" onClick={onPlay} className="block h-auto w-full min-w-0 rounded-none p-0 text-left hover:bg-transparent">
+      <Button variant="ghost" type="button" onClick={onPlay} className="block h-auto w-full min-w-0 overflow-hidden rounded-none p-0 text-left hover:bg-transparent">
         <p
           className={cn(
             "truncate text-[15px] leading-tight font-medium",

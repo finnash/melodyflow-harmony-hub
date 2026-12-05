@@ -193,7 +193,7 @@ function ArtistPageView() {
             <p className="mt-1.5 text-[12.5px] text-muted-foreground">
               {allSongs.length ? `${allSongs.length}${songs.hasNextPage ? "+" : ""} songs, newest first` : "Loading songs"}
             </p>
-            <ul className="mt-3 grid divide-y divide-hairline md:grid-cols-2 md:gap-x-8 md:divide-y-0">
+            <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] divide-y divide-hairline md:grid-cols-[repeat(2,minmax(0,1fr))] md:gap-x-8 md:divide-y-0">
               {allSongs.map((t, i) => (
                 <li key={t.id}>
                   <TrackRow track={t} onPlay={() => player.playQueue(allSongs, i)} />

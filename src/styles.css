@@ -142,6 +142,8 @@
 
   html {
     -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+    text-size-adjust: 100%;
     background-color: var(--color-background);
   }
 
@@ -151,6 +153,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overscroll-behavior-y: none;
+    overflow-x: clip;
   }
 
   h1,
