@@ -104,6 +104,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     el.preload = "auto";
     el.crossOrigin = "anonymous";
     audioRef.current = el;
+    (window as unknown as { __cadenceAudio?: HTMLAudioElement }).__cadenceAudio = el;
 
     // Throttled to whole seconds: the progress UI has no finer resolution, and
     // re-rendering the tree four times a second was burning battery.
@@ -383,35 +384,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // the single audio source so effects and queue state never run twice.
   useEffect(() => {
     if (!state.current || !isNativeAndroid()) return;
-    const el = audioRef.current;
-    void updateNativeMedia({
-      title: state.current.title,
-      artist: state.current.artist,
-      album: state.current.album,
-      artwork: state.current.image ? new URL(state.current.image, window.location.origin).href : undefined,
-      playing: state.playing,
-      duration: el && Number.isFinite(el.duration) && el.duration > 0 ? el.duration : state.current.duration,
-      position: el?.currentTime ?? 0,
-    });
+    void updateNativeMedia(state.current.title, state.current.artist, state.playing);
   }, [state.current, state.playing]);
+
+  useEffect(() => {
+    const w = window as unknown as { __cadencePlayQueue?: typeof playQueue };
+    w.__cadencePlayQueue = playQueue;
+    return () => {
+      delete w.__cadencePlayQueue;
+    };
+  }, [playQueue]);
 
   useEffect(() => {
     let disposed = false;
     let handle: Awaited<ReturnType<typeof listenToNativeMedia>> = null;
-    void listenToNativeMedia((action, position) => {
+    void listenToNativeMedia((action) => {
       if (action === "toggle") toggle();
       if (action === "next") next();
       if (action === "previous") prev();
-      if (action === "seek" && typeof position === "number") seek(position);
-      if (action === "shuffle") {
-        // Dice: a random song from the listener's saved library, falling back to recent plays.
-        const prefs = getPrefs();
-        const pool = prefs.library.length ? prefs.library : prefs.history.map((h) => h.track);
-        const choices = pool.filter((t) => t.url && t.id !== state.current?.id);
-        if (!choices.length) return;
-        const order = [...choices].sort(() => Math.random() - 0.5);
-        playQueue(order, 0);
-      }
     }).then((listenerHandle) => {
       if (disposed) void listenerHandle?.remove();
       else handle = listenerHandle;
@@ -420,7 +410,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       disposed = true;
       void handle?.remove();
     };
-  }, [next, prev, toggle, seek, playQueue, state.current?.id]);
+  }, [next, prev, toggle]);
 
   const api = useMemo<PlayerApi>(
     () => ({
