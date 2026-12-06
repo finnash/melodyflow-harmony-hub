@@ -15,7 +15,7 @@ export type NativeMediaState = {
   title: string;
   artist: string;
   album?: string;
-  artwork?: string;
+  artwork?: string | undefined;
   playing: boolean;
   duration?: number;
   position?: number;

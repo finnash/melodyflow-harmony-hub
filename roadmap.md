@@ -59,3 +59,7 @@
 - [ ] Private log of searches with missing originals (deferred)
 - [x] Shorts: endless taste-based feed, 30s hook previews, play full song, smoother snapping
 - [ ] Shorts video previews (needs decision: official YouTube embeds vs artwork)
+
+## Requested Dec 6
+- [ ] Count searchable catalogue songs; compare with major apps; explain full-catalogue path (licensing assumed solved)
+- [ ] Generate 3-4 alternative UI/branding concept images (no app UI change)
