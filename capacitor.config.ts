@@ -11,15 +11,18 @@ const config: CapacitorConfig = {
     allowNavigation: ["melodyflow-harmony-hub.lovable.app"],
   },
   android: {
-    backgroundColor: "#191713",
+    backgroundColor: "#1C2534",
   },
   plugins: {
     SplashScreen: {
       launchAutoHide: true,
       launchShowDuration: 650,
-      backgroundColor: "#191713",
+      backgroundColor: "#1C2534",
       androidScaleType: "CENTER_INSIDE",
       showSpinner: false,
+    },
+    SystemBars: {
+      insetsHandling: "disable",
     },
   },
 };
