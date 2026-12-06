@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import {
+  Check,
   ChevronDown,
   Heart,
   Pause,
   Play,
+  Plus,
   Repeat,
   Repeat1,
   Shuffle,
@@ -13,17 +15,25 @@ import {
   SkipForward,
   Sparkles,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { formatTime } from "@/lib/music";
-import { parseLrc, type LyricLine } from "@/lib/lyrics";
+import { activeLyricIndex, parseLrc, type LyricLine } from "@/lib/lyrics";
 import { usePlayer } from "@/lib/player";
-import { toggleLibrary, usePrefs, type AudioMode } from "@/lib/store";
+import {
+  createCustomPlaylist,
+  toggleLibrary,
+  toggleTrackInPlaylist,
+  usePrefs,
+  type AudioMode,
+} from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { ShareSongDialog } from "@/components/ShareSongDialog";
 import { getLyrics } from "@/lib/music.functions";
 
 import { Button } from "@/components/ui/button";
 import { CurrentLyric, PlayerLyrics } from "@/components/PlayerLyrics";
+import { WaveProgressBar } from "@/components/WaveProgressBar";
 
 const MODES: { id: AudioMode; label: string; hint: string }[] = [
   { id: "flat", label: "Normal", hint: "Untouched studio mix" },
@@ -38,6 +48,8 @@ export function PlayerDock() {
   const { prefs, update } = usePrefs();
   const [scrub, setScrub] = useState<number | null>(null);
   const [soundOpen, setSoundOpen] = useState(false);
+  const [playlistOpen, setPlaylistOpen] = useState(false);
+  const [newPlaylistName, setNewPlaylistName] = useState("");
   const [fullLyricsOpen, setFullLyricsOpen] = useState(false);
   const [lyrics, setLyrics] = useState("");
   const [timedLyrics, setTimedLyrics] = useState<LyricLine[]>([]);
@@ -75,21 +87,23 @@ export function PlayerDock() {
   if (!current) return null;
 
   const saved = prefs.library.some((t) => t.id === current.id);
+  const playlists = prefs.playlists ?? [];
+  const inAnyPlaylist = playlists.some((pl) => pl.tracks.some((t) => t.id === current.id));
   const total = duration || current.duration || 0;
   const value = scrub ?? position;
 
   return (
     <>
-      {/* mini bar */}
+      {/* mini bar — pale blue-gray (#C2CDDE) */}
       <div
         className="fixed inset-x-0 z-40 px-3"
-        style={{ bottom: "calc(4.25rem + env(safe-area-inset-bottom))" }}
+        style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom))" }}
       >
-        <div className="mx-auto flex max-w-md items-center gap-3 overflow-hidden rounded-xl border border-hairline bg-surface-raised/95 p-2 shadow-lift backdrop-blur-xl md:max-w-2xl">
+        <div className="mx-auto flex w-full max-w-none items-center gap-3 overflow-hidden rounded-2xl border border-white/25 bg-[var(--mini-player)] p-2 text-[var(--mini-player-text)] shadow-lift">
           <Button variant="ghost"
             type="button"
             onClick={() => player.setExpanded(true)}
-            className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            className="flex h-auto min-w-0 flex-1 justify-start gap-3 px-0 py-0 text-left text-[var(--mini-player-text)] hover:bg-transparent"
             aria-label="Open now playing"
           >
             <img
@@ -97,11 +111,11 @@ export function PlayerDock() {
               alt=""
               width={88}
               height={88}
-              className="size-11 shrink-0 rounded-lg border border-hairline object-cover"
+              className="size-12 shrink-0 rounded-xl object-cover"
             />
-            <span className="min-w-0">
-              <span className="block truncate text-[13.5px] font-medium">{current.title}</span>
-              <span className="mt-0.5 block truncate text-[11.5px] text-muted-foreground">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13.5px] font-semibold text-[#111B2A]">{current.title}</span>
+              <span className="mt-0.5 block truncate text-[11.5px] text-[#111B2A]/75">
                 {current.artist}
               </span>
             </span>
@@ -110,64 +124,63 @@ export function PlayerDock() {
             type="button"
             onClick={player.toggle}
             aria-label={playing ? "Pause" : "Play"}
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-[#111B2A] text-[#F4F6FA] hover:bg-[#111B2A]/90"
           >
-            {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+            {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
           </Button>
           <Button variant="ghost"
             type="button"
             onClick={player.next}
             aria-label="Next track"
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-hairline text-foreground"
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-[#111B2A]/20 text-[#111B2A] hover:bg-[#111B2A]/10"
           >
             <SkipForward className="size-4" />
           </Button>
         </div>
-        <div className="mx-auto mt-1 h-[2px] max-w-md overflow-hidden rounded-full bg-hairline md:max-w-2xl">
+        <div className="mx-auto mt-1 h-[2px] w-full max-w-none overflow-hidden rounded-full bg-white/15">
           <div
-            className="h-full bg-primary/70 transition-[width] duration-300"
+            className="h-full bg-primary transition-[width] duration-300"
             style={{ width: total ? `${(position / total) * 100}%` : "0%" }}
           />
         </div>
       </div>
 
-      {/* full screen */}
+      {/* full screen — darkest Neutral player surface (#1E2532 -> #161F2E) with lyrics-first layout */}
       {expanded ? <div
         className={cn(
-          "fixed inset-0 z-50 flex flex-col bg-background",
+          "screen-player fixed inset-0 z-50 flex flex-col",
           expanded ? "translate-y-0" : "pointer-events-none translate-y-full",
         )}
         aria-hidden={!expanded}
       >
-        <div
-          className="absolute inset-0 opacity-25 blur-3xl"
-          style={{ backgroundImage: `url(${current.image})`, backgroundSize: "cover" }}
-          aria-hidden
-        />
-        <div className="player-scroll relative mx-auto flex h-full w-full max-w-6xl flex-col overflow-y-auto px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 md:px-10">
-          <div className="flex items-center justify-between">
+        <div className="player-scroll relative mx-auto flex h-full w-full max-w-5xl flex-col overflow-y-auto px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 md:px-10">
+          <div className="flex items-center justify-between gap-2">
             <Button variant="ghost"
               type="button"
               onClick={() => { setSoundOpen(false); player.setExpanded(false); }}
               title="Close player"
               aria-label="Close"
-              className="grid size-10 place-items-center rounded-full border border-hairline"
+              className="grid size-11 shrink-0 place-items-center rounded-full border border-white/12 bg-white/5"
             >
               <ChevronDown className="size-5" />
             </Button>
-            <p className="eyebrow">Now playing</p>
-            <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1 text-center">
+              <p className="truncate text-[13px] font-semibold text-foreground">{current.title}</p>
+              <p className="truncate text-[11.5px] text-muted-foreground">{current.album || current.artist}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Button variant="ghost" size="icon" onClick={() => setPlaylistOpen(true)} aria-label={inAnyPlaylist ? "Saved in custom playlist" : "Add to custom playlist"} title={inAnyPlaylist ? "In custom playlist" : "Add to custom playlist"} className={cn("size-10 rounded-full border border-white/12", inAnyPlaylist && "border-primary/60 text-primary")}>{inAnyPlaylist ? <Check className="size-4" /> : <Plus className="size-4" />}</Button>
+              <Button variant="ghost" size="icon" onClick={() => toggleLibrary(current)} aria-label={saved ? "Remove song from library" : "Save song to library"} title={saved ? "Remove from library" : "Save to library"} className="size-10 rounded-full border border-white/12"><Heart className={cn("size-4", saved && "fill-primary text-primary")} /></Button>
               <Button variant="ghost"
                 type="button"
                 onClick={() => setSoundOpen((open) => !open)}
                 aria-label="Sound settings"
                 aria-expanded={soundOpen}
-                className={cn("grid size-10 place-items-center rounded-full border border-hairline", soundOpen && "border-primary/60 text-primary")}
+                className={cn("grid size-10 place-items-center rounded-full border border-white/12", soundOpen && "border-primary/60 text-primary")}
               >
                 <SlidersHorizontal className="size-4" />
               </Button>
               <ShareSongDialog track={current} />
-
             </div>
           </div>
 
@@ -186,21 +199,50 @@ export function PlayerDock() {
             </section>
           ) : null}
 
-          <div className="mt-6 md:grid md:flex-1 md:grid-cols-[minmax(18rem,0.9fr)_minmax(20rem,1.1fr)] md:items-center md:gap-12 lg:gap-20">
-          <div className="mx-auto w-full max-w-[25rem] md:max-w-md">
-          <img
-            src={current.image}
-            alt={`${current.title} cover art`}
-            width={640}
-            height={640}
-            className="player-cover aspect-square w-full rounded-lg border border-hairline object-cover shadow-player"
-          />
+          <div className="mt-5 flex flex-1 flex-col justify-between gap-4">
+          <div className="mx-auto w-full max-w-[18.5rem] sm:max-w-[20rem]">
+            <img
+              src={current.image}
+              alt={`${current.title} cover art`}
+              width={640}
+              height={640}
+              className="player-cover aspect-square w-full rounded-[20px] border border-white/10 object-cover shadow-player"
+            />
+          </div>
 
-          <CurrentLyric lines={timedLyrics} position={position} />
-          <div className="mt-5 flex items-start gap-4 md:mt-6">
-            <div className="min-w-0 flex-1">
-            <h1 className="break-words font-sans text-[25px] font-bold leading-tight">{current.title}</h1>
-            <p className="mt-1.5 text-[14px] text-muted-foreground">
+          {/* Immersive lyrics block directly below artwork */}
+          <div className="mx-auto w-full max-w-md flex-1 space-y-2 overflow-y-auto px-1 py-2">
+            {timedLyrics.length ? (() => {
+              const active = activeLyricIndex(timedLyrics, position);
+              const start = Math.max(0, active - 1);
+              return timedLyrics.slice(start, start + 5).map((line, i) => {
+                const isActive = start + i === active;
+                return (
+                  <button
+                    key={`${line.time}-${start + i}`}
+                    type="button"
+                    onClick={() => player.seek(line.time)}
+                    className={cn(
+                      "block w-full text-left transition-colors",
+                      isActive
+                        ? "text-[23px] font-semibold leading-snug text-[#F4F6FA]"
+                        : "text-[19px] font-normal leading-snug text-[#8998AD]",
+                    )}
+                  >
+                    {line.text}
+                  </button>
+                );
+              });
+            })() : (
+              <p className="line-clamp-4 whitespace-pre-line text-[18px] leading-relaxed text-[#C0CAD8]">
+                {lyrics || lyricsMessage || "Lyrics unavailable for this track."}
+              </p>
+            )}
+          </div>
+
+          <div className="mx-auto w-full max-w-md">
+            <h1 className="truncate font-sans text-[17px] font-semibold text-foreground">{current.title}</h1>
+            <p className="truncate text-[13px] text-muted-foreground">
               {current.artists?.length
                 ? current.artists.map((a, i) => (
                     <span key={a.id}>
@@ -210,105 +252,150 @@ export function PlayerDock() {
                   ))
                 : current.artist}
             </p>
-            </div>
-            <Button variant="ghost" size="icon" onClick={() => toggleLibrary(current)} aria-label={saved ? "Remove song from library" : "Save song to library"} title={saved ? "Remove from library" : "Save to library"} className="mt-1 size-10 shrink-0 rounded-full border border-hairline"><Heart className={cn("size-5", saved && "fill-primary text-primary")} /></Button>
           </div>
 
-          <div className="mt-6">
-            <input
-              type="range"
-              min={0}
-              max={Math.max(total, 1)}
-              step={1}
+          <div className="mx-auto w-full max-w-md">
+            <WaveProgressBar
               value={value}
-              aria-label="Seek"
-              onChange={(e) => setScrub(Number(e.target.value))}
-              onKeyUp={(e) => { player.seek(Number(e.currentTarget.value)); setScrub(null); }}
-              onBlur={() => { if (scrub !== null) player.seek(scrub); setScrub(null); }}
-              style={{ background: `linear-gradient(to right, var(--primary) ${total ? value / total * 100 : 0}%, var(--hairline) ${total ? value / total * 100 : 0}%)` }}
-              onPointerUp={() => {
-                if (scrub !== null) player.seek(scrub);
+              max={total}
+              playing={playing}
+              onChange={(nextVal) => setScrub(nextVal)}
+              onCommit={(nextVal) => {
+                player.seek(nextVal);
                 setScrub(null);
               }}
-              className="cadence-seek h-2 w-full cursor-pointer appearance-none rounded-full bg-hairline accent-primary"
             />
-            <div className="mt-2 flex justify-between text-[11.5px] tabular-nums text-muted-foreground">
+            <div className="mt-1 flex justify-between text-[11.5px] tabular-nums text-[#C0CAD8]">
               <span>{formatTime(value)}</span>
               <span>{formatTime(total)}</span>
             </div>
+
+            <div className="player-transport mt-3 flex items-center justify-between">
+              <Button variant="ghost"
+                type="button"
+                aria-label="Shuffle"
+                aria-pressed={prefs.audio.shuffle}
+                onClick={() => update({ audio: { ...prefs.audio, shuffle: !prefs.audio.shuffle } })}
+                className={cn(
+                  "grid size-11 place-items-center rounded-full text-muted-foreground",
+                  prefs.audio.shuffle && "border-primary/60 text-primary",
+                )}
+              >
+                <Shuffle className="size-4" />
+              </Button>
+              <Button variant="ghost"
+                type="button"
+                onClick={player.prev}
+                aria-label="Previous"
+                className="grid size-14 place-items-center rounded-full border border-white/10 bg-white/10 text-foreground backdrop-blur-md transition-transform hover:bg-white/15 active:scale-95 [&_svg]:size-6"
+              >
+                <SkipBack className="size-5 fill-current" />
+              </Button>
+              <Button variant="default"
+                type="button"
+                onClick={player.toggle}
+                aria-label={playing ? "Pause" : "Play"}
+                className="grid size-[4rem] place-items-center rounded-full bg-[var(--control-pale)] text-[#111B2A] shadow-lift hover:opacity-95 active:scale-95 [&_svg]:size-7"
+              >
+                {playing ? <Pause className="size-6 fill-current" /> : <Play className="size-6 fill-current" />}
+              </Button>
+              <Button variant="ghost"
+                type="button"
+                onClick={player.next}
+                aria-label="Next"
+                className="grid size-14 place-items-center rounded-full border border-white/10 bg-white/10 text-foreground backdrop-blur-md transition-transform hover:bg-white/15 active:scale-95 [&_svg]:size-6"
+              >
+                <SkipForward className="size-5 fill-current" />
+              </Button>
+              <Button variant="ghost"
+                type="button"
+                aria-label="Repeat"
+                onClick={() =>
+                  update({
+                    audio: {
+                      ...prefs.audio,
+                      repeat:
+                        prefs.audio.repeat === "all"
+                          ? "one"
+                          : prefs.audio.repeat === "one"
+                            ? "off"
+                            : "all",
+                    },
+                  })
+                }
+                className={cn(
+                  "grid size-11 place-items-center rounded-full text-muted-foreground",
+                  prefs.audio.repeat !== "off" && "border-primary/60 text-primary",
+                )}
+              >
+                {prefs.audio.repeat === "one" ? (
+                  <Repeat1 className="size-4" />
+                ) : (
+                  <Repeat className="size-4" />
+                )}
+              </Button>
+            </div>
           </div>
 
-          <div className="player-transport mt-4 flex items-center justify-between">
-            <Button variant="ghost"
-              type="button"
-              aria-label="Shuffle"
-              aria-pressed={prefs.audio.shuffle}
-              onClick={() => update({ audio: { ...prefs.audio, shuffle: !prefs.audio.shuffle } })}
-              className={cn(
-                "grid size-11 place-items-center rounded-full text-muted-foreground",
-                prefs.audio.shuffle && "border-primary/60 text-primary",
-              )}
-            >
-              <Shuffle className="size-4" />
-            </Button>
-            <Button variant="ghost"
-              type="button"
-              onClick={player.prev}
-              aria-label="Previous"
-              className="grid size-12 place-items-center rounded-full [&_svg]:size-6"
-            >
-              <SkipBack className="size-5" />
-            </Button>
-            <Button variant="default"
-              type="button"
-              onClick={player.toggle}
-              aria-label={playing ? "Pause" : "Play"}
-              className="grid size-[4.5rem] place-items-center rounded-full bg-primary text-primary-foreground shadow-lift hover:bg-primary/90 [&_svg]:size-7"
-            >
-              {playing ? <Pause className="size-6" /> : <Play className="size-6" />}
-            </Button>
-            <Button variant="ghost"
-              type="button"
-              onClick={player.next}
-              aria-label="Next"
-              className="grid size-12 place-items-center rounded-full [&_svg]:size-6"
-            >
-              <SkipForward className="size-5" />
-            </Button>
-            <Button variant="ghost"
-              type="button"
-              aria-label="Repeat"
-              onClick={() =>
-                update({
-                  audio: {
-                    ...prefs.audio,
-                    repeat:
-                      prefs.audio.repeat === "all"
-                        ? "one"
-                        : prefs.audio.repeat === "one"
-                          ? "off"
-                          : "all",
-                  },
-                })
-              }
-              className={cn(
-                "grid size-11 place-items-center rounded-full text-muted-foreground",
-                prefs.audio.repeat !== "off" && "border-primary/60 text-primary",
-              )}
-            >
-              {prefs.audio.repeat === "one" ? (
-                <Repeat1 className="size-4" />
-              ) : (
-                <Repeat className="size-4" />
-              )}
-            </Button>
-          </div>
-          </div>
-
-          <div className="mx-auto mt-8 w-full max-w-[25rem] md:mt-0 md:max-w-none">
+          <div className="mx-auto w-full max-w-md">
             <PlayerLyrics lines={timedLyrics} plain={lyrics} message={lyricsMessage} position={position} onSeek={player.seek} title={current.title} artist={current.artist} open={fullLyricsOpen} onOpenChange={setFullLyricsOpen} playing={playing} onToggle={player.toggle} />
           </div>
           </div>
+          {playlistOpen ? (
+            <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center" onClick={() => setPlaylistOpen(false)}>
+              <div className="w-full max-w-sm rounded-2xl border border-hairline bg-popover p-4 shadow-player" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between">
+                  <p className="text-[15px] font-semibold">Add to custom playlist</p>
+                  <Button variant="ghost" size="icon" type="button" onClick={() => setPlaylistOpen(false)} aria-label="Close playlist modal" className="size-8 rounded-full">
+                    <X className="size-4" />
+                  </Button>
+                </div>
+                <form
+                  className="mt-3 flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newPlaylistName.trim()) return;
+                    createCustomPlaylist(newPlaylistName, current);
+                    setNewPlaylistName("");
+                  }}
+                >
+                  <input
+                    type="text"
+                    value={newPlaylistName}
+                    onChange={(e) => setNewPlaylistName(e.target.value)}
+                    placeholder="New playlist name…"
+                    className="min-w-0 flex-1 rounded-xl border border-hairline bg-background px-3 py-2 text-[13.5px] outline-none focus:border-primary/70"
+                  />
+                  <Button type="submit" size="sm" className="rounded-xl px-3">Create</Button>
+                </form>
+                <ul className="mt-3 max-h-56 space-y-1.5 overflow-y-auto">
+                  {playlists.length ? playlists.map((pl) => {
+                    const has = pl.tracks.some((t) => t.id === current.id);
+                    return (
+                      <li key={pl.id}>
+                        <button
+                          type="button"
+                          onClick={() => toggleTrackInPlaylist(pl.id, current)}
+                          className={cn(
+                            "flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-[13.5px] transition-colors",
+                            has ? "border-primary/60 bg-primary/10 text-primary" : "border-hairline hover:bg-white/5",
+                          )}
+                        >
+                          <span className="truncate font-medium">{pl.name}</span>
+                          <span className="ml-2 flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+                            {pl.tracks.length}
+                            {has ? <Check className="size-4 text-primary" /> : <Plus className="size-4" />}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  }) : (
+                    <li className="py-4 text-center text-[12.5px] text-muted-foreground">No custom playlists yet. Create one above.</li>
+                  )}
+                </ul>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div> : null}
     </>
