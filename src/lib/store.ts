@@ -6,13 +6,23 @@ import type { Track } from "./music";
 const KEY = "cadence.v1";
 
 export type AudioMode = "flat" | "warm" | "wide" | "eight-d";
+export type ThemeId = "neutral" | "aura" | "noir" | "forest";
+
+export type CustomPlaylist = {
+  id: string;
+  name: string;
+  tracks: Track[];
+};
 
 export type Prefs = {
   onboarded: boolean;
   name: string;
+  theme?: ThemeId;
   languages: string[];
   tags: string[];
   library: Track[];
+  likedName?: string;
+  playlists?: CustomPlaylist[];
   history: { id: string; artist: string; tags: string[]; at: number; track: Track }[];
   audio: {
     mode: AudioMode;
@@ -30,9 +40,12 @@ export type Prefs = {
 export const defaultPrefs: Prefs = {
   onboarded: false,
   name: "",
+  theme: "neutral",
   languages: [],
   tags: [],
   library: [],
+  likedName: "Liked",
+  playlists: [],
   history: [],
   audio: {
     mode: "flat",
@@ -75,6 +88,9 @@ export function setPrefs(update: Partial<Prefs> | ((p: Prefs) => Partial<Prefs>)
   const base = getPrefs();
   const patch = typeof update === "function" ? update(base) : update;
   current = { ...base, ...patch, audio: { ...base.audio, ...(patch.audio ?? {}) } };
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset["theme"] = current.theme || "neutral";
+  }
   try {
     window.localStorage.setItem(KEY, JSON.stringify(current));
   } catch {
@@ -88,7 +104,9 @@ export function usePrefs() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setLocal(getPrefs());
+    const initial = getPrefs();
+    document.documentElement.dataset["theme"] = initial.theme || "neutral";
+    setLocal(initial);
     setReady(true);
     const listener = (p: Prefs) => setLocal({ ...p });
     listeners.add(listener);
@@ -121,4 +139,51 @@ export function recordPlay(track: Track) {
       .concat(history.filter((h) => h.id !== track.id))
       .slice(0, 200),
   });
+}
+
+export function renameLikedLibrary(nextName: string) {
+  const trimmed = nextName.trim();
+  if (!trimmed) return;
+  setPrefs({ likedName: trimmed });
+}
+
+export function createCustomPlaylist(name: string, initialTrack?: Track): CustomPlaylist | null {
+  const trimmed = name.trim();
+  if (!trimmed) return null;
+  const { playlists = [] } = getPrefs();
+  const created: CustomPlaylist = {
+    id: `pl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    name: trimmed,
+    tracks: initialTrack ? [initialTrack] : [],
+  };
+  setPrefs({ playlists: [created, ...playlists] });
+  return created;
+}
+
+export function renameCustomPlaylist(id: string, nextName: string) {
+  const trimmed = nextName.trim();
+  if (!trimmed) return;
+  const { playlists = [] } = getPrefs();
+  setPrefs({
+    playlists: playlists.map((pl) => (pl.id === id ? { ...pl, name: trimmed } : pl)),
+  });
+}
+
+export function toggleTrackInPlaylist(playlistId: string, track: Track) {
+  const { playlists = [] } = getPrefs();
+  let added = false;
+  setPrefs({
+    playlists: playlists.map((pl) => {
+      if (pl.id !== playlistId) return pl;
+      const exists = pl.tracks.some((t) => t.id === track.id);
+      added = !exists;
+      return {
+        ...pl,
+        tracks: exists
+          ? pl.tracks.filter((t) => t.id !== track.id)
+          : [track, ...pl.tracks].slice(0, 300),
+      };
+    }),
+  });
+  return added;
 }
