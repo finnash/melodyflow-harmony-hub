@@ -100,19 +100,15 @@ function ArtistPageView() {
   };
 
   return (
-    <main className="page app-frame relative z-10 pt-[max(1rem,env(safe-area-inset-top))]">
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[26rem] overflow-hidden" aria-hidden>
-        <img src={artist.image} alt="" className="size-full scale-125 object-cover opacity-35 blur-3xl" />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/70 to-background" />
-      </div>
-
-      <Link
-        to="/search"
-        aria-label="Back to search"
-        className="grid size-10 place-items-center rounded-full border border-hairline bg-surface/60 backdrop-blur"
-      >
-        <ArrowLeft className="size-4" />
-      </Link>
+    <div className="screen-artist min-h-screen">
+      <main className="page app-frame relative z-10 pt-[max(1rem,env(safe-area-inset-top))]">
+        <Link
+          to="/search"
+          aria-label="Back to search"
+          className="grid size-11 place-items-center rounded-full border border-white/15 bg-black/15"
+        >
+          <ArrowLeft className="size-4" />
+        </Link>
 
       <div className="lg:grid lg:grid-cols-[20rem_1fr] lg:gap-12">
         <header className="mt-6 flex flex-col items-center text-center lg:sticky lg:top-8 lg:self-start">
@@ -193,7 +189,7 @@ function ArtistPageView() {
             <p className="mt-1.5 text-[12.5px] text-muted-foreground">
               {allSongs.length ? `${allSongs.length}${songs.hasNextPage ? "+" : ""} songs, newest first` : "Loading songs"}
             </p>
-            <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] divide-y divide-hairline md:grid-cols-[repeat(2,minmax(0,1fr))] md:gap-x-8 md:divide-y-0">
+            <ul className="mt-3 grid divide-y divide-hairline md:grid-cols-2 md:gap-x-8 md:divide-y-0">
               {allSongs.map((t, i) => (
                 <li key={t.id}>
                   <TrackRow track={t} onPlay={() => player.playQueue(allSongs, i)} />
@@ -206,6 +202,7 @@ function ArtistPageView() {
         </div>
       </div>
     </main>
+    </div>
   );
 }
 

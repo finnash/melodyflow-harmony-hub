@@ -1,8 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LANGUAGES, TAGS } from "@/lib/music";
-import { defaultPrefs, usePrefs, type AudioMode } from "@/lib/store";
+import { defaultPrefs, usePrefs, type AudioMode, type ThemeId } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import icon from "@/assets/cadence-icon.png";
+import { CadenceMark } from "@/components/CadenceMark";
+import icon from "@/assets/cadence-logo-v2.png";
+
+const THEMES: { id: ThemeId; name: string; role: string; swatch: string; accent: string }[] = [
+  { id: "neutral", name: "Neutral", role: "Default", swatch: "#43566D", accent: "#4B98F4" },
+  { id: "aura", name: "Aura", role: "Theme", swatch: "#5C496F", accent: "#A99BE8" },
+  { id: "noir", name: "Noir", role: "Theme", swatch: "#2C3038", accent: "#C2CAD7" },
+  { id: "forest", name: "Forest", role: "Theme", swatch: "#314C40", accent: "#8CB9A9" },
+];
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -45,6 +53,43 @@ function SettingsPage() {
         </div>
       </section>
       <Link to="/profile" className="mt-3 flex w-full items-center justify-center rounded-lg border border-hairline py-3 text-[13px] text-primary">Back to profile</Link>
+
+      <section className="shell-footer mt-7 rounded-[20px] border p-4">
+        <div className="flex items-center justify-between gap-3">
+          <CadenceMark />
+          <div className="text-right">
+            <p className="text-[13.5px] font-semibold">Appearance</p>
+            <p className="text-[11.5px] text-muted-foreground">Choose your Cadence surface</p>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {THEMES.map((t) => {
+            const active = (prefs.theme || "neutral") === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => update({ theme: t.id })}
+                aria-pressed={active}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors",
+                  active ? "border-primary bg-primary/12 text-foreground" : "border-[#344255] bg-[#202B3A] text-muted-foreground",
+                )}
+              >
+                <span
+                  className="size-7 shrink-0 rounded-lg border border-white/15"
+                  style={{ background: `linear-gradient(135deg, ${t.swatch} 55%, ${t.accent} 100%)` }}
+                  aria-hidden
+                />
+                <span className="min-w-0">
+                  <span className="block truncate text-[12.5px] font-semibold text-foreground">{t.name}</span>
+                  <span className="block text-[10.5px] text-muted-foreground">{t.role}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <Group title="Sound">
         <div className="grid grid-cols-4 gap-2">
