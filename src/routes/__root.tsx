@@ -94,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Cadence streams the latest Bollywood and Hollywood music in full, ad free, with 8D sound and a feed that learns your taste.",
       },
       { name: "author", content: "Cadence" },
-      { name: "theme-color", content: "#191713" },
+      { name: "theme-color", content: "#1C2534" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Cadence" },

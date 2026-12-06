@@ -68,59 +68,159 @@
   --shadow-player: 0 24px 80px -30px oklch(0 0 0 / 0.88);
 }
 
-:root {
-  --radius: 0.875rem;
+:root,
+:root[data-theme="neutral"] {
+  --radius: 1rem;
 
-  --background: oklch(0.145 0.008 60);
-  --foreground: oklch(0.965 0.006 80);
+  /* Cadence Neutral v2 reference tokens */
+  --background: #1C2534;
+  --foreground: #F4F6FA;
 
-  --surface: oklch(0.185 0.009 62);
-  --surface-raised: oklch(0.225 0.011 64);
-  --hairline: oklch(1 0 0 / 8%);
+  --surface: #202B3A;
+  --surface-raised: #3B4A5E;
+  --hairline: rgba(192, 202, 216, 0.14);
 
-  --card: oklch(0.185 0.009 62);
-  --card-foreground: oklch(0.965 0.006 80);
-  --popover: oklch(0.2 0.01 62);
-  --popover-foreground: oklch(0.965 0.006 80);
+  --card: #202B3A;
+  --card-foreground: #F4F6FA;
+  --popover: #1B2431;
+  --popover-foreground: #F4F6FA;
 
-  --brass: oklch(0.79 0.126 78);
-  --presence-online: oklch(0.76 0.16 153);
-  --discovery-foreground: oklch(0.98 0.004 90);
-  --discovery-teal: oklch(0.38 0.07 205);
-  --discovery-rose: oklch(0.40 0.10 355);
-  --discovery-red: oklch(0.40 0.10 25);
-  --discovery-green: oklch(0.36 0.07 150);
-  --primary: oklch(0.79 0.126 78);
-  --primary-foreground: oklch(0.17 0.02 70);
+  --brass: #4B98F4;
+  --presence-online: #8CB9A9;
+  --discovery-foreground: #F4F6FA;
+  --discovery-teal: #2E4863;
+  --discovery-rose: #463A59;
+  --discovery-red: #3E3347;
+  --discovery-green: #2B4540;
 
-  --secondary: oklch(0.245 0.011 64);
-  --secondary-foreground: oklch(0.95 0.006 80);
-  --muted: oklch(0.245 0.011 64);
-  --muted-foreground: oklch(0.7 0.012 75);
-  --accent: oklch(0.27 0.014 66);
-  --accent-foreground: oklch(0.965 0.006 80);
+  --primary: #4B98F4;
+  --primary-foreground: #0E1726;
+  --accent-soft: #A9C9F4;
+  --control-pale: #DCE4F0;
+  --mini-player: #C2CDDE;
+  --mini-player-text: #111B2A;
 
-  --destructive: oklch(0.6 0.19 22);
-  --destructive-foreground: oklch(0.97 0.01 80);
+  --screen-home-top: #5B6D85;
+  --screen-home-mid: #43566D;
+  --screen-home-bottom: #2B3B50;
+  --screen-player-top: #1E2532;
+  --screen-player-bottom: #161F2E;
+  --screen-artist-base: #38455A;
+  --screen-artist-deep: #2E3B50;
+  --shell-footer: #19222F;
+  --shell-footer-border: #344255;
 
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.79 0.126 78 / 60%);
+  --secondary: #3B4A5E;
+  --secondary-foreground: #F4F6FA;
+  --muted: #202B3A;
+  --muted-foreground: #8998AD;
+  --accent: #38455A;
+  --accent-foreground: #F4F6FA;
 
-  --chart-1: oklch(0.79 0.126 78);
-  --chart-2: oklch(0.68 0.09 200);
-  --chart-3: oklch(0.72 0.11 145);
-  --chart-4: oklch(0.7 0.14 30);
-  --chart-5: oklch(0.75 0.08 300);
+  --destructive: #E06C75;
+  --destructive-foreground: #F4F6FA;
 
-  --sidebar: oklch(0.165 0.008 60);
-  --sidebar-foreground: oklch(0.965 0.006 80);
-  --sidebar-primary: oklch(0.79 0.126 78);
-  --sidebar-primary-foreground: oklch(0.17 0.02 70);
-  --sidebar-accent: oklch(0.245 0.011 64);
-  --sidebar-accent-foreground: oklch(0.965 0.006 80);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.79 0.126 78 / 60%);
+  --border: #303C4E;
+  --input: #303C4E;
+  --ring: rgba(75, 152, 244, 0.55);
+
+  --chart-1: #4B98F4;
+  --chart-2: #A9C9F4;
+  --chart-3: #8CB9A9;
+  --chart-4: #A99BE8;
+  --chart-5: #E9BDA7;
+
+  --sidebar: #1C2534;
+  --sidebar-foreground: #F4F6FA;
+  --sidebar-primary: #4B98F4;
+  --sidebar-primary-foreground: #0E1726;
+  --sidebar-accent: #202B3A;
+  --sidebar-accent-foreground: #F4F6FA;
+  --sidebar-border: #303C4E;
+  --sidebar-ring: rgba(75, 152, 244, 0.55);
+}
+
+:root[data-theme="aura"] {
+  --background: #1F1927;
+  --surface: #2B2236;
+  --surface-raised: #423352;
+  --primary: #A99BE8;
+  --primary-foreground: #181122;
+  --accent-soft: #DFCFF7;
+  --control-pale: #EAE1F9;
+  --mini-player: #D8CBE8;
+  --mini-player-text: #1B1226;
+  --screen-home-top: #5C496F;
+  --screen-home-mid: #433454;
+  --screen-home-bottom: #2B2138;
+  --screen-player-top: #1E1726;
+  --screen-player-bottom: #140F1B;
+  --screen-artist-base: #3C2F4C;
+  --screen-artist-deep: #2B2138;
+  --shell-footer: #181320;
+  --shell-footer-border: #392C4A;
+  --border: #392C4A;
+}
+
+:root[data-theme="noir"] {
+  --background: #15171B;
+  --surface: #1F2228;
+  --surface-raised: #2F343D;
+  --primary: #C2CAD7;
+  --primary-foreground: #111317;
+  --accent-soft: #E5E9F0;
+  --control-pale: #E5E9F0;
+  --mini-player: #CFD5DF;
+  --mini-player-text: #111317;
+  --screen-home-top: #3E434D;
+  --screen-home-mid: #2C3038;
+  --screen-home-bottom: #1C1F25;
+  --screen-player-top: #181A1F;
+  --screen-player-bottom: #101216;
+  --screen-artist-base: #2B2F37;
+  --screen-artist-deep: #1E2128;
+  --shell-footer: #121418;
+  --shell-footer-border: #2D313A;
+  --border: #2D313A;
+}
+
+:root[data-theme="forest"] {
+  --background: #14211C;
+  --surface: #1C2D26;
+  --surface-raised: #2D463B;
+  --primary: #8CB9A9;
+  --primary-foreground: #0E1B16;
+  --accent-soft: #BFE0D4;
+  --control-pale: #D8EDE5;
+  --mini-player: #C2D8CE;
+  --mini-player-text: #0F1E18;
+  --screen-home-top: #446657;
+  --screen-home-mid: #314C40;
+  --screen-home-bottom: #1E3129;
+  --screen-player-top: #17231E;
+  --screen-player-bottom: #0F1814;
+  --screen-artist-base: #2B4339;
+  --screen-artist-deep: #1F322A;
+  --shell-footer: #111B17;
+  --shell-footer-border: #2A3F36;
+  --border: #2A3F36;
+}
+
+.screen-home {
+  background: linear-gradient(180deg, var(--screen-home-top) 0%, var(--screen-home-mid) 46%, var(--screen-home-bottom) 100%);
+}
+
+.screen-player {
+  background: linear-gradient(180deg, var(--screen-player-top) 0%, var(--screen-player-bottom) 100%);
+}
+
+.screen-artist {
+  background: linear-gradient(180deg, var(--screen-artist-base) 0%, var(--screen-artist-deep) 100%);
+}
+
+.shell-footer {
+  background-color: var(--shell-footer);
+  border-color: var(--shell-footer-border);
 }
 
 .dark {
@@ -142,8 +242,6 @@
 
   html {
     -webkit-tap-highlight-color: transparent;
-    overflow-x: clip;
-    text-size-adjust: 100%;
     background-color: var(--color-background);
   }
 
@@ -153,7 +251,6 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overscroll-behavior-y: none;
-    overflow-x: clip;
   }
 
   h1,
