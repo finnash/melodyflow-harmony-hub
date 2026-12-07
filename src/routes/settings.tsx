@@ -1,15 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 import { LANGUAGES, TAGS } from "@/lib/music";
-import { defaultPrefs, usePrefs, type AudioMode, type ThemeId } from "@/lib/store";
+import {
+  defaultPrefs,
+  usePrefs,
+  type AudioMode,
+  type CrossfadeSeconds,
+  type StreamingQuality,
+} from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { CadenceMark } from "@/components/CadenceMark";
 import icon from "@/assets/cadence-logo-v2.png";
 
-const THEMES: { id: ThemeId; name: string; role: string; swatch: string; accent: string }[] = [
-  { id: "neutral", name: "Neutral", role: "Default", swatch: "#43566D", accent: "#4B98F4" },
-  { id: "aura", name: "Aura", role: "Theme", swatch: "#5C496F", accent: "#A99BE8" },
-  { id: "noir", name: "Noir", role: "Theme", swatch: "#2C3038", accent: "#C2CAD7" },
-  { id: "forest", name: "Forest", role: "Theme", swatch: "#314C40", accent: "#8CB9A9" },
+const CROSSFADES: CrossfadeSeconds[] = [0, 3, 6, 12];
+const QUALITIES: { id: StreamingQuality; label: string }[] = [
+  { id: "standard", label: "Standard" },
+  { id: "high", label: "High" },
+  { id: "lossless", label: "Lossless" },
 ];
 
 export const Route = createFileRoute("/settings")({
@@ -40,56 +46,136 @@ function SettingsPage() {
   const audio = prefs.audio;
 
   return (
-    <main className="page app-frame relative z-10 pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <h1 className="text-[30px] leading-none">Settings</h1>
+    <div className="screen-home min-h-screen">
+      <main className="page app-frame relative z-10 px-3.5 pt-[max(1.25rem,env(safe-area-inset-top))]">
+        <header className="flex items-center justify-between gap-3">
+          <Link
+            to="/profile"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/15 px-3 py-2 text-[12.5px] font-semibold text-foreground"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            Profile
+          </Link>
+          <h1 className="font-sans text-[17px] font-bold text-foreground">Settings</h1>
+          <span className="w-16" aria-hidden />
+        </header>
 
-      <section className="mt-7 flex items-center gap-4 rounded-2xl border border-hairline bg-surface p-4">
-        <img src={icon} alt="" width={96} height={96} className="size-12 rounded-xl" />
-        <div className="min-w-0">
-          <p className="text-[15.5px] font-medium">{prefs.name || "Listener"}</p>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-            Cadence account · device sound settings
-          </p>
-        </div>
-      </section>
-      <Link to="/profile" className="mt-3 flex w-full items-center justify-center rounded-lg border border-hairline py-3 text-[13px] text-primary">Back to profile</Link>
-
-      <section className="shell-footer mt-7 rounded-[20px] border p-4">
-        <div className="flex items-center justify-between gap-3">
-          <CadenceMark />
-          <div className="text-right">
-            <p className="text-[13.5px] font-semibold">Appearance</p>
-            <p className="text-[11.5px] text-muted-foreground">Choose your Cadence surface</p>
+        <section className="mt-5 flex items-center gap-4 rounded-2xl border border-white/15 bg-black/20 p-4 backdrop-blur-md">
+          <img src={icon} alt="" width={96} height={96} className="size-12 rounded-xl" />
+          <div className="min-w-0">
+            <p className="text-[15.5px] font-medium">{prefs.name || "Listener"}</p>
+            <p className="mt-0.5 text-[12.5px] text-muted-foreground">
+              Cadence account · device playback & audio preferences
+            </p>
           </div>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {THEMES.map((t) => {
-            const active = (prefs.theme || "neutral") === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => update({ theme: t.id })}
-                aria-pressed={active}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors",
-                  active ? "border-primary bg-primary/12 text-foreground" : "border-[#344255] bg-[#202B3A] text-muted-foreground",
-                )}
-              >
-                <span
-                  className="size-7 shrink-0 rounded-lg border border-white/15"
-                  style={{ background: `linear-gradient(135deg, ${t.swatch} 55%, ${t.accent} 100%)` }}
-                  aria-hidden
-                />
-                <span className="min-w-0">
-                  <span className="block truncate text-[12.5px] font-semibold text-foreground">{t.name}</span>
-                  <span className="block text-[10.5px] text-muted-foreground">{t.role}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+        </section>
+
+        <Group title="Playback">
+          <div className="mb-4">
+            <p className="text-[13px] font-medium text-foreground">Crossfade</p>
+            <div className="mt-2 grid grid-cols-4 gap-2">
+              {CROSSFADES.map((sec) => {
+                const active = (prefs.crossfade ?? 3) === sec;
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => update({ crossfade: sec })}
+                    aria-pressed={active}
+                    className={cn(
+                      "rounded-lg border px-2 py-2 text-[12.5px] font-medium",
+                      active ? "border-primary/70 bg-primary/15 text-primary" : "border-hairline text-muted-foreground",
+                    )}
+                  >
+                    {sec === 0 ? "Off" : `${sec}s`}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <Toggle
+            label="Gapless playback"
+            hint="Seamless transitions between album tracks"
+            value={prefs.gapless ?? true}
+            onChange={(v) => update({ gapless: v })}
+          />
+          <Toggle
+            label="Normalize volume"
+            hint="Keep loudness consistent across tracks"
+            value={prefs.normalizeVolume ?? true}
+            onChange={(v) => update({ normalizeVolume: v })}
+          />
+          <Toggle
+            label="Auto-skip to next song"
+            hint="Keeps the queue moving when a track ends"
+            value={audio.autoSkip}
+            onChange={(v) => update({ audio: { ...audio, autoSkip: v } })}
+          />
+          <Toggle
+            label="Touch sounds"
+            hint="A soft click on buttons and actions"
+            value={audio.touchSounds}
+            onChange={(v) => update({ audio: { ...audio, touchSounds: v } })}
+          />
+          <Toggle
+            label="Shuffle new queues"
+            hint="Randomises the order when you start a mix"
+            value={audio.shuffle}
+            onChange={(v) => update({ audio: { ...audio, shuffle: v } })}
+          />
+        </Group>
+
+        <Group title="Audio Quality">
+          <div className="mb-4">
+            <p className="text-[13px] font-medium text-foreground">Streaming fidelity</p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {QUALITIES.map((q) => {
+                const active = (prefs.quality ?? "high") === q.id;
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => update({ quality: q.id })}
+                    aria-pressed={active}
+                    className={cn(
+                      "rounded-lg border px-2 py-2 text-[12.5px] font-medium",
+                      active ? "border-primary/70 bg-primary/15 text-primary" : "border-hairline text-muted-foreground",
+                    )}
+                  >
+                    {q.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <Toggle
+            label="Spatial Audio"
+            hint="Enhanced stereo width on supported tracks"
+            value={prefs.spatialAudio ?? false}
+            onChange={(v) => update({ spatialAudio: v })}
+          />
+          <Toggle
+            label="Download on Wi-Fi only"
+            hint="Avoid mobile data usage for offline caches"
+            value={prefs.wifiOnly ?? true}
+            onChange={(v) => update({ wifiOnly: v })}
+          />
+        </Group>
+
+        <Group title="Privacy & Alerts">
+          <Toggle
+            label="New release alerts"
+            hint="Notify when artists you follow drop new music"
+            value={prefs.releaseAlerts ?? true}
+            onChange={(v) => update({ releaseAlerts: v })}
+          />
+          <Toggle
+            label="Private session"
+            hint="Pause listening activity sharing temporarily"
+            value={prefs.privateSession ?? false}
+            onChange={(v) => update({ privateSession: v })}
+          />
+        </Group>
 
       <Group title="Sound">
         <div className="grid grid-cols-4 gap-2">
@@ -237,6 +323,7 @@ function SettingsPage() {
         </button>
       </Group>
     </main>
+    </div>
   );
 }
 

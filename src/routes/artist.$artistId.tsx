@@ -117,7 +117,7 @@ function ArtistPageView() {
             alt={artist.name}
             width={500}
             height={500}
-            className="size-44 rounded-full border border-hairline object-cover shadow-lift md:size-52"
+            className="size-24 rounded-2xl border border-white/15 object-cover shadow-lift md:size-32"
           />
           <h1 className="mt-5 flex items-center gap-2 text-[34px] leading-none">
             {artist.name}

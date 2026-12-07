@@ -2,11 +2,15 @@
 // here is shared between users — each install keeps its own taste profile.
 import { useCallback, useEffect, useState } from "react";
 import type { Track } from "./music";
+import type { AccentId, ThemeId } from "@/design-system/tokens";
+import { resolveCadenceTheme } from "@/design-system/themeEngine";
 
 const KEY = "cadence.v1";
 
 export type AudioMode = "flat" | "warm" | "wide" | "eight-d";
-export type ThemeId = "neutral" | "aura" | "noir" | "forest";
+export type { ThemeId, AccentId };
+export type StreamingQuality = "standard" | "high" | "lossless";
+export type CrossfadeSeconds = 0 | 3 | 6 | 12;
 
 export type CustomPlaylist = {
   id: string;
@@ -18,6 +22,16 @@ export type Prefs = {
   onboarded: boolean;
   name: string;
   theme?: ThemeId;
+  accent?: AccentId;
+  dynamicTheme?: boolean;
+  crossfade?: CrossfadeSeconds;
+  gapless?: boolean;
+  normalizeVolume?: boolean;
+  quality?: StreamingQuality;
+  spatialAudio?: boolean;
+  wifiOnly?: boolean;
+  releaseAlerts?: boolean;
+  privateSession?: boolean;
   languages: string[];
   tags: string[];
   library: Track[];
@@ -41,6 +55,16 @@ export const defaultPrefs: Prefs = {
   onboarded: false,
   name: "",
   theme: "neutral",
+  accent: "ocean",
+  dynamicTheme: false,
+  crossfade: 3,
+  gapless: true,
+  normalizeVolume: true,
+  quality: "high",
+  spatialAudio: false,
+  wifiOnly: true,
+  releaseAlerts: true,
+  privateSession: false,
   languages: [],
   tags: [],
   library: [],
@@ -84,13 +108,50 @@ export function getPrefs(): Prefs {
   return current;
 }
 
+export function applyThemeTokens(p: Prefs, artworkTintHex = "#4E8EE9") {
+  if (typeof document === "undefined") return;
+  const resolved = resolveCadenceTheme(
+    p.theme || "neutral",
+    p.accent || "ocean",
+    Boolean(p.dynamicTheme),
+    artworkTintHex,
+  );
+  const root = document.documentElement;
+  root.dataset["theme"] = resolved.theme.id;
+  const s = root.style;
+  s.setProperty("--cadence-home-bg", resolved.theme.homeBackground);
+  s.setProperty("--cadence-player-bg", resolved.theme.playerBackground);
+  s.setProperty("--cadence-artist-bg", resolved.theme.artistBackground);
+  s.setProperty("--cadence-mini-bg", resolved.theme.miniPlayerBackground);
+  s.setProperty("--cadence-mini-border", resolved.theme.miniPlayerBorder);
+  s.setProperty("--cadence-mini-text", resolved.theme.miniPlayerTextPrimary);
+  s.setProperty("--cadence-mini-sub", resolved.theme.miniPlayerTextSecondary);
+  s.setProperty("--cadence-tab-bg", resolved.theme.tabBarBackground);
+  s.setProperty("--cadence-tab-border", resolved.theme.tabBarBorder);
+  s.setProperty("--cadence-tab-active", resolved.theme.tabBarActiveColor);
+  s.setProperty("--cadence-tab-inactive", resolved.theme.tabBarInactiveColor);
+  s.setProperty("--cadence-play-bg", resolved.theme.playButtonBackground);
+  s.setProperty("--cadence-play-icon", resolved.theme.playButtonIcon);
+  s.setProperty("--cadence-follow-bg", resolved.theme.followButtonBackground);
+  s.setProperty("--cadence-follow-text", resolved.theme.followButtonText);
+  s.setProperty("--cadence-scrubber-track", resolved.theme.scrubberTrackColor);
+  s.setProperty("--cadence-scrubber-fill", resolved.scrubberFill);
+  s.setProperty("--cadence-accent-swatch", resolved.accent.swatchHex);
+  s.setProperty("--cadence-accent-chip-bg", resolved.activeChipBg);
+  s.setProperty("--cadence-accent-chip-text", resolved.activeChipText);
+  s.setProperty("--cadence-accent-highlight", resolved.accent.highlightHex);
+  s.setProperty("--cadence-sheet-bg", resolved.theme.sheetBackground);
+  s.setProperty("--cadence-sheet-border", resolved.theme.sheetBorder);
+  s.setProperty("--cadence-dynamic-glow", resolved.dynamicGlowOverlay);
+  s.setProperty("--cadence-dynamic-header", resolved.dynamicHeaderTint);
+  s.setProperty("--primary", resolved.accent.swatchHex);
+}
+
 export function setPrefs(update: Partial<Prefs> | ((p: Prefs) => Partial<Prefs>)) {
   const base = getPrefs();
   const patch = typeof update === "function" ? update(base) : update;
   current = { ...base, ...patch, audio: { ...base.audio, ...(patch.audio ?? {}) } };
-  if (typeof document !== "undefined") {
-    document.documentElement.dataset["theme"] = current.theme || "neutral";
-  }
+  applyThemeTokens(current);
   try {
     window.localStorage.setItem(KEY, JSON.stringify(current));
   } catch {
@@ -105,7 +166,7 @@ export function usePrefs() {
 
   useEffect(() => {
     const initial = getPrefs();
-    document.documentElement.dataset["theme"] = initial.theme || "neutral";
+    applyThemeTokens(initial);
     setLocal(initial);
     setReady(true);
     const listener = (p: Prefs) => setLocal({ ...p });

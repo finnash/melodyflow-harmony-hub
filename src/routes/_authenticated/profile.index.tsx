@@ -2,7 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Settings, UserRoundSearch, LogOut, Pencil, Star } from "lucide-react";
+import { Bell, ChevronRight, Palette, Settings, UserRoundSearch, LogOut, Pencil, Star } from "lucide-react";
+import { CADENCE_ACCENTS, CADENCE_THEMES, THEME_ORDER } from "@/design-system/tokens";
+import { usePrefs } from "@/lib/store";
 import { ensureMyProfile } from "@/lib/social.functions";
 import { useSocialHub } from "@/hooks/use-social";
 import { AvatarMark } from "@/components/AvatarMark";
@@ -49,6 +51,9 @@ function ProfilePage() {
   const hub = useSocialHub();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { prefs } = usePrefs();
+  const activeTheme = CADENCE_THEMES[prefs.theme || "neutral"];
+  const activeAccent = CADENCE_ACCENTS[prefs.accent || "ocean"];
 
   useEffect(() => {
     if (!hub.isLoading && !hub.data?.profile)
@@ -79,6 +84,30 @@ function ProfilePage() {
         {!profile.onboarding_complete || !profile.username ? <Button className="mt-5" onClick={() => void navigate({to:"/onboarding"})}>Finish your profile</Button> : null}
         <section className="mt-8 grid grid-cols-3 divide-x divide-hairline border-y border-hairline"><StatCell value={profile.score.toLocaleString()} label="Score" /><StatCell value={`${Number(profile.taste_score).toFixed(0)}%`} label="Taste" accent /><StatCell value={String(minutes)} label="Minutes" /></section>
         <div className="mt-6 flex flex-wrap gap-3"><Button asChild variant="outline"><Link to="/buds"><UserRoundSearch className="size-4" />Buds</Link></Button><Button asChild variant="outline"><Link to="/inbox"><Bell className="size-4" />Song inbox</Link></Button></div>
+        <Link
+          to="/themes"
+          className="mt-6 block rounded-2xl border border-white/15 bg-black/20 p-4 backdrop-blur-md transition-colors hover:bg-black/30"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Palette className="size-4 text-primary" aria-hidden />
+              <div>
+                <p className="text-[14.5px] font-semibold">Themes</p>
+                <p className="text-[12px] text-muted-foreground">
+                  {activeTheme.name} · {activeAccent.name}{prefs.dynamicTheme ? " · Dynamic" : ""}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+          </div>
+          <div className="mt-3 grid grid-cols-4 gap-2">
+            {THEME_ORDER.map((id) => (
+              <div key={id} className={cn("overflow-hidden rounded-lg border", (prefs.theme || "neutral") === id ? "border-primary" : "border-white/10")}>
+                <img src={CADENCE_THEMES[id].thumbnail} alt={CADENCE_THEMES[id].name} className="h-10 w-full object-cover" />
+              </div>
+            ))}
+          </div>
+        </Link>
       </section>
       <div className="min-w-0">
         <h2 className="mb-4 font-sans text-[20px] font-bold">On your speakers</h2>
