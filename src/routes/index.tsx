@@ -8,7 +8,6 @@ import { madeForYou } from "@/lib/recommend";
 import { usePrefs } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { Shelf } from "@/components/Shelf";
-import { TrackRow } from "@/components/TrackRow";
 import { BudCircles } from "@/components/BudCircles";
 import { CadenceMark } from "@/components/CadenceMark";
 import { featuredCustomTrack, DITH_FEATURE_END } from "@/lib/custom-music";
@@ -253,73 +252,89 @@ function Home() {
 
         {/* Recently Played horizontal row */}
         {recentTracks.length ? (
-          <section className="mt-6">
+          <section className="mt-5">
             <div className="flex items-center justify-between">
-              <h2 className="font-sans text-[17px] font-semibold text-foreground">Recently Played</h2>
+              <h2 className="font-sans text-[15px] font-bold text-foreground">Recently Played</h2>
               <Link
                 to="/library"
-                className="inline-flex items-center gap-0.5 text-[12.5px] font-medium text-[#C0CAD8] hover:text-foreground"
+                className="inline-flex items-center gap-0.5 text-[11.5px] font-medium text-white/75 hover:text-foreground"
               >
                 See All <ChevronRight className="size-3.5" aria-hidden />
               </Link>
             </div>
-            <div className="no-scrollbar -mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1">
-              {recentTracks.map((track, idx) => (
-                <button
-                  key={track.id}
-                  type="button"
-                  onClick={() => player.playQueue(recentTracks, idx)}
-                  className="w-[5.75rem] shrink-0 text-left"
-                >
-                  <img
-                    src={track.image}
-                    alt={track.title}
-                    width={184}
-                    height={184}
-                    className="size-[5.75rem] rounded-2xl border border-white/10 object-cover"
-                  />
-                  <p className="mt-2 truncate text-[12.5px] font-medium text-foreground">{track.title}</p>
-                  <p className="truncate text-[11px] text-[#C0CAD8]">{track.artist}</p>
-                </button>
-              ))}
+            <div className="no-scrollbar -mx-3.5 mt-2.5 flex gap-2.5 overflow-x-auto px-3.5 pb-1">
+              {recentTracks.map((track, idx) => {
+                const isActive = player.current?.id === track.id;
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => player.playQueue(recentTracks, idx)}
+                    className="w-[5.15rem] shrink-0 text-left"
+                  >
+                    <div
+                      className={cn(
+                        "relative h-[4.5rem] w-[5.15rem] overflow-hidden rounded-[12px] border border-white/10",
+                        isActive && "ring-2 ring-[var(--cadence-accent-swatch,#4E8EE9)]",
+                      )}
+                    >
+                      <img
+                        src={track.image}
+                        alt={track.title}
+                        width={164}
+                        height={144}
+                        className="size-full object-cover"
+                      />
+                      {isActive && player.playing ? (
+                        <span className="absolute bottom-1.5 right-1.5 flex items-end gap-[2px] rounded bg-black/55 px-1 py-0.5" aria-hidden>
+                          <span className="animate-listening-bar h-2.5 w-[2px] rounded-full bg-white" />
+                          <span className="animate-listening-bar h-3 w-[2px] rounded-full bg-white [animation-delay:0.2s]" />
+                          <span className="animate-listening-bar h-2 w-[2px] rounded-full bg-white [animation-delay:0.4s]" />
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1.5 truncate text-[11.5px] font-semibold text-foreground">{track.title}</p>
+                    <p className="truncate text-[10px] text-white/70">{track.artist}</p>
+                  </button>
+                );
+              })}
             </div>
           </section>
         ) : null}
 
-        {/* Made For You */}
+        {/* Made For You — 2-column mix grid (58px height, image + bottom gradient scrim) */}
         {picks.length ? (
-          <section className="mt-6 overflow-hidden rounded-[20px] border border-[#526176]/50 bg-[#202B3A]/90">
-            <div className="flex items-center justify-between gap-4 p-4">
-              <div className="flex min-w-0 items-center gap-3.5">
-                <div className="grid shrink-0 grid-cols-2 gap-0.5 overflow-hidden rounded-xl">
-                  {picks.slice(0, 4).map((t) => (
-                    <img key={t.id} src={t.image} alt="" width={80} height={80} className="size-8 object-cover" />
-                  ))}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-soft)]">
-                    Made For You
-                  </p>
-                  <p className="mt-0.5 truncate text-[16px] font-semibold text-foreground">Your daily cadence</p>
-                  <p className="text-[12px] text-muted-foreground">{picks.length} songs</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => player.playQueue(picks, 0)}
-                aria-label="Play your daily mix"
-                className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+          <section className="mt-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-sans text-[15px] font-bold text-foreground">Made For You</h2>
+              <Link
+                to="/library"
+                className="inline-flex items-center gap-0.5 text-[11.5px] font-medium text-white/75 hover:text-foreground"
               >
-                <Play className="size-4 fill-current" />
-              </button>
+                See All <ChevronRight className="size-3.5" aria-hidden />
+              </Link>
             </div>
-            <ul className="border-t border-white/10 px-4 pb-2">
-              {picks.slice(0, 4).map((track, i) => (
-                <li key={track.id}>
-                  <TrackRow track={track} index={i} onPlay={() => player.playQueue(picks, i)} />
-                </li>
+            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+              {picks.slice(0, 4).map((track, idx) => (
+                <button
+                  key={track.id}
+                  type="button"
+                  onClick={() => player.playQueue(picks, idx)}
+                  className="group relative h-[58px] overflow-hidden rounded-[12px] border border-white/12 text-left"
+                >
+                  <img
+                    src={track.image}
+                    alt={track.title}
+                    className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-2">
+                    <p className="truncate text-[11.5px] font-bold leading-tight text-white">{track.title}</p>
+                    <p className="truncate text-[9.5px] text-white/75">{track.artist}</p>
+                  </div>
+                </button>
               ))}
-            </ul>
+            </div>
           </section>
         ) : null}
 
