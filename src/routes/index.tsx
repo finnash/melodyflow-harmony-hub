@@ -9,6 +9,7 @@ import { madeForYou } from "@/lib/recommend";
 import { usePrefs } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { CadenceMark } from "@/components/CadenceMark";
+import { HomeFeedSections } from "@/components/HomeFeedSections";
 import { featuredCustomTrack, DITH_FEATURE_END } from "@/lib/custom-music";
 
 export const Route = createFileRoute("/")({
@@ -48,6 +49,7 @@ function Home() {
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
   const [isBannerHovered, setIsBannerHovered] = useState(false);
   const [expandedSection, setExpandedSection] = useState<"none" | "recent" | "mixes">("none");
+  const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [featured, setFeatured] = useState(() => featuredCustomTrack());
@@ -202,8 +204,12 @@ function Home() {
         />
       ) : null}
 
-      {/* Top Header */}
-      <header className="relative z-10 flex items-center justify-between px-3.5 pt-[max(0.85rem,env(safe-area-inset-top))] pb-1">
+      {/* Top Header (scroll-elevated frosted glass) */}
+      <header
+        className={`relative z-20 flex items-center justify-between px-3.5 pt-[max(0.85rem,env(safe-area-inset-top))] pb-1.5 transition-all duration-200 ${
+          isScrolled ? "border-b border-white/8 bg-black/22 backdrop-blur-md" : ""
+        }`}
+      >
         <CadenceMark size={23} />
 
         <div className="flex items-center gap-2">
@@ -315,7 +321,10 @@ function Home() {
       </AnimatePresence>
 
       {/* Scrollable Main Area */}
-      <main className="no-scrollbar relative z-10 flex-1 overflow-y-auto pb-[132px]">
+      <main
+        onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 8)}
+        className="no-scrollbar relative z-10 flex-1 overflow-y-auto pb-[var(--cadence-bottom-clearance,132px)]"
+      >
         {/* Category Filter Pills */}
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3.5 pt-2 pb-1">
           {HOME_CATEGORIES.map((category) => {
@@ -647,6 +656,14 @@ function Home() {
                 </div>
               </section>
             ) : null}
+
+            {/* Below-the-fold Feed Sections (Jump Back In, Featured Artists, New Releases, Trending Now, Curated Moods) */}
+            <HomeFeedSections
+              jumpBackTracks={recentTracks.length ? recentTracks : picks}
+              newReleases={data?.sections[0]?.tracks ?? picks}
+              trendingTracks={data?.sections[1]?.tracks ?? allFeedTracks}
+              moodTracks={data?.sections[2]?.tracks ?? allFeedTracks}
+            />
           </>
         )}
       </main>
