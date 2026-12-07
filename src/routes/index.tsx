@@ -44,6 +44,7 @@ function Home() {
   const player = usePlayer();
   const feedFn = useServerFn(getFeed);
   const [filter, setFilter] = useState<HomeFilter>("For You");
+  const [heroIdx, setHeroIdx] = useState(0);
   const [featured, setFeatured] = useState(() => featuredCustomTrack());
 
   useEffect(() => {
@@ -98,8 +99,16 @@ function Home() {
     const merged = [...picks.slice(0, 4), ...firstSection].filter(
       (t, i, arr) => arr.findIndex((x) => x.id === t.id) === i,
     );
-    return merged.slice(0, 8);
+    return merged.slice(0, 6);
   }, [data, picks]);
+
+  useEffect(() => {
+    if (featuredCards.length <= 1) return;
+    const id = window.setInterval(() => {
+      setHeroIdx((i) => (i + 1) % featuredCards.length);
+    }, 4800);
+    return () => window.clearInterval(id);
+  }, [featuredCards.length]);
 
   const visibleSections = useMemo(() => {
     const sections = data?.sections ?? [];
@@ -137,11 +146,19 @@ function Home() {
                 type="button"
                 onClick={() => setFilter(item)}
                 aria-pressed={active}
+                style={
+                  active
+                    ? {
+                        background: "var(--cadence-accent-chip-bg, #A4B9F5)",
+                        color: "var(--cadence-accent-chip-text, #182338)",
+                      }
+                    : undefined
+                }
                 className={cn(
                   "min-h-9 shrink-0 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors",
                   active
-                    ? "bg-primary text-primary-foreground"
-                    : "border border-white/15 bg-black/15 text-foreground/85 hover:bg-black/25",
+                    ? ""
+                    : "border border-white/15 bg-white/12 text-[#E8EEF7] hover:bg-white/20",
                 )}
               >
                 {item}
@@ -152,40 +169,87 @@ function Home() {
 
         {isLoading ? <Skeletons /> : null}
 
-        {/* Featured artwork carousel */}
-        {featuredCards.length ? (
-          <section className="mt-5" aria-label="Featured">
-            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-1">
-              {featuredCards.map((track, idx) => (
-                <div
-                  key={track.id}
-                  className="group relative h-[14.25rem] w-[17.5rem] shrink-0 snap-start overflow-hidden rounded-[20px] border border-white/10 bg-[#202B3A] shadow-lift"
-                >
+        {/* Featured hero slideshow with peeking cards + expanding pill indicator */}
+        {featuredCards.length ? (() => {
+          const safeIdx = heroIdx % featuredCards.length;
+          const prevIdx = (safeIdx - 1 + featuredCards.length) % featuredCards.length;
+          const nextIdx = (safeIdx + 1) % featuredCards.length;
+          const activeTrack = featuredCards[safeIdx]!;
+          const prevTrack = featuredCards[prevIdx]!;
+          const nextTrack = featuredCards[nextIdx]!;
+          const isHeroPlaying = player.current?.id === activeTrack.id && player.playing;
+          return (
+            <section className="mt-5" aria-label="Featured">
+              <div className="flex items-center justify-center gap-2.5 overflow-hidden">
+                {featuredCards.length > 2 ? (
+                  <button
+                    type="button"
+                    onClick={() => setHeroIdx(prevIdx)}
+                    aria-label="Previous featured slide"
+                    className="h-[11rem] w-[4.5rem] shrink-0 overflow-hidden rounded-[18px] border border-white/10 opacity-75 transition-opacity hover:opacity-100"
+                  >
+                    <img src={prevTrack.image} alt="" className="size-full object-cover" />
+                  </button>
+                ) : null}
+                <div className="group relative h-[12.5rem] w-full max-w-[16.5rem] shrink-0 overflow-hidden rounded-[20px] border border-white/15 bg-[#202B3A] shadow-lift">
                   <img
-                    src={track.image}
-                    alt={track.title}
-                    className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    key={activeTrack.id}
+                    src={activeTrack.image}
+                    alt={activeTrack.title}
+                    className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#111B2A]/95 via-[#111B2A]/35 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#16202F]/95 via-[#16202F]/35 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2.5 p-3.5">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[16px] font-bold text-[#F4F6FA]">{track.title}</p>
-                      <p className="mt-0.5 truncate text-[12.5px] text-[#C0CAD8]">{track.artist}</p>
+                      <p className="truncate text-[15.5px] font-bold text-[#F4F6FA]">{activeTrack.title}</p>
+                      <p className="mt-0.5 truncate text-[12px] text-[#C0CAD8]">{activeTrack.artist}</p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => player.playQueue(featuredCards, idx)}
-                      aria-label={`Play ${track.title}`}
-                      className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--control-pale)] text-[#111B2A] shadow-md transition-transform active:scale-95"
+                      onClick={() => player.playQueue(featuredCards, safeIdx)}
+                      aria-label={isHeroPlaying ? `Pause ${activeTrack.title}` : `Play ${activeTrack.title}`}
+                      className="grid size-10 shrink-0 place-items-center rounded-full shadow-md transition-transform active:scale-95"
+                      style={{
+                        background: "var(--cadence-play-bg, #E4EDF6)",
+                        color: "var(--cadence-play-icon, #16202F)",
+                      }}
                     >
                       <Play className="size-4 fill-current" />
                     </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
+                {featuredCards.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setHeroIdx(nextIdx)}
+                    aria-label="Next featured slide"
+                    className="h-[11rem] w-[4.5rem] shrink-0 overflow-hidden rounded-[18px] border border-white/10 opacity-75 transition-opacity hover:opacity-100"
+                  >
+                    <img src={nextTrack.image} alt="" className="size-full object-cover" />
+                  </button>
+                ) : null}
+              </div>
+              <div className="mt-2.5 flex items-center justify-center gap-1.5">
+                {featuredCards.map((t, i) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setHeroIdx(i)}
+                    aria-label={`Slide ${i + 1}`}
+                    className="h-[4.5px] rounded-full transition-all duration-300"
+                    style={{
+                      width: i === safeIdx ? "18px" : "5px",
+                      background:
+                        i === safeIdx
+                          ? "var(--cadence-accent-highlight, #7DA8F7)"
+                          : "rgba(255,255,255,0.3)",
+                    }}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })() : null}
 
         {/* Recently Played horizontal row */}
         {recentTracks.length ? (

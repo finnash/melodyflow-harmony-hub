@@ -22,6 +22,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShortsRouteImport } from './routes/shorts'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ThemesRouteImport } from './routes/themes'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AuthenticatedBudsRouteImport } from './routes/_authenticated/buds'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
@@ -95,6 +96,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ThemesRoute = ThemesRouteImport.update({
+  id: '/themes',
+  path: '/themes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/shorts': typeof ShortsRoute
   '/terms': typeof TermsRoute
+  '/themes': typeof ThemesRoute
   '/welcome': typeof WelcomeRoute
   '/buds': typeof AuthenticatedBudsRoute
   '/inbox': typeof AuthenticatedInboxRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/shorts': typeof ShortsRoute
   '/terms': typeof TermsRoute
+  '/themes': typeof ThemesRoute
   '/welcome': typeof WelcomeRoute
   '/buds': typeof AuthenticatedBudsRoute
   '/inbox': typeof AuthenticatedInboxRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/shorts': typeof ShortsRoute
   '/terms': typeof TermsRoute
+  '/themes': typeof ThemesRoute
   '/welcome': typeof WelcomeRoute
   '/_authenticated/buds': typeof AuthenticatedBudsRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/shorts'
     | '/terms'
+    | '/themes'
     | '/welcome'
     | '/buds'
     | '/inbox'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/shorts'
     | '/terms'
+    | '/themes'
     | '/welcome'
     | '/buds'
     | '/inbox'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/shorts'
     | '/terms'
+    | '/themes'
     | '/welcome'
     | '/_authenticated/buds'
     | '/_authenticated/inbox'
@@ -290,6 +302,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   ShortsRoute: typeof ShortsRoute
   TermsRoute: typeof TermsRoute
+  ThemesRoute: typeof ThemesRoute
   WelcomeRoute: typeof WelcomeRoute
   ArtistArtistIdRoute: typeof ArtistArtistIdRoute
   STrackIdRoute: typeof STrackIdRoute
@@ -388,6 +401,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/themes': {
+      id: '/themes'
+      path: '/themes'
+      fullPath: '/themes'
+      preLoaderRoute: typeof ThemesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/welcome': {
       id: '/welcome'
       path: '/welcome'
@@ -480,6 +500,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   ShortsRoute: ShortsRoute,
   TermsRoute: TermsRoute,
+  ThemesRoute: ThemesRoute,
   WelcomeRoute: WelcomeRoute,
   ArtistArtistIdRoute: ArtistArtistIdRoute,
   STrackIdRoute: STrackIdRoute,

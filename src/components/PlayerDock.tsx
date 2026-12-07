@@ -99,11 +99,19 @@ export function PlayerDock() {
         className="fixed inset-x-0 z-40 px-3"
         style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom))" }}
       >
-        <div className="mx-auto flex w-full max-w-none items-center gap-3 overflow-hidden rounded-2xl border border-white/25 bg-[var(--mini-player)] p-2 text-[var(--mini-player-text)] shadow-lift">
+        <div
+          className="mx-auto flex w-full max-w-none items-center gap-3 overflow-hidden rounded-[14px] p-2 shadow-[0_6px_18px_rgba(12,18,30,0.22)] backdrop-blur-md"
+          style={{
+            background: "var(--cadence-mini-bg, rgba(195, 202, 219, 0.92))",
+            border: "1px solid var(--cadence-mini-border, rgba(255, 255, 255, 0.35))",
+            color: "var(--cadence-mini-text, #16202F)",
+          }}
+        >
           <Button variant="ghost"
             type="button"
             onClick={() => player.setExpanded(true)}
-            className="flex h-auto min-w-0 flex-1 justify-start gap-3 px-0 py-0 text-left text-[var(--mini-player-text)] hover:bg-transparent"
+            className="flex h-auto min-w-0 flex-1 justify-start gap-3 px-0 py-0 text-left hover:bg-transparent"
+            style={{ color: "var(--cadence-mini-text, #16202F)" }}
             aria-label="Open now playing"
           >
             <img
@@ -111,11 +119,11 @@ export function PlayerDock() {
               alt=""
               width={88}
               height={88}
-              className="size-12 shrink-0 rounded-xl object-cover"
+              className="size-11 shrink-0 rounded-[9px] object-cover"
             />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13.5px] font-semibold text-[#111B2A]">{current.title}</span>
-              <span className="mt-0.5 block truncate text-[11.5px] text-[#111B2A]/75">
+              <span className="block truncate text-[13px] font-semibold" style={{ color: "var(--cadence-mini-text, #16202F)" }}>{current.title}</span>
+              <span className="mt-0.5 block truncate text-[11px]" style={{ color: "var(--cadence-mini-sub, #415067)" }}>
                 {current.artist}
               </span>
             </span>
@@ -124,7 +132,8 @@ export function PlayerDock() {
             type="button"
             onClick={player.toggle}
             aria-label={playing ? "Pause" : "Play"}
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-[#111B2A] text-[#F4F6FA] hover:bg-[#111B2A]/90"
+            className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-black/10"
+            style={{ color: "var(--cadence-mini-text, #16202F)" }}
           >
             {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
           </Button>
@@ -132,9 +141,10 @@ export function PlayerDock() {
             type="button"
             onClick={player.next}
             aria-label="Next track"
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-[#111B2A]/20 text-[#111B2A] hover:bg-[#111B2A]/10"
+            className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-black/10"
+            style={{ color: "var(--cadence-mini-text, #16202F)" }}
           >
-            <SkipForward className="size-4" />
+            <SkipForward className="size-4 fill-current" />
           </Button>
         </div>
         <div className="mx-auto mt-1 h-[2px] w-full max-w-none overflow-hidden rounded-full bg-white/15">
@@ -206,7 +216,10 @@ export function PlayerDock() {
               alt={`${current.title} cover art`}
               width={640}
               height={640}
-              className="player-cover aspect-square w-full rounded-[20px] border border-white/10 object-cover shadow-player"
+              className={cn(
+                "player-cover aspect-square w-full rounded-[20px] border border-white/10 object-cover shadow-player transition-transform duration-500",
+                playing ? "scale-100" : "scale-95",
+              )}
             />
           </div>
 
@@ -295,7 +308,11 @@ export function PlayerDock() {
                 type="button"
                 onClick={player.toggle}
                 aria-label={playing ? "Pause" : "Play"}
-                className="grid size-[4rem] place-items-center rounded-full bg-[var(--control-pale)] text-[#111B2A] shadow-lift hover:opacity-95 active:scale-95 [&_svg]:size-7"
+                className="grid size-14 place-items-center rounded-full shadow-lift hover:opacity-95 active:scale-95 [&_svg]:size-6"
+                style={{
+                  background: "var(--cadence-play-bg, #E4EDF6)",
+                  color: "var(--cadence-play-icon, #16202F)",
+                }}
               >
                 {playing ? <Pause className="size-6 fill-current" /> : <Play className="size-6 fill-current" />}
               </Button>
