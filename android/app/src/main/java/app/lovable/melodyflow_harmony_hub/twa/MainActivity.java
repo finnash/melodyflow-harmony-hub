@@ -19,7 +19,8 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
-    private static final int CADENCE_BG_COLOR = Color.parseColor("#1B2331");
+    private static final int CADENCE_BG_COLOR = Color.parseColor("#3E4B62");
+    private static final int CADENCE_NAV_COLOR = Color.parseColor("#19222F");
     private static final long DOUBLE_BACK_WINDOW_MS = 2000L;
     private static final String AUDIO_HOOK_JS =
         "(function(){" +
@@ -98,6 +99,8 @@ public class MainActivity extends BridgeActivity {
     private void setupDynamicSystemBarInsets() {
         View decorView = getWindow().getDecorView();
         decorView.setBackgroundColor(CADENCE_BG_COLOR);
+        getWindow().setStatusBarColor(CADENCE_BG_COLOR);
+        getWindow().setNavigationBarColor(CADENCE_NAV_COLOR);
 
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), decorView);
         if (controller != null) {
