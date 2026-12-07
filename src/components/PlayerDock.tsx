@@ -1,86 +1,93 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useServerFn } from "@tanstack/react-start";
-import { Link } from "@tanstack/react-router";
 import {
   Check,
   ChevronDown,
   FastForward,
-  Heart,
+  ListMusic,
+  MoreHorizontal,
   Pause,
   Play,
-  Plus,
   Repeat,
   Repeat1,
   Shuffle,
   SkipBack,
   SkipForward,
-  Sparkles,
-  SlidersHorizontal,
+  Smartphone,
   X,
 } from "lucide-react";
 import { formatTime, type Track } from "@/lib/music";
 import { featuredCustomTrack } from "@/lib/custom-music";
 import { activeLyricIndex, parseLrc, type LyricLine } from "@/lib/lyrics";
 import { usePlayer } from "@/lib/player";
-import {
-  createCustomPlaylist,
-  toggleLibrary,
-  toggleTrackInPlaylist,
-  usePrefs,
-  type AudioMode,
-} from "@/lib/store";
+import { usePrefs } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { ShareSongDialog } from "@/components/ShareSongDialog";
 import { getLyrics } from "@/lib/music.functions";
 
-import { Button } from "@/components/ui/button";
-import { CurrentLyric, PlayerLyrics } from "@/components/PlayerLyrics";
-import { WaveProgressBar } from "@/components/WaveProgressBar";
-
-const MODES: { id: AudioMode; label: string; hint: string }[] = [
-  { id: "flat", label: "Normal", hint: "Untouched studio mix" },
-  { id: "warm", label: "Warm", hint: "Fuller low end" },
-  { id: "wide", label: "Wide", hint: "Gentle stereo spread" },
-  { id: "eight-d", label: "8D", hint: "Sound orbits your head" },
-];
+const OUTPUT_DEVICES = [
+  { id: "this-phone", name: "This Phone", detail: "This device · Spatial Audio" },
+  { id: "bluetooth", name: "Bluetooth Audio", detail: "Wireless · Lossless" },
+  { id: "living-room", name: "Living Room Speaker", detail: "Cast · Living Room" },
+  { id: "car-audio", name: "Car Audio", detail: "Bluetooth · Standby" },
+] as const;
 
 export function PlayerDock() {
   const player = usePlayer();
-  const { current, playing, expanded, position, duration } = player;
+  const { current, playing, expanded, position, duration, queue, index } = player;
   const { prefs, update } = usePrefs();
   const [scrub, setScrub] = useState<number | null>(null);
-  const [soundOpen, setSoundOpen] = useState(false);
-  const [playlistOpen, setPlaylistOpen] = useState(false);
-  const [newPlaylistName, setNewPlaylistName] = useState("");
-  const [fullLyricsOpen, setFullLyricsOpen] = useState(false);
+  const [lyricsExpanded, setLyricsExpanded] = useState(false);
+  const [activeSheet, setActiveSheet] = useState<"none" | "devices" | "queue">("none");
+  const [selectedDevice, setSelectedDevice] = useState<string>("this-phone");
   const [lyrics, setLyrics] = useState("");
   const [timedLyrics, setTimedLyrics] = useState<LyricLine[]>([]);
   const [lyricsMessage, setLyricsMessage] = useState("");
   const fetchLyrics = useServerFn(getLyrics);
 
+  const lyricsTouchStartY = useRef<number | null>(null);
+  const fullLyricsScrollRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     let cancelled = false;
-    setFullLyricsOpen(false);
+    setLyricsExpanded(false);
+    setActiveSheet("none");
     setScrub(null);
     setLyrics("");
     setTimedLyrics([]);
     setLyricsMessage("");
     if (!current) return;
     setLyricsMessage("Loading lyrics…");
-    void fetchLyrics({ data: { id: current.id, title: current.title, artist: current.artist, album: current.album, duration: current.duration, ...(current.lyricsId ? { lyricsId: current.lyricsId } : {}) } })
+    void fetchLyrics({
+      data: {
+        id: current.id,
+        title: current.title,
+        artist: current.artist,
+        album: current.album,
+        duration: current.duration,
+        ...(current.lyricsId ? { lyricsId: current.lyricsId } : {}),
+      },
+    })
       .then((result) => {
         if (cancelled) return;
         setLyrics(result.text);
         setTimedLyrics(result.lrc ? parseLrc(result.lrc) : []);
         setLyricsMessage(result.text ? "" : "Lyrics are not available for this recording.");
       })
-      .catch(() => { if (!cancelled) setLyricsMessage("Lyrics could not be loaded right now."); });
-    return () => { cancelled = true; };
+      .catch(() => {
+        if (!cancelled) setLyricsMessage("Lyrics could not be loaded right now.");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [current?.id, current?.lyricsId, fetchLyrics]);
 
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded) {
+      setLyricsExpanded(false);
+      setActiveSheet("none");
+      return;
+    }
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = "";
@@ -101,15 +108,22 @@ export function PlayerDock() {
     };
 
   const miniTrack = current ?? fallbackTrack;
-  const saved = current ? prefs.library.some((t) => t.id === current.id) : false;
-  const playlists = prefs.playlists ?? [];
-  const inAnyPlaylist = current ? playlists.some((pl) => pl.tracks.some((t) => t.id === current.id)) : false;
   const total = duration || current?.duration || 0;
   const value = scrub ?? position;
+  const progressPct = total > 0 ? Math.min(100, Math.max(0, (value / total) * 100)) : 0;
+
+  const activeLyricIdx = timedLyrics.length ? activeLyricIndex(timedLyrics, position) : 0;
+  const visibleLyrics = timedLyrics.slice(activeLyricIdx, Math.min(timedLyrics.length, activeLyricIdx + 3));
+  const plainLines = lyrics
+    ? lyrics
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+    : [];
 
   return (
     <>
-      {/* mini bar — always anchored cleanly above TabBar */}
+      {/* Frosted Floating MiniPlayer */}
       <div
         className="fixed inset-x-0 z-40 px-3.5"
         style={{ bottom: "calc(4.25rem + env(safe-area-inset-bottom))" }}
@@ -197,287 +211,471 @@ export function PlayerDock() {
         </div>
       </div>
 
-      {/* full screen — Lyrics-first Player using current APK theme colors */}
-      {expanded && current ? <div
-        className={cn(
-          "screen-player fixed inset-0 z-50 flex flex-col transition-[background] duration-500",
-          expanded ? "translate-y-0" : "pointer-events-none translate-y-full",
-        )}
-        aria-hidden={!expanded}
-      >
-        <div className="player-scroll relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col overflow-y-auto px-[var(--cadence-pad-x,18px)] pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 md:px-10">
-          <div className="flex items-center justify-between gap-2">
-            <Button variant="ghost"
-              type="button"
-              onClick={() => { setSoundOpen(false); player.setExpanded(false); }}
-              title="Close player"
-              aria-label="Close"
-              className="grid size-10 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-white"
-            >
-              <ChevronDown className="size-5" />
-            </Button>
-            <div className="min-w-0 flex-1 text-center">
-              <p className="truncate text-[13px] font-semibold text-white">{current.title}</p>
-              <p className="truncate text-[11px] text-white/70">{current.album || current.artist}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <Button variant="ghost" size="icon" onClick={() => setPlaylistOpen(true)} aria-label={inAnyPlaylist ? "Saved in custom playlist" : "Add to custom playlist"} title={inAnyPlaylist ? "In custom playlist" : "Add to custom playlist"} className={cn("size-10 rounded-full border border-white/12", inAnyPlaylist && "border-primary/60 text-primary")}>{inAnyPlaylist ? <Check className="size-4" /> : <Plus className="size-4" />}</Button>
-              <Button variant="ghost" size="icon" onClick={() => toggleLibrary(current)} aria-label={saved ? "Remove song from library" : "Save song to library"} title={saved ? "Remove from library" : "Save to library"} className="size-10 rounded-full border border-white/12"><Heart className={cn("size-4", saved && "fill-primary text-primary")} /></Button>
-              <Button variant="ghost"
+      {/* Full-Screen Lyrics Player (Image 1-3 Reference) */}
+      {expanded && current ? (
+        <div
+          className={cn(
+            "screen-player fixed inset-0 z-50 flex flex-col overflow-hidden transition-[background] duration-500 select-none",
+            expanded ? "translate-y-0" : "pointer-events-none translate-y-full",
+          )}
+          aria-hidden={!expanded}
+        >
+          <div className="relative z-10 mx-auto flex h-full w-full max-w-[480px] flex-col justify-between px-[max(1.25rem,var(--cadence-pad-x,20px))] pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {/* Top Header: ChevronDown left, Title + Artist center, MoreHorizontal right */}
+            <header className="flex shrink-0 items-center justify-between gap-2 pt-1">
+              <button
                 type="button"
-                onClick={() => setSoundOpen((open) => !open)}
-                aria-label="Sound settings"
-                aria-expanded={soundOpen}
-                className={cn("grid size-10 place-items-center rounded-full border border-white/12", soundOpen && "border-primary/60 text-primary")}
-              >
-                <SlidersHorizontal className="size-4" />
-              </Button>
-              <ShareSongDialog track={current} />
-            </div>
-          </div>
-
-          {soundOpen ? (
-            <section className="absolute right-6 top-[4.5rem] z-20 w-[min(22rem,calc(100%-3rem))] rounded-xl border border-hairline bg-surface-raised/95 p-4 shadow-player backdrop-blur-xl md:right-10" aria-label="Sound settings">
-              <p className="eyebrow flex items-center gap-1.5"><Sparkles className="size-3.5" aria-hidden /> Sound</p>
-              <div className="mt-3 grid grid-cols-4 gap-2">
-                {MODES.map((mode) => (
-                  <Button variant="ghost" key={mode.id} type="button" onClick={() => update({ audio: { ...prefs.audio, mode: mode.id } })} aria-pressed={prefs.audio.mode === mode.id} className={cn("rounded-lg border px-2 py-2 text-[12px] font-medium transition-colors", prefs.audio.mode === mode.id ? "border-primary/70 bg-primary/10 text-primary" : "border-hairline text-muted-foreground")}>{mode.label}</Button>
-                ))}
-              </div>
-              <p className="mt-2.5 text-[12px] text-muted-foreground">{MODES.find((mode) => mode.id === prefs.audio.mode)?.hint}</p>
-              {prefs.audio.mode === "eight-d" ? (
-                <label className="mt-4 block"><span className="text-[12.5px] text-muted-foreground">Rotation speed · {prefs.audio.spatialSpeed}s</span><input type="range" min={4} max={24} step={1} value={prefs.audio.spatialSpeed} onChange={(event) => update({ audio: { ...prefs.audio, spatialSpeed: Number(event.target.value) } })} className="mt-2 h-1.5 w-full appearance-none rounded-full bg-hairline accent-primary" /></label>
-              ) : null}
-            </section>
-          ) : null}
-
-          <div className="mt-3 flex flex-1 flex-col justify-between gap-3">
-          <div
-            className="mx-auto aspect-square shrink-0"
-            style={{ width: "var(--cadence-lyric-artwork-size, 224px)" }}
-          >
-            <motion.img
-              src={current.image}
-              alt={`${current.title} cover art`}
-              width={640}
-              height={640}
-              animate={{ scale: playing ? 1 : 0.95 }}
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-              className="player-cover aspect-square w-full rounded-[20px] border border-white/15 object-cover shadow-player"
-            />
-          </div>
-
-          {/* Synchronized 3-line interactive lyrics window */}
-          <div className="mx-auto flex w-full max-w-md flex-1 min-h-0 flex-col justify-center gap-2.5 overflow-hidden px-1 py-1">
-            {timedLyrics.length ? (() => {
-              const active = activeLyricIndex(timedLyrics, position);
-              const visible = timedLyrics.slice(active, Math.min(timedLyrics.length, active + 3));
-              return (
-                <AnimatePresence mode="popLayout" initial={false}>
-                  {visible.map((line, offset) => {
-                    const isActive = offset === 0;
-                    const isNext = offset === 1;
-                    return (
-                      <motion.button
-                        key={`${current.id}-${active + offset}`}
-                        layout
-                        type="button"
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: isActive ? 1 : isNext ? 0.64 : 0.3, y: 0 }}
-                        exit={{ opacity: 0, y: -12 }}
-                        transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-                        onClick={() => player.seek(line.time)}
-                        className={cn(
-                          "w-full cursor-pointer text-left transition-colors hover:opacity-100 active:scale-[0.985]",
-                          isActive
-                            ? "font-display text-[20px] font-bold leading-[1.18] tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.22)]"
-                            : isNext
-                              ? "font-display text-[15.5px] font-medium leading-[1.24] text-white"
-                              : "font-display text-[14.5px] font-medium leading-[1.24] text-white",
-                        )}
-                        style={{
-                          color: isActive
-                            ? "var(--cadence-accent-highlight, #7DA8F7)"
-                            : "#FFFFFF",
-                        }}
-                      >
-                        {line.text}
-                      </motion.button>
-                    );
-                  })}
-                </AnimatePresence>
-              );
-            })() : (
-              <p className="line-clamp-4 whitespace-pre-line font-display text-[16px] leading-relaxed text-white/85">
-                {lyrics || lyricsMessage || "Lyrics unavailable for this track."}
-              </p>
-            )}
-          </div>
-
-          <div className="mx-auto w-full max-w-md">
-            <h1 className="truncate font-sans text-[17px] font-semibold text-foreground">{current.title}</h1>
-            <p className="truncate text-[13px] text-muted-foreground">
-              {current.artists?.length
-                ? current.artists.map((a, i) => (
-                    <span key={a.id}>
-                      {i ? ", " : ""}
-                      <Link to="/artist/$artistId" params={{ artistId: a.id }} onClick={() => player.setExpanded(false)} className="hover:text-foreground">{a.name}</Link>
-                    </span>
-                  ))
-                : current.artist}
-            </p>
-          </div>
-
-          <div className="mx-auto w-full max-w-md">
-            <WaveProgressBar
-              value={value}
-              max={total}
-              playing={playing}
-              onChange={(nextVal) => setScrub(nextVal)}
-              onCommit={(nextVal) => {
-                player.seek(nextVal);
-                setScrub(null);
-              }}
-            />
-            <div className="mt-1 flex justify-between text-[11.5px] tabular-nums text-[#C0CAD8]">
-              <span>{formatTime(value)}</span>
-              <span>{formatTime(total)}</span>
-            </div>
-
-            <div className="player-transport mt-3 flex items-center justify-between">
-              <Button variant="ghost"
-                type="button"
-                aria-label="Shuffle"
-                aria-pressed={prefs.audio.shuffle}
-                onClick={() => update({ audio: { ...prefs.audio, shuffle: !prefs.audio.shuffle } })}
-                className={cn(
-                  "grid size-11 place-items-center rounded-full text-muted-foreground",
-                  prefs.audio.shuffle && "border-primary/60 text-primary",
-                )}
-              >
-                <Shuffle className="size-4" />
-              </Button>
-              <Button variant="ghost"
-                type="button"
-                onClick={player.prev}
-                aria-label="Previous"
-                className="grid size-14 place-items-center rounded-full border border-white/10 bg-white/10 text-foreground backdrop-blur-md transition-transform hover:bg-white/15 active:scale-95 [&_svg]:size-6"
-              >
-                <SkipBack className="size-5 fill-current" />
-              </Button>
-              <Button variant="default"
-                type="button"
-                onClick={player.toggle}
-                aria-label={playing ? "Pause" : "Play"}
-                className="grid place-items-center rounded-full shadow-lift transition-all hover:scale-[1.05] hover:opacity-95 active:scale-92 [&_svg]:size-6"
-                style={{
-                  width: "var(--cadence-play-btn, 54px)",
-                  height: "var(--cadence-play-btn, 54px)",
-                  background: "var(--cadence-play-bg, #E4EDF6)",
-                  color: "var(--cadence-play-icon, #16202F)",
+                onClick={() => {
+                  setActiveSheet("none");
+                  setLyricsExpanded(false);
+                  player.setExpanded(false);
                 }}
+                title="Close player"
+                aria-label="Close"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
               >
-                {playing ? <Pause className="size-6 fill-current" /> : <Play className="ml-0.5 size-6 fill-current" />}
-              </Button>
-              <Button variant="ghost"
-                type="button"
-                onClick={player.next}
-                aria-label="Next"
-                className="grid size-14 place-items-center rounded-full border border-white/10 bg-white/10 text-foreground backdrop-blur-md transition-transform hover:bg-white/15 active:scale-95 [&_svg]:size-6"
-              >
-                <SkipForward className="size-5 fill-current" />
-              </Button>
-              <Button variant="ghost"
-                type="button"
-                aria-label="Repeat"
-                onClick={() =>
-                  update({
-                    audio: {
-                      ...prefs.audio,
-                      repeat:
-                        prefs.audio.repeat === "all"
-                          ? "one"
-                          : prefs.audio.repeat === "one"
-                            ? "off"
-                            : "all",
-                    },
-                  })
-                }
-                className={cn(
-                  "grid size-11 place-items-center rounded-full text-muted-foreground",
-                  prefs.audio.repeat !== "off" && "border-primary/60 text-primary",
-                )}
-              >
-                {prefs.audio.repeat === "one" ? (
-                  <Repeat1 className="size-4" />
-                ) : (
-                  <Repeat className="size-4" />
-                )}
-              </Button>
-            </div>
-          </div>
+                <ChevronDown className="h-5 w-5" />
+              </button>
 
-          <div className="mx-auto w-full max-w-md pb-1">
-            <PlayerLyrics compactPill lines={timedLyrics} plain={lyrics} message={lyricsMessage} position={position} onSeek={player.seek} title={current.title} artist={current.artist} open={fullLyricsOpen} onOpenChange={setFullLyricsOpen} playing={playing} onToggle={player.toggle} />
-          </div>
-          </div>
-          {playlistOpen ? (
-            <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center" onClick={() => setPlaylistOpen(false)}>
-              <div className="w-full max-w-sm rounded-2xl border border-hairline bg-popover p-4 shadow-player" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-between">
-                  <p className="text-[15px] font-semibold">Add to custom playlist</p>
-                  <Button variant="ghost" size="icon" type="button" onClick={() => setPlaylistOpen(false)} aria-label="Close playlist modal" className="size-8 rounded-full">
-                    <X className="size-4" />
-                  </Button>
+              <div className="min-w-0 flex-1 px-2 text-center">
+                <p className="truncate text-[14px] font-semibold leading-tight text-white">
+                  {current.title}
+                </p>
+                <p className="mt-0.5 truncate text-[12px] font-normal leading-tight text-white/75">
+                  {current.artist}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveSheet((s) => (s === "queue" ? "none" : "queue"))}
+                aria-label="More options"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
+              >
+                <MoreHorizontal className="h-5 w-5" />
+              </button>
+            </header>
+
+            {/* Album Artwork (shrinks/collapses smoothly when swiped up into Full Lyrics) */}
+            <AnimatePresence initial={false}>
+              {!lyricsExpanded ? (
+                <motion.div
+                  key="artwork-block"
+                  initial={{ opacity: 0, scale: 0.92, height: 0 }}
+                  animate={{ opacity: 1, scale: 1, height: "auto" }}
+                  exit={{ opacity: 0, scale: 0.92, height: 0 }}
+                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex shrink-0 items-center justify-center overflow-hidden py-2"
+                >
+                  <motion.div
+                    animate={{ scale: playing ? 1 : 0.96 }}
+                    transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                    className="aspect-square w-[min(74vw,300px)] max-h-[37dvh] overflow-hidden rounded-[22px] shadow-[0_18px_40px_rgba(0,0,0,0.45)] ring-1 ring-white/20"
+                  >
+                    <img
+                      src={current.image}
+                      alt={`${current.title} cover art`}
+                      width={640}
+                      height={640}
+                      className="h-full w-full object-cover"
+                    />
+                  </motion.div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+
+            {/* Interactive Lyrics Area: Swipe Up for Full Lyrics, Swipe Down to Collapse */}
+            <div
+              aria-label="Synchronized lyrics"
+              onTouchStart={(e) => {
+                lyricsTouchStartY.current = e.touches[0]?.clientY ?? null;
+              }}
+              onTouchEnd={(e) => {
+                const startY = lyricsTouchStartY.current;
+                const endY = e.changedTouches[0]?.clientY ?? null;
+                lyricsTouchStartY.current = null;
+                if (startY === null || endY === null) return;
+                const deltaY = endY - startY;
+                if (!lyricsExpanded && deltaY < -36) {
+                  setLyricsExpanded(true);
+                } else if (lyricsExpanded && deltaY > 36) {
+                  const scrollTop = fullLyricsScrollRef.current?.scrollTop ?? 0;
+                  if (scrollTop <= 8) {
+                    setLyricsExpanded(false);
+                  }
+                }
+              }}
+              className={cn(
+                "relative flex min-h-0 flex-1 flex-col px-1",
+                lyricsExpanded ? "pt-2 pb-2" : "justify-center py-2",
+              )}
+            >
+              {lyricsExpanded ? (
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <button
+                    type="button"
+                    onClick={() => setLyricsExpanded(false)}
+                    className="mx-auto mb-2 flex shrink-0 cursor-pointer flex-col items-center gap-1 py-1 text-white/60 hover:text-white"
+                    aria-label="Collapse full lyrics"
+                  >
+                    <span className="h-1 w-9 rounded-full bg-white/30" />
+                  </button>
+                  <div
+                    ref={fullLyricsScrollRef}
+                    className="no-scrollbar flex-1 space-y-3 overflow-y-auto pr-1 pb-4"
+                  >
+                    {timedLyrics.length ? (
+                      timedLyrics.map((line, i) => {
+                        const isActive = i === activeLyricIdx;
+                        return (
+                          <button
+                            key={`${current.id}-full-${i}`}
+                            type="button"
+                            onClick={() => player.seek(line.time)}
+                            className={cn(
+                              "font-display block w-full cursor-pointer text-left leading-[1.3] transition-all active:scale-[0.99]",
+                              isActive
+                                ? "text-[22px] font-bold text-white"
+                                : "text-[17px] font-medium text-white/55 hover:text-white/85",
+                            )}
+                          >
+                            {line.text}
+                          </button>
+                        );
+                      })
+                    ) : plainLines.length ? (
+                      plainLines.map((line, i) => (
+                        <p
+                          key={`plain-${i}`}
+                          className="font-display text-[17px] font-medium leading-[1.45] text-white/85"
+                        >
+                          {line}
+                        </p>
+                      ))
+                    ) : (
+                      <p className="font-display text-[17px] text-white/70">
+                        {lyricsMessage || "Lyrics unavailable for this track."}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <form
-                  className="mt-3 flex gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!newPlaylistName.trim()) return;
-                    createCustomPlaylist(newPlaylistName, current);
-                    setNewPlaylistName("");
+              ) : (
+                <div className="flex flex-col justify-center gap-2.5 overflow-hidden">
+                  {timedLyrics.length ? (
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      {visibleLyrics.map((line, offset) => {
+                        const isActive = offset === 0;
+                        const isNext = offset === 1;
+                        return (
+                          <motion.button
+                            key={`${current.id}-${activeLyricIdx + offset}`}
+                            layout
+                            type="button"
+                            initial={{ opacity: 0, y: 12 }}
+                            animate={{ opacity: isActive ? 1 : isNext ? 0.68 : 0.36, y: 0 }}
+                            exit={{ opacity: 0, y: -12 }}
+                            transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                            onClick={() => player.seek(line.time)}
+                            className={cn(
+                              "font-display w-full cursor-pointer text-left transition-colors hover:opacity-100 active:scale-[0.985]",
+                              isActive
+                                ? "text-[22px] font-bold leading-[1.2] tracking-tight text-white"
+                                : isNext
+                                  ? "text-[16.5px] font-medium leading-[1.28] text-white"
+                                  : "text-[15.5px] font-medium leading-[1.28] text-white",
+                            )}
+                          >
+                            {line.text}
+                          </motion.button>
+                        );
+                      })}
+                    </AnimatePresence>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setLyricsExpanded(true)}
+                      className="font-display line-clamp-3 cursor-pointer text-left text-[17px] font-medium leading-[1.4] text-white/80"
+                    >
+                      {lyrics || lyricsMessage || "Lyrics unavailable for this track."}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Scrubber + Transport + Bottom Device / Queue Row */}
+            <div className="shrink-0 pt-1">
+              {/* Crisp White Scrubber */}
+              <div className="relative flex h-5 items-center">
+                <div className="h-[3.5px] w-full overflow-hidden rounded-full bg-white/25">
+                  <div
+                    className="h-full rounded-full bg-white transition-[width] duration-150"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={total || 100}
+                  value={value}
+                  onChange={(e) => setScrub(Number(e.target.value))}
+                  onMouseUp={() => {
+                    if (scrub !== null) {
+                      player.seek(scrub);
+                      setScrub(null);
+                    }
+                  }}
+                  onTouchEnd={() => {
+                    if (scrub !== null) {
+                      player.seek(scrub);
+                      setScrub(null);
+                    }
+                  }}
+                  aria-label="Seek track progress"
+                  className="cadence-scrubber absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md"
+                  style={{ left: `${progressPct}%` }}
+                />
+              </div>
+
+              <div className="mt-0.5 flex justify-between text-[11px] font-medium text-white/70 tabular-nums">
+                <span>{formatTime(value)}</span>
+                <span>{formatTime(total)}</span>
+              </div>
+
+              {/* Transport Controls */}
+              <div className="mt-3 flex items-center justify-between px-2">
+                <button
+                  type="button"
+                  aria-label="Shuffle"
+                  aria-pressed={prefs.audio.shuffle}
+                  onClick={() => update({ audio: { ...prefs.audio, shuffle: !prefs.audio.shuffle } })}
+                  className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-white/10 active:scale-90"
+                  style={{
+                    color: prefs.audio.shuffle
+                      ? "var(--cadence-accent-highlight, #7DA8F7)"
+                      : "rgba(255,255,255,0.85)",
                   }}
                 >
-                  <input
-                    type="text"
-                    value={newPlaylistName}
-                    onChange={(e) => setNewPlaylistName(e.target.value)}
-                    placeholder="New playlist name…"
-                    className="min-w-0 flex-1 rounded-xl border border-hairline bg-background px-3 py-2 text-[13.5px] outline-none focus:border-primary/70"
-                  />
-                  <Button type="submit" size="sm" className="rounded-xl px-3">Create</Button>
-                </form>
-                <ul className="mt-3 max-h-56 space-y-1.5 overflow-y-auto">
-                  {playlists.length ? playlists.map((pl) => {
-                    const has = pl.tracks.some((t) => t.id === current.id);
-                    return (
-                      <li key={pl.id}>
-                        <button
-                          type="button"
-                          onClick={() => toggleTrackInPlaylist(pl.id, current)}
-                          className={cn(
-                            "flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-[13.5px] transition-colors",
-                            has ? "border-primary/60 bg-primary/10 text-primary" : "border-hairline hover:bg-white/5",
-                          )}
-                        >
-                          <span className="truncate font-medium">{pl.name}</span>
-                          <span className="ml-2 flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
-                            {pl.tracks.length}
-                            {has ? <Check className="size-4 text-primary" /> : <Plus className="size-4" />}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  }) : (
-                    <li className="py-4 text-center text-[12.5px] text-muted-foreground">No custom playlists yet. Create one above.</li>
+                  <Shuffle className="h-[18px] w-[18px]" />
+                  {prefs.audio.shuffle ? (
+                    <span
+                      className="absolute bottom-1 h-1 w-1 rounded-full"
+                      style={{ backgroundColor: "var(--cadence-accent-highlight, #7DA8F7)" }}
+                    />
+                  ) : null}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={player.prev}
+                  aria-label="Previous"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white transition-all hover:bg-white/10 active:scale-90"
+                >
+                  <SkipBack className="h-[22px] w-[22px] fill-current" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={player.toggle}
+                  aria-label={playing ? "Pause" : "Play"}
+                  className="flex h-[58px] w-[58px] cursor-pointer items-center justify-center rounded-full bg-white/25 text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] ring-1 ring-white/35 backdrop-blur-md transition-all hover:scale-[1.04] active:scale-92"
+                >
+                  {playing ? (
+                    <Pause className="h-6 w-6 fill-current" />
+                  ) : (
+                    <Play className="ml-0.5 h-6 w-6 fill-current" />
                   )}
-                </ul>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={player.next}
+                  aria-label="Next"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white transition-all hover:bg-white/10 active:scale-90"
+                >
+                  <SkipForward className="h-[22px] w-[22px] fill-current" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Repeat"
+                  onClick={() =>
+                    update({
+                      audio: {
+                        ...prefs.audio,
+                        repeat:
+                          prefs.audio.repeat === "all"
+                            ? "one"
+                            : prefs.audio.repeat === "one"
+                              ? "off"
+                              : "all",
+                      },
+                    })
+                  }
+                  className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-white/10 active:scale-90"
+                  style={{
+                    color:
+                      prefs.audio.repeat !== "off"
+                        ? "var(--cadence-accent-highlight, #7DA8F7)"
+                        : "rgba(255,255,255,0.85)",
+                  }}
+                >
+                  {prefs.audio.repeat === "one" ? (
+                    <Repeat1 className="h-[18px] w-[18px]" />
+                  ) : (
+                    <Repeat className="h-[18px] w-[18px]" />
+                  )}
+                </button>
+              </div>
+
+              {/* Bottom Left (Connect Device) & Bottom Right (Up Next) */}
+              <div className="mt-3 flex items-center justify-between px-1 pb-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveSheet((s) => (s === "devices" ? "none" : "devices"))}
+                  aria-label="Connect to a device"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-white/75 transition-all hover:bg-white/10 hover:text-white active:scale-90"
+                >
+                  <Smartphone className="h-[18px] w-[18px]" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveSheet((s) => (s === "queue" ? "none" : "queue"))}
+                  aria-label="Up Next queue"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-white/75 transition-all hover:bg-white/10 hover:text-white active:scale-90"
+                >
+                  <ListMusic className="h-[18px] w-[18px]" />
+                </button>
               </div>
             </div>
-          ) : null}
+          </div>
+
+          {/* Connect to a Device & Up Next Bottom Sheets (Image 2 & Image 3) */}
+          <AnimatePresence>
+            {activeSheet !== "none" ? (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setActiveSheet("none")}
+                className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 backdrop-blur-xs"
+              >
+                <motion.div
+                  initial={{ y: "100%" }}
+                  animate={{ y: 0 }}
+                  exit={{ y: "100%" }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-[480px] rounded-t-[24px] border-t border-white/12 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl"
+                  style={{ background: "var(--cadence-sheet-bg, rgba(24, 32, 46, 0.97))" }}
+                >
+                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
+
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="font-display text-[16px] font-bold text-white">
+                      {activeSheet === "devices" ? "Connect to a Device" : "Up Next"}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSheet("none")}
+                      aria-label="Close sheet"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {activeSheet === "devices" ? (
+                    <div className="space-y-2 pb-2">
+                      {OUTPUT_DEVICES.map((device) => {
+                        const isSelected = selectedDevice === device.id;
+                        return (
+                          <button
+                            key={device.id}
+                            type="button"
+                            onClick={() => setSelectedDevice(device.id)}
+                            className={cn(
+                              "flex w-full cursor-pointer items-center justify-between rounded-[14px] px-3.5 py-3 text-left transition-all",
+                              isSelected ? "bg-white/10" : "hover:bg-white/5",
+                            )}
+                          >
+                            <div>
+                              <p
+                                className="text-[13.5px] font-semibold"
+                                style={{
+                                  color: isSelected
+                                    ? "var(--cadence-accent-highlight, #7DA8F7)"
+                                    : "#FFFFFF",
+                                }}
+                              >
+                                {device.name}
+                              </p>
+                              <p className="mt-0.5 text-[11.5px] text-white/60">{device.detail}</p>
+                            </div>
+                            {isSelected ? (
+                              <Check
+                                className="h-4 w-4 shrink-0"
+                                style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }}
+                              />
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="no-scrollbar max-h-[52dvh] space-y-1.5 overflow-y-auto pb-2">
+                      {(queue.length ? queue : [current]).map((track, qIdx) => {
+                        const isCurrent = track.id === current.id && qIdx === index;
+                        return (
+                          <button
+                            key={`${track.id}-${qIdx}`}
+                            type="button"
+                            onClick={() => {
+                              player.playQueue(queue.length ? queue : [current], qIdx);
+                              setActiveSheet("none");
+                            }}
+                            className={cn(
+                              "flex w-full cursor-pointer items-center gap-3 rounded-[14px] px-2.5 py-2 text-left transition-all",
+                              isCurrent ? "bg-white/12" : "hover:bg-white/6",
+                            )}
+                          >
+                            <img
+                              src={track.image}
+                              alt={track.title}
+                              className="h-10 w-10 shrink-0 rounded-[8px] object-cover"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className="truncate text-[13px] font-semibold"
+                                style={{
+                                  color: isCurrent
+                                    ? "var(--cadence-accent-highlight, #7DA8F7)"
+                                    : "#FFFFFF",
+                                }}
+                              >
+                                {track.title}
+                              </p>
+                              <p className="truncate text-[11px] text-white/65">{track.artist}</p>
+                            </div>
+                            <span className="shrink-0 text-[11px] text-white/60 tabular-nums">
+                              {formatTime(track.duration)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </motion.div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
-      </div> : null}
+      ) : null}
     </>
   );
 }
