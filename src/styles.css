@@ -59,7 +59,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-landing-heading: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-landing-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --shadow-lift: 0 18px 48px -22px oklch(0 0 0 / 0.75);
@@ -416,6 +416,28 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-1 {
+  animation: eq-bar 0.72s ease-in-out infinite;
+  transform-origin: bottom;
+}
+.animate-eq-2 {
+  animation: eq-bar 0.54s ease-in-out 0.15s infinite;
+  transform-origin: bottom;
+}
+.animate-eq-3 {
+  animation: eq-bar 0.66s ease-in-out 0.3s infinite;
+  transform-origin: bottom;
 }
 
 .landing-shell { font-family: var(--font-landing-body); }

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Check,
   ChevronDown,
+  FastForward,
   Heart,
   Pause,
   Play,
@@ -94,64 +95,74 @@ export function PlayerDock() {
 
   return (
     <>
-      {/* mini bar — pale blue-gray (#C2CDDE) */}
+      {/* mini bar — exact MiniPlayer.tsx proportions */}
       <div
         className="fixed inset-x-0 z-40 px-3"
-        style={{ bottom: "calc(4.25rem + env(safe-area-inset-bottom))" }}
+        style={{ bottom: "calc(4.1rem + env(safe-area-inset-bottom))" }}
       >
         <div
-          className="mx-auto flex w-full max-w-none items-center gap-3 overflow-hidden rounded-[14px] p-2 shadow-[0_6px_18px_rgba(12,18,30,0.22)] backdrop-blur-md"
+          className="mx-auto flex w-full items-center gap-2.5 overflow-hidden rounded-[15px] px-2.5 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.22)] backdrop-blur-md transition-all duration-300"
           style={{
-            background: "var(--cadence-mini-bg, rgba(195, 202, 219, 0.92))",
+            background: "var(--cadence-mini-bg, rgba(196, 206, 222, 0.90))",
             border: "1px solid var(--cadence-mini-border, rgba(255, 255, 255, 0.35))",
             color: "var(--cadence-mini-text, #16202F)",
           }}
         >
-          <Button variant="ghost"
+          <button
             type="button"
             onClick={() => player.setExpanded(true)}
-            className="flex h-auto min-w-0 flex-1 justify-start gap-3 px-0 py-0 text-left hover:bg-transparent"
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
             style={{ color: "var(--cadence-mini-text, #16202F)" }}
-            aria-label="Open now playing"
+            aria-label={`Open Now Playing for ${current.title}`}
           >
             <img
               src={current.image}
-              alt=""
-              width={88}
-              height={88}
-              className="size-11 shrink-0 rounded-[9px] object-cover"
+              alt={current.title}
+              width={68}
+              height={68}
+              className="h-[34px] w-[34px] shrink-0 rounded-[8px] object-cover shadow-sm"
             />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-semibold" style={{ color: "var(--cadence-mini-text, #16202F)" }}>{current.title}</span>
-              <span className="mt-0.5 block truncate text-[11px]" style={{ color: "var(--cadence-mini-sub, #415067)" }}>
+              <span
+                className="block truncate text-[12px] font-semibold leading-tight"
+                style={{ color: "var(--cadence-mini-text, #16202F)" }}
+              >
+                {current.title}
+              </span>
+              <span
+                className="mt-[1px] block truncate text-[10.5px] leading-tight"
+                style={{ color: "var(--cadence-mini-sub, #425169)" }}
+              >
                 {current.artist}
               </span>
             </span>
-          </Button>
-          <Button variant="ghost"
-            type="button"
-            onClick={player.toggle}
-            aria-label={playing ? "Pause" : "Play"}
-            className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-black/10"
-            style={{ color: "var(--cadence-mini-text, #16202F)" }}
-          >
-            {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
-          </Button>
-          <Button variant="ghost"
-            type="button"
-            onClick={player.next}
-            aria-label="Next track"
-            className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-black/10"
-            style={{ color: "var(--cadence-mini-text, #16202F)" }}
-          >
-            <SkipForward className="size-4 fill-current" />
-          </Button>
-        </div>
-        <div className="mx-auto mt-1 h-[2px] w-full max-w-none overflow-hidden rounded-full bg-white/15">
+          </button>
+
           <div
-            className="h-full bg-primary transition-[width] duration-300"
-            style={{ width: total ? `${(position / total) * 100}%` : "0%" }}
-          />
+            className="flex shrink-0 items-center gap-1"
+            style={{ color: "var(--cadence-mini-text, #16202F)" }}
+          >
+            <button
+              type="button"
+              onClick={player.toggle}
+              aria-label={playing ? "Pause track" : "Play track"}
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-black/10 active:scale-90"
+            >
+              {playing ? (
+                <Pause className="h-[15px] w-[15px] fill-current" />
+              ) : (
+                <Play className="ml-0.5 h-[15px] w-[15px] fill-current" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={player.next}
+              aria-label="Next track"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-black/10 active:scale-90"
+            >
+              <FastForward className="h-[15px] w-[15px] fill-current" />
+            </button>
+          </div>
         </div>
       </div>
 
