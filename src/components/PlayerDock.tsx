@@ -19,7 +19,8 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { formatTime } from "@/lib/music";
+import { formatTime, type Track } from "@/lib/music";
+import { featuredCustomTrack } from "@/lib/custom-music";
 import { activeLyricIndex, parseLrc, type LyricLine } from "@/lib/lyrics";
 import { usePlayer } from "@/lib/player";
 import {
@@ -87,55 +88,72 @@ export function PlayerDock() {
     };
   }, [expanded]);
 
-  if (!current) return null;
+  const fallbackTrack: Track = prefs.history[0]?.track ??
+    featuredCustomTrack() ?? {
+      id: "golden-hour-preview",
+      title: "Golden Hour",
+      artist: "The Midnight Bloom",
+      album: "Afterglow",
+      duration: 236,
+      image: "/assets/cadence/golden-hour-cover.png",
+      url: "",
+      language: "english",
+      year: "2024",
+    };
 
-  const saved = prefs.library.some((t) => t.id === current.id);
+  const miniTrack = current ?? fallbackTrack;
+  const saved = current ? prefs.library.some((t) => t.id === current.id) : false;
   const playlists = prefs.playlists ?? [];
-  const inAnyPlaylist = playlists.some((pl) => pl.tracks.some((t) => t.id === current.id));
-  const total = duration || current.duration || 0;
+  const inAnyPlaylist = current ? playlists.some((pl) => pl.tracks.some((t) => t.id === current.id)) : false;
+  const total = duration || current?.duration || 0;
   const value = scrub ?? position;
 
   return (
     <>
-      {/* mini bar — exact MiniPlayer.tsx proportions */}
+      {/* mini bar — always anchored cleanly above TabBar */}
       <div
-        className="fixed inset-x-0 z-40 px-3"
-        style={{ bottom: "calc(4.1rem + env(safe-area-inset-bottom))" }}
+        className="fixed inset-x-0 z-40 px-3.5"
+        style={{ bottom: "calc(4.25rem + env(safe-area-inset-bottom))" }}
       >
         <div
-          className="mx-auto flex w-full items-center gap-2.5 overflow-hidden rounded-[15px] px-2.5 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.22)] backdrop-blur-md transition-all duration-300"
+          className="mx-auto flex w-full items-center gap-3 overflow-hidden rounded-[16px] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.22)] backdrop-blur-md transition-all duration-300"
           style={{
-            background: "var(--cadence-mini-bg, rgba(196, 206, 222, 0.90))",
+            background: "var(--cadence-mini-bg, rgba(196, 206, 222, 0.92))",
             border: "1px solid var(--cadence-mini-border, rgba(255, 255, 255, 0.35))",
             color: "var(--cadence-mini-text, #16202F)",
           }}
         >
           <button
             type="button"
-            onClick={() => player.setExpanded(true)}
-            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+            onClick={() => {
+              if (!current) {
+                player.playQueue([miniTrack], 0);
+              }
+              player.setExpanded(true);
+            }}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
             style={{ color: "var(--cadence-mini-text, #16202F)" }}
-            aria-label={`Open Now Playing for ${current.title}`}
+            aria-label={`Open Now Playing for ${miniTrack.title}`}
           >
             <img
-              src={current.image}
-              alt={current.title}
-              width={68}
-              height={68}
-              className="h-[34px] w-[34px] shrink-0 rounded-[8px] object-cover shadow-sm"
+              src={miniTrack.image}
+              alt={miniTrack.title}
+              width={76}
+              height={76}
+              className="h-[38px] w-[38px] shrink-0 rounded-[9px] object-cover shadow-sm"
             />
             <span className="min-w-0 flex-1">
               <span
-                className="block truncate text-[12px] font-semibold leading-tight"
+                className="block truncate text-[13px] font-semibold leading-tight"
                 style={{ color: "var(--cadence-mini-text, #16202F)" }}
               >
-                {current.title}
+                {miniTrack.title}
               </span>
               <span
-                className="mt-[1px] block truncate text-[10.5px] leading-tight"
+                className="mt-[2px] block truncate text-[11px] leading-tight"
                 style={{ color: "var(--cadence-mini-sub, #425169)" }}
               >
-                {current.artist}
+                {miniTrack.artist}
               </span>
             </span>
           </button>
@@ -146,30 +164,42 @@ export function PlayerDock() {
           >
             <button
               type="button"
-              onClick={player.toggle}
-              aria-label={playing ? "Pause track" : "Play track"}
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-black/10 active:scale-90"
+              onClick={() => {
+                if (!current) {
+                  player.playQueue([miniTrack], 0);
+                } else {
+                  player.toggle();
+                }
+              }}
+              aria-label={playing && current ? "Pause track" : "Play track"}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-black/10 active:scale-90"
             >
-              {playing ? (
-                <Pause className="h-[15px] w-[15px] fill-current" />
+              {playing && current ? (
+                <Pause className="h-[17px] w-[17px] fill-current" />
               ) : (
-                <Play className="ml-0.5 h-[15px] w-[15px] fill-current" />
+                <Play className="ml-0.5 h-[17px] w-[17px] fill-current" />
               )}
             </button>
             <button
               type="button"
-              onClick={player.next}
+              onClick={() => {
+                if (!current) {
+                  player.playQueue([miniTrack], 0);
+                } else {
+                  player.next();
+                }
+              }}
               aria-label="Next track"
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-black/10 active:scale-90"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-black/10 active:scale-90"
             >
-              <FastForward className="h-[15px] w-[15px] fill-current" />
+              <FastForward className="h-[17px] w-[17px] fill-current" />
             </button>
           </div>
         </div>
       </div>
 
       {/* full screen — Dual Synchronized Player (Classic | Luminous Lyrics) */}
-      {expanded ? <div
+      {expanded && current ? <div
         className={cn(
           playerStyle === "lyrics" ? "screen-lyric-player" : "screen-player",
           "fixed inset-0 z-50 flex flex-col transition-[background] duration-500",
