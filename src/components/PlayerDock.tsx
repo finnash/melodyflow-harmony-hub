@@ -54,7 +54,6 @@ export function PlayerDock() {
   const [playlistOpen, setPlaylistOpen] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [fullLyricsOpen, setFullLyricsOpen] = useState(false);
-  const [playerStyle, setPlayerStyle] = useState<"classic" | "lyrics">("lyrics");
   const [lyrics, setLyrics] = useState("");
   const [timedLyrics, setTimedLyrics] = useState<LyricLine[]>([]);
   const [lyricsMessage, setLyricsMessage] = useState("");
@@ -198,26 +197,15 @@ export function PlayerDock() {
         </div>
       </div>
 
-      {/* full screen — Dual Synchronized Player (Classic | Luminous Lyrics) */}
+      {/* full screen — Lyrics-first Player using current APK theme colors */}
       {expanded && current ? <div
         className={cn(
-          playerStyle === "lyrics" ? "screen-lyric-player" : "screen-player",
-          "fixed inset-0 z-50 flex flex-col transition-[background] duration-500",
+          "screen-player fixed inset-0 z-50 flex flex-col transition-[background] duration-500",
           expanded ? "translate-y-0" : "pointer-events-none translate-y-full",
         )}
         aria-hidden={!expanded}
       >
-        {playerStyle === "lyrics" ? (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 transition-opacity duration-500"
-            style={{
-              background:
-                "radial-gradient(circle at 78% 26%, rgba(255, 224, 214, 0.32) 0%, rgba(255, 224, 214, 0) 56%), radial-gradient(circle at 18% 82%, rgba(124, 144, 224, 0.24) 0%, rgba(124, 144, 224, 0) 52%)",
-            }}
-          />
-        ) : null}
-        <div className="player-scroll relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col overflow-y-auto px-[var(--cadence-pad-x,18px)] pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 md:px-10">
+        <div className="player-scroll relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col overflow-y-auto px-[var(--cadence-pad-x,18px)] pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 md:px-10">
           <div className="flex items-center justify-between gap-2">
             <Button variant="ghost"
               type="button"
@@ -228,30 +216,9 @@ export function PlayerDock() {
             >
               <ChevronDown className="size-5" />
             </Button>
-            <div className="flex min-w-0 flex-1 flex-col items-center text-center">
-              <div className="inline-flex items-center rounded-full border border-white/20 bg-black/20 p-0.5 backdrop-blur-md">
-                <button
-                  type="button"
-                  onClick={() => setPlayerStyle("classic")}
-                  className={cn(
-                    "cursor-pointer rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold transition-all",
-                    playerStyle === "classic" ? "bg-white text-slate-900 shadow-xs" : "text-white/75 hover:text-white",
-                  )}
-                >
-                  Classic
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPlayerStyle("lyrics")}
-                  className={cn(
-                    "cursor-pointer rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold transition-all",
-                    playerStyle === "lyrics" ? "bg-white text-slate-900 shadow-xs" : "text-white/75 hover:text-white",
-                  )}
-                >
-                  Lyrics
-                </button>
-              </div>
-              <p className="mt-1 truncate text-[12px] font-semibold text-white">{current.title}</p>
+            <div className="min-w-0 flex-1 text-center">
+              <p className="truncate text-[13px] font-semibold text-white">{current.title}</p>
+              <p className="truncate text-[11px] text-white/70">{current.album || current.artist}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <Button variant="ghost" size="icon" onClick={() => setPlaylistOpen(true)} aria-label={inAnyPlaylist ? "Saved in custom playlist" : "Add to custom playlist"} title={inAnyPlaylist ? "In custom playlist" : "Add to custom playlist"} className={cn("size-10 rounded-full border border-white/12", inAnyPlaylist && "border-primary/60 text-primary")}>{inAnyPlaylist ? <Check className="size-4" /> : <Plus className="size-4" />}</Button>
@@ -287,12 +254,7 @@ export function PlayerDock() {
           <div className="mt-3 flex flex-1 flex-col justify-between gap-3">
           <div
             className="mx-auto aspect-square shrink-0"
-            style={{
-              width:
-                playerStyle === "lyrics"
-                  ? "var(--cadence-lyric-artwork-size, 224px)"
-                  : "var(--cadence-artwork-size, 272px)",
-            }}
+            style={{ width: "var(--cadence-lyric-artwork-size, 224px)" }}
           >
             <motion.img
               src={current.image}
@@ -301,12 +263,7 @@ export function PlayerDock() {
               height={640}
               animate={{ scale: playing ? 1 : 0.95 }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-              className={cn(
-                "player-cover aspect-square w-full rounded-[20px] object-cover",
-                playerStyle === "lyrics"
-                  ? "ring-1 ring-white/40 shadow-[0_18px_36px_rgba(44,38,94,0.28)]"
-                  : "border border-white/10 shadow-player",
-              )}
+              className="player-cover aspect-square w-full rounded-[20px] border border-white/15 object-cover shadow-player"
             />
           </div>
 
@@ -333,16 +290,14 @@ export function PlayerDock() {
                         className={cn(
                           "w-full cursor-pointer text-left transition-colors hover:opacity-100 active:scale-[0.985]",
                           isActive
-                            ? "font-display text-[20px] font-bold leading-[1.18] tracking-tight drop-shadow-[0_2px_10px_rgba(32,26,64,0.18)]"
+                            ? "font-display text-[20px] font-bold leading-[1.18] tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.22)]"
                             : isNext
                               ? "font-display text-[15.5px] font-medium leading-[1.24] text-white"
                               : "font-display text-[14.5px] font-medium leading-[1.24] text-white",
                         )}
                         style={{
                           color: isActive
-                            ? playerStyle === "lyrics"
-                              ? "var(--cadence-lyric-accent, #FCE0D4)"
-                              : "#FFFFFF"
+                            ? "var(--cadence-accent-highlight, #7DA8F7)"
                             : "#FFFFFF",
                         }}
                       >
@@ -414,20 +369,12 @@ export function PlayerDock() {
                 type="button"
                 onClick={player.toggle}
                 aria-label={playing ? "Pause" : "Play"}
-                className={cn(
-                  "grid place-items-center rounded-full transition-all hover:scale-[1.05] active:scale-92 [&_svg]:size-6",
-                  playerStyle === "lyrics"
-                    ? "text-white ring-1 ring-white/60 backdrop-blur-md shadow-[0_10px_24px_rgba(52,44,104,0.28)]"
-                    : "shadow-lift hover:opacity-95",
-                )}
+                className="grid place-items-center rounded-full shadow-lift transition-all hover:scale-[1.05] hover:opacity-95 active:scale-92 [&_svg]:size-6"
                 style={{
                   width: "var(--cadence-play-btn, 54px)",
                   height: "var(--cadence-play-btn, 54px)",
-                  background:
-                    playerStyle === "lyrics"
-                      ? "var(--cadence-lyric-play-bg, linear-gradient(135deg, rgba(196, 204, 248, 0.72) 0%, rgba(246, 214, 224, 0.84) 100%))"
-                      : "var(--cadence-play-bg, #E4EDF6)",
-                  color: playerStyle === "lyrics" ? "#FFFFFF" : "var(--cadence-play-icon, #16202F)",
+                  background: "var(--cadence-play-bg, #E4EDF6)",
+                  color: "var(--cadence-play-icon, #16202F)",
                 }}
               >
                 {playing ? <Pause className="size-6 fill-current" /> : <Play className="ml-0.5 size-6 fill-current" />}
@@ -470,8 +417,8 @@ export function PlayerDock() {
             </div>
           </div>
 
-          <div className="mx-auto w-full max-w-md">
-            <PlayerLyrics lines={timedLyrics} plain={lyrics} message={lyricsMessage} position={position} onSeek={player.seek} title={current.title} artist={current.artist} open={fullLyricsOpen} onOpenChange={setFullLyricsOpen} playing={playing} onToggle={player.toggle} />
+          <div className="mx-auto w-full max-w-md pb-1">
+            <PlayerLyrics compactPill lines={timedLyrics} plain={lyrics} message={lyricsMessage} position={position} onSeek={player.seek} title={current.title} artist={current.artist} open={fullLyricsOpen} onOpenChange={setFullLyricsOpen} playing={playing} onToggle={player.toggle} />
           </div>
           </div>
           {playlistOpen ? (

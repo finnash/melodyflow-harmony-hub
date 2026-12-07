@@ -27,8 +27,8 @@ export function CurrentLyric({ lines, position }: Pick<LyricsProps, "lines" | "p
   );
 }
 
-export function PlayerLyrics(props: LyricsProps & { title: string; artist: string; open: boolean; onOpenChange: (open: boolean) => void; playing: boolean; onToggle: () => void }) {
-  const { lines, plain, message, position, title, artist, open, onOpenChange } = props;
+export function PlayerLyrics(props: LyricsProps & { title: string; artist: string; open: boolean; onOpenChange: (open: boolean) => void; playing: boolean; onToggle: () => void; compactPill?: boolean }) {
+  const { lines, plain, message, position, title, artist, open, onOpenChange, compactPill } = props;
   const active = activeLyricIndex(lines, position);
   const start = Math.max(0, active - 1);
   const preview = lines.slice(start, start + 3);
@@ -36,6 +36,24 @@ export function PlayerLyrics(props: LyricsProps & { title: string; artist: strin
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      {compactPill ? (
+        <Dialog.Trigger asChild>
+          <button
+            type="button"
+            disabled={!available}
+            aria-label="Open full lyrics"
+            className="flex h-11 w-full cursor-pointer items-center justify-between rounded-[18px] border border-white/15 bg-white/10 px-4 text-left backdrop-blur-md transition-all hover:bg-white/15 active:scale-[0.985] disabled:opacity-50"
+          >
+            <span className="flex items-center gap-2 text-[13px] font-semibold text-white">
+              <Mic2 className="size-4" style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }} />
+              Lyrics
+            </span>
+            <span className="grid size-7 place-items-center rounded-full bg-white/10 text-white/90">
+              <ArrowUpRight className="size-3.5" />
+            </span>
+          </button>
+        </Dialog.Trigger>
+      ) : (
       <section className="player-lyrics-preview" aria-label="Lyrics preview">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-primary"><Mic2 className="size-4" /><h2 className="font-sans text-[15px] font-bold">Lyrics</h2></div>
@@ -52,6 +70,7 @@ export function PlayerLyrics(props: LyricsProps & { title: string; artist: strin
         </div>
         {available ? <Dialog.Trigger asChild><Button variant="secondary" className="mt-5 rounded-full px-5 text-xs font-semibold">Full lyrics <ArrowUpRight /></Button></Dialog.Trigger> : null}
       </section>
+      )}
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-background/90 backdrop-blur-xl" />
         <Dialog.Content aria-describedby={undefined} className="player-full-lyrics fixed inset-0 z-[61] flex flex-col bg-background outline-none">
