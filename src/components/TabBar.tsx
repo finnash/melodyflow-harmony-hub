@@ -1,50 +1,57 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Library, Search, User } from "lucide-react";
+import { Compass, Home, Library, User } from "lucide-react";
 
 const TABS = [
-  { to: "/", label: "Home", Icon: Home },
-  { to: "/search", label: "Explore", Icon: Search },
-  { to: "/library", label: "Library", Icon: Library },
-  { to: "/profile", label: "Profile", Icon: User },
+  { to: "/", label: "Home", Icon: Home, id: "home" },
+  { to: "/search", label: "Explore", Icon: Compass, id: "explore" },
+  { to: "/library", label: "Library", Icon: Library, id: "library" },
+  { to: "/profile", label: "Profile", Icon: User, id: "profile" },
 ] as const;
 
-/** Frosted edge-to-edge bottom tab bar, matching the AI Studio Cadence design. */
 export function TabBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+
   return (
     <nav
-      aria-label="Primary"
-      className="shell-footer fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-md transition-colors duration-300"
-      style={{ paddingBottom: "max(0.9rem, env(safe-area-inset-bottom))" }}
+      aria-label="Home screen navigation"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 px-2 pt-2 pb-[max(14px,env(safe-area-inset-bottom))] backdrop-blur-md transition-colors duration-300"
+      style={{
+        background: "var(--cadence-tab-bg, rgba(182, 193, 210, 0.90))",
+        borderTop: "1px solid var(--cadence-tab-border, rgba(255, 255, 255, 0.25))",
+      }}
     >
-      <ul className="mx-auto grid max-w-xl grid-cols-4 px-2 pt-2">
-        {TABS.map(({ to, label, Icon }) => {
-          const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
-          return (
-            <li key={to}>
-              <Link
-                to={to}
-                aria-label={label}
-                aria-current={active ? "page" : undefined}
-                className="flex flex-col items-center justify-center gap-0.5 py-0.5 transition-all active:scale-90"
-                style={{
-                  color: active
-                    ? "var(--cadence-tab-active, #1C314D)"
-                    : "var(--cadence-tab-inactive, #3C4B63)",
-                }}
-              >
-                <Icon
-                  className={`size-[22px] ${active && to === "/" ? "fill-current" : ""}`}
-                  aria-hidden
-                />
-                <span className={`text-[11.5px] tracking-tight ${active ? "font-bold" : "font-medium"}`}>
-                  {label}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {TABS.map(({ to, label, Icon, id }) => {
+        const active =
+          to === "/"
+            ? pathname === "/"
+            : pathname === to || pathname.startsWith(`${to}/`);
+
+        return (
+          <Link
+            key={to}
+            to={to}
+            aria-label={label}
+            aria-current={active ? "page" : undefined}
+            className="flex cursor-pointer flex-col items-center justify-center gap-0.5 py-0.5 transition-all active:scale-90"
+            style={{
+              color: active
+                ? "var(--cadence-tab-active, #1D2C43)"
+                : "var(--cadence-tab-inactive, #4B5B73)",
+            }}
+          >
+            <Icon
+              className={`h-[18px] w-[18px] ${active && id === "home" ? "fill-current" : ""}`}
+            />
+            <span
+              className={`text-[9.5px] tracking-tight ${
+                active ? "font-bold" : "font-medium"
+              }`}
+            >
+              {label}
+            </span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }
