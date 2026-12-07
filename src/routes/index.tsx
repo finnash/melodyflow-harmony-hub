@@ -89,8 +89,11 @@ function Home() {
   }, [data, prefs, featured]);
 
   const recentTracks = useMemo(
-    () => prefs.history.slice(0, 12).map((h) => h.track).filter(Boolean),
-    [prefs.history],
+    () => {
+      const played = prefs.history.slice(0, 12).map((h) => h.track).filter(Boolean);
+      return played.length ? played : picks.slice(4, 14);
+    },
+    [prefs.history, picks],
   );
 
   const featuredCards = useMemo(() => {
@@ -254,7 +257,7 @@ function Home() {
         {recentTracks.length ? (
           <section className="mt-5">
             <div className="flex items-center justify-between">
-              <h2 className="font-sans text-[15px] font-bold text-foreground">Recently Played</h2>
+              <h2 className="font-display text-[17px] font-semibold tracking-tight text-white">Recently Played</h2>
               <Link
                 to="/library"
                 className="inline-flex items-center gap-0.5 text-[11.5px] font-medium text-white/75 hover:text-foreground"
@@ -306,7 +309,7 @@ function Home() {
         {picks.length ? (
           <section className="mt-5">
             <div className="flex items-center justify-between">
-              <h2 className="font-sans text-[15px] font-bold text-foreground">Made For You</h2>
+              <h2 className="font-display text-[17px] font-semibold tracking-tight text-white">Made For You</h2>
               <Link
                 to="/library"
                 className="inline-flex items-center gap-0.5 text-[11.5px] font-medium text-white/75 hover:text-foreground"
