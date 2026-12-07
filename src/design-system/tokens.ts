@@ -17,9 +17,13 @@ export interface ThemeDefinition {
   bottomDockBackground: string;
   /** Phone 1 — Home / Discover */
   homeBackground: string;
-  /** Phone 2 — Now Playing */
+  /** Phone 2 — Classic Now Playing */
   playerBackground: string;
-  /** Phone 3 — Artist Profile */
+  /** Phone 3 — Luminous Lyrics Now Playing */
+  lyricPlayerBackground: string;
+  lyricAccentText: string;
+  lyricPlayButtonBackground: string;
+  /** Phone 4 — Artist Profile */
   artistBackground: string;
   /** Frosted mini player surface (shared by Screen 1 & Screen 3) */
   miniPlayerBackground: string;
@@ -76,6 +80,11 @@ export const CADENCE_THEMES: Record<ThemeId, ThemeDefinition> = {
     bottomDockBackground: 'rgba(29, 37, 52, 0.92)',
     homeBackground: 'linear-gradient(180deg, #3E4B62 0%, #323D52 36%, #415067 74%, #9AA8BE 100%)',
     playerBackground: 'linear-gradient(180deg, #202938 0%, #1B2331 50%, #16202F 100%)',
+    lyricPlayerBackground:
+      'linear-gradient(148deg, #8395D2 0%, #A9A6DC 36%, #E3C3C9 66%, #948EC8 100%)',
+    lyricAccentText: '#FCE0D4',
+    lyricPlayButtonBackground:
+      'linear-gradient(135deg, rgba(196, 204, 248, 0.72) 0%, rgba(246, 214, 224, 0.84) 100%)',
     artistBackground: 'linear-gradient(180deg, #58647D 0%, #3E4A62 34%, #38465C 76%, #314055 100%)',
     miniPlayerBackground: 'rgba(195, 202, 219, 0.92)',
     miniPlayerBorder: 'rgba(255, 255, 255, 0.35)',
@@ -111,6 +120,11 @@ export const CADENCE_THEMES: Record<ThemeId, ThemeDefinition> = {
     bottomDockBackground: 'rgba(32, 27, 50, 0.92)',
     homeBackground: 'linear-gradient(180deg, #574879 0%, #413460 36%, #5F4C7E 74%, #BCA7D2 100%)',
     playerBackground: 'linear-gradient(180deg, #2D2343 0%, #231B36 50%, #19132A 100%)',
+    lyricPlayerBackground:
+      'linear-gradient(148deg, #7463A8 0%, #A285CA 38%, #DFB5CE 68%, #6D5A9E 100%)',
+    lyricAccentText: '#FDE1EF',
+    lyricPlayButtonBackground:
+      'linear-gradient(135deg, rgba(206, 184, 244, 0.74) 0%, rgba(244, 206, 230, 0.84) 100%)',
     artistBackground: 'linear-gradient(180deg, #6E5D92 0%, #4B3D6B 34%, #3E325B 76%, #31274A 100%)',
     miniPlayerBackground: 'rgba(227, 214, 241, 0.92)',
     miniPlayerBorder: 'rgba(255, 255, 255, 0.38)',
@@ -146,6 +160,11 @@ export const CADENCE_THEMES: Record<ThemeId, ThemeDefinition> = {
     bottomDockBackground: 'rgba(20, 23, 31, 0.94)',
     homeBackground: 'linear-gradient(180deg, #1E222A 0%, #14171D 40%, #161A21 76%, #202530 100%)',
     playerBackground: 'linear-gradient(180deg, #15181F 0%, #101218 50%, #0B0D11 100%)',
+    lyricPlayerBackground:
+      'linear-gradient(148deg, #2A3040 0%, #1E222E 42%, #312A3D 72%, #141720 100%)',
+    lyricAccentText: '#D6E0FA',
+    lyricPlayButtonBackground:
+      'linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(196, 208, 236, 0.34) 100%)',
     artistBackground: 'linear-gradient(180deg, #2A2F3A 0%, #1A1E26 36%, #14171E 76%, #0F1218 100%)',
     miniPlayerBackground: 'rgba(36, 41, 52, 0.94)',
     miniPlayerBorder: 'rgba(255, 255, 255, 0.12)',
@@ -181,6 +200,11 @@ export const CADENCE_THEMES: Record<ThemeId, ThemeDefinition> = {
     bottomDockBackground: 'rgba(25, 37, 32, 0.92)',
     homeBackground: 'linear-gradient(180deg, #394E44 0%, #2B3C34 38%, #3B5247 74%, #9CB4A5 100%)',
     playerBackground: 'linear-gradient(180deg, #1E2E27 0%, #17241E 50%, #111C17 100%)',
+    lyricPlayerBackground:
+      'linear-gradient(148deg, #4B6A5E 0%, #6D8B7E 40%, #C2C9B2 70%, #3E584E 100%)',
+    lyricAccentText: '#EFF7DC',
+    lyricPlayButtonBackground:
+      'linear-gradient(135deg, rgba(208, 232, 218, 0.56) 0%, rgba(238, 240, 212, 0.72) 100%)',
     artistBackground: 'linear-gradient(180deg, #4B6357 0%, #34473E 36%, #2C3D35 76%, #23322B 100%)',
     miniPlayerBackground: 'rgba(205, 219, 210, 0.92)',
     miniPlayerBorder: 'rgba(255, 255, 255, 0.34)',

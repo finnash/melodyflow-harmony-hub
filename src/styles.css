@@ -214,6 +214,10 @@
   background: var(--cadence-player-bg, linear-gradient(180deg, #202938 0%, #1B2331 50%, #16202F 100%));
 }
 
+.screen-lyric-player {
+  background: var(--cadence-lyric-bg, linear-gradient(148deg, #8395D2 0%, #A9A6DC 36%, #E3C3C9 66%, #948EC8 100%));
+}
+
 .screen-artist {
   background: var(--cadence-artist-bg, linear-gradient(180deg, #58647D 0%, #3E4A62 34%, #38465C 76%, #314055 100%));
 }
