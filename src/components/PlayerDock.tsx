@@ -97,7 +97,7 @@ export function PlayerDock() {
       {/* mini bar — pale blue-gray (#C2CDDE) */}
       <div
         className="fixed inset-x-0 z-40 px-3"
-        style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom))" }}
+        style={{ bottom: "calc(4.25rem + env(safe-area-inset-bottom))" }}
       >
         <div
           className="mx-auto flex w-full max-w-none items-center gap-3 overflow-hidden rounded-[14px] p-2 shadow-[0_6px_18px_rgba(12,18,30,0.22)] backdrop-blur-md"

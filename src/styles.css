@@ -58,8 +58,8 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-landing-heading: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-landing-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --shadow-lift: 0 18px 48px -22px oklch(0 0 0 / 0.75);
