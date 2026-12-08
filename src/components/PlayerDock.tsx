@@ -35,6 +35,7 @@ import {
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { getLyrics } from "@/lib/music.functions";
+import { WaveProgressBar } from "@/components/WaveProgressBar";
 
 const OUTPUT_DEVICES = [
   { id: "this-phone", name: "This Phone", detail: "This device · Spatial Audio" },
@@ -127,7 +128,6 @@ export function PlayerDock() {
   const miniTrack = current ?? fallbackTrack;
   const total = duration || current?.duration || 0;
   const value = scrub ?? position;
-  const progressPct = total > 0 ? Math.min(100, Math.max(0, (value / total) * 100)) : 0;
 
   const isLiked = current ? prefs.library.some((t) => t.id === current.id) : false;
   const playlists = prefs.playlists ?? [];
@@ -391,10 +391,10 @@ export function PlayerDock() {
               </div>
             </div>
           ) : (
-            /* Standard Player Layout (Image 1) */
-            <div className="relative z-10 mx-auto flex h-full w-full max-w-[480px] flex-col justify-between px-5 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {/* Top Header: ChevronDown left, Song Title + Artist center, 3-dot Menu right */}
-              <header className="flex shrink-0 items-center justify-between gap-2 pt-1">
+            /* Standard Player Layout — Unified Invisible Rectangle (px-6) */
+            <div className="relative z-10 mx-auto flex h-full w-full max-w-[440px] flex-col justify-between px-6 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(1.1rem,env(safe-area-inset-bottom))]">
+              {/* Red Rectangle: ChevronDown flush left, Title + Artist center, 3-dot flush right */}
+              <header className="flex w-full shrink-0 items-center justify-between pt-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -404,9 +404,9 @@ export function PlayerDock() {
                   }}
                   title="Close player"
                   aria-label="Close"
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
+                  className="-ml-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
                 >
-                  <ChevronDown className="h-5 w-5" />
+                  <ChevronDown className="h-[22px] w-[22px]" />
                 </button>
 
                 <div className="min-w-0 flex-1 px-2 text-center">
@@ -422,9 +422,9 @@ export function PlayerDock() {
                   type="button"
                   onClick={() => setActiveSheet((s) => (s === "options" ? "none" : "options"))}
                   aria-label="Song options"
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
+                  className="-mr-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
                 >
-                  <MoreHorizontal className="h-5 w-5" />
+                  <MoreHorizontal className="h-[22px] w-[22px]" />
                 </button>
               </header>
 
@@ -438,12 +438,12 @@ export function PlayerDock() {
                 </div>
               ) : null}
 
-              {/* Album Artwork — slightly reduced & balanced */}
-              <div className="flex shrink-0 items-center justify-center py-2">
+              {/* Album Artwork — centered inside the white rectangle */}
+              <div className="flex w-full shrink-0 items-center justify-center py-2">
                 <motion.div
                   animate={{ scale: playing ? 1 : 0.96 }}
                   transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                  className="aspect-square w-[min(66vw,264px)] max-h-[33dvh] overflow-hidden rounded-[22px] shadow-[0_18px_38px_rgba(0,0,0,0.42)] ring-1 ring-white/20"
+                  className="aspect-square w-[min(70vw,270px)] max-h-[34dvh] overflow-hidden rounded-[22px] shadow-[0_18px_38px_rgba(0,0,0,0.42)] ring-1 ring-white/20"
                 >
                   <img
                     src={current.image}
@@ -455,7 +455,7 @@ export function PlayerDock() {
                 </motion.div>
               </div>
 
-              {/* Synchronized Lyrics — aligned to poster width/margins; Swipe Up for Full Screen */}
+              {/* Yellow Rectangle: Lyrics span full width from left margin to right margin */}
               <div
                 aria-label="Synchronized lyrics"
                 onTouchStart={(e) => {
@@ -469,9 +469,9 @@ export function PlayerDock() {
                     setLyricsExpanded(true);
                   }
                 }}
-                className="mx-auto flex min-h-0 w-[min(66vw,264px)] flex-1 flex-col justify-center overflow-hidden py-1"
+                className="flex min-h-0 w-full flex-1 flex-col justify-center overflow-hidden py-1"
               >
-                <div className="flex flex-col justify-center gap-2 overflow-hidden">
+                <div className="flex w-full flex-col justify-center gap-2 overflow-hidden">
                   {timedLyrics.length ? (
                     <AnimatePresence mode="popLayout" initial={false}>
                       {visibleLyrics.map((line, offset) => {
@@ -490,10 +490,10 @@ export function PlayerDock() {
                             className={cn(
                               "font-display w-full cursor-pointer text-left transition-colors hover:opacity-100 active:scale-[0.985]",
                               isActive
-                                ? "text-[19.5px] font-bold leading-[1.22] tracking-tight text-white"
+                                ? "text-[21px] font-bold leading-[1.2] tracking-tight text-white"
                                 : isNext
-                                  ? "text-[15px] font-medium leading-[1.28] text-white"
-                                  : "text-[14px] font-medium leading-[1.28] text-white",
+                                  ? "text-[16px] font-medium leading-[1.26] text-white"
+                                  : "text-[14.5px] font-medium leading-[1.26] text-white",
                             )}
                           >
                             {line.text}
@@ -505,7 +505,7 @@ export function PlayerDock() {
                     <button
                       type="button"
                       onClick={() => setLyricsExpanded(true)}
-                      className="font-display line-clamp-3 cursor-pointer text-left text-[15.5px] font-medium leading-[1.35] text-white/80"
+                      className="font-display line-clamp-3 w-full cursor-pointer text-left text-[16px] font-medium leading-[1.35] text-white/80"
                     >
                       {lyrics || lyricsMessage || "Lyrics unavailable for this track."}
                     </button>
@@ -513,50 +513,26 @@ export function PlayerDock() {
                 </div>
               </div>
 
-              {/* Scrubber + Transport + Bottom Device / Queue Row */}
-              <div className="shrink-0 pt-1">
-                <div className="relative flex h-5 items-center">
-                  <div className="h-[3.5px] w-full overflow-hidden rounded-full bg-white/25">
-                    <div
-                      className="h-full rounded-full bg-white transition-[width] duration-150"
-                      style={{ width: `${progressPct}%` }}
-                    />
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={total || 100}
-                    value={value}
-                    onChange={(e) => setScrub(Number(e.target.value))}
-                    onMouseUp={() => {
-                      if (scrub !== null) {
-                        player.seek(scrub);
-                        setScrub(null);
-                      }
-                    }}
-                    onTouchEnd={() => {
-                      if (scrub !== null) {
-                        player.seek(scrub);
-                        setScrub(null);
-                      }
-                    }}
-                    aria-label="Seek track progress"
-                    className="cadence-scrubber absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md"
-                    style={{ left: `${progressPct}%` }}
-                  />
-                </div>
+              {/* Waveform Scrubber + Blue Transport Rectangle + Bottom Device/Queue Row */}
+              <div className="w-full shrink-0 pt-1">
+                <WaveProgressBar
+                  value={value}
+                  max={total}
+                  playing={playing}
+                  onChange={(nextVal) => setScrub(nextVal)}
+                  onCommit={(nextVal) => {
+                    player.seek(nextVal);
+                    setScrub(null);
+                  }}
+                />
 
-                <div className="mt-0.5 flex justify-between text-[11px] font-medium text-white/70 tabular-nums">
+                <div className="mt-1 flex w-full justify-between text-[11.5px] font-medium text-white/75 tabular-nums">
                   <span>{formatTime(value)}</span>
                   <span>{formatTime(total)}</span>
                 </div>
 
-                {/* Transport Controls */}
-                <div className="mt-2.5 flex items-center justify-between px-2">
+                {/* Blue Rectangle: Larger Shuffle & Repeat, clean SkipBack/SkipForward (no circles), translucent Play circle */}
+                <div className="mt-3 flex w-full items-center justify-between">
                   <button
                     type="button"
                     aria-label="Shuffle"
@@ -564,17 +540,17 @@ export function PlayerDock() {
                     onClick={() =>
                       update({ audio: { ...prefs.audio, shuffle: !prefs.audio.shuffle } })
                     }
-                    className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-white/10 active:scale-90"
+                    className="relative -ml-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-white/10 active:scale-90"
                     style={{
                       color: prefs.audio.shuffle
                         ? "var(--cadence-accent-highlight, #7DA8F7)"
-                        : "rgba(255,255,255,0.85)",
+                        : "rgba(255,255,255,0.9)",
                     }}
                   >
-                    <Shuffle className="h-[18px] w-[18px]" />
+                    <Shuffle className="h-[21px] w-[21px]" />
                     {prefs.audio.shuffle ? (
                       <span
-                        className="absolute bottom-1 h-1 w-1 rounded-full"
+                        className="absolute bottom-1.5 h-1 w-1 rounded-full"
                         style={{ backgroundColor: "var(--cadence-accent-highlight, #7DA8F7)" }}
                       />
                     ) : null}
@@ -584,21 +560,21 @@ export function PlayerDock() {
                     type="button"
                     onClick={player.prev}
                     aria-label="Previous"
-                    className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white transition-all hover:bg-white/10 active:scale-90"
+                    className="flex h-11 w-11 cursor-pointer items-center justify-center text-white transition-transform hover:scale-105 active:scale-90"
                   >
-                    <SkipBack className="h-[22px] w-[22px] fill-current" />
+                    <SkipBack className="h-[24px] w-[24px] fill-current" />
                   </button>
 
                   <button
                     type="button"
                     onClick={player.toggle}
                     aria-label={playing ? "Pause" : "Play"}
-                    className="flex h-[56px] w-[56px] cursor-pointer items-center justify-center rounded-full bg-white/25 text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] ring-1 ring-white/35 backdrop-blur-md transition-all hover:scale-[1.04] active:scale-92"
+                    className="flex h-[62px] w-[62px] cursor-pointer items-center justify-center rounded-full bg-white/22 text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] ring-1 ring-white/35 backdrop-blur-md transition-all hover:scale-[1.04] active:scale-92"
                   >
                     {playing ? (
-                      <Pause className="h-6 w-6 fill-current" />
+                      <Pause className="h-[26px] w-[26px] fill-current" />
                     ) : (
-                      <Play className="ml-0.5 h-6 w-6 fill-current" />
+                      <Play className="ml-0.5 h-[26px] w-[26px] fill-current" />
                     )}
                   </button>
 
@@ -606,9 +582,9 @@ export function PlayerDock() {
                     type="button"
                     onClick={player.next}
                     aria-label="Next"
-                    className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white transition-all hover:bg-white/10 active:scale-90"
+                    className="flex h-11 w-11 cursor-pointer items-center justify-center text-white transition-transform hover:scale-105 active:scale-90"
                   >
-                    <SkipForward className="h-[22px] w-[22px] fill-current" />
+                    <SkipForward className="h-[24px] w-[24px] fill-current" />
                   </button>
 
                   <button
@@ -627,40 +603,40 @@ export function PlayerDock() {
                         },
                       })
                     }
-                    className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-white/10 active:scale-90"
+                    className="relative -mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-white/10 active:scale-90"
                     style={{
                       color:
                         prefs.audio.repeat !== "off"
                           ? "var(--cadence-accent-highlight, #7DA8F7)"
-                          : "rgba(255,255,255,0.85)",
+                          : "rgba(255,255,255,0.9)",
                     }}
                   >
                     {prefs.audio.repeat === "one" ? (
-                      <Repeat1 className="h-[18px] w-[18px]" />
+                      <Repeat1 className="h-[21px] w-[21px]" />
                     ) : (
-                      <Repeat className="h-[18px] w-[18px]" />
+                      <Repeat className="h-[21px] w-[21px]" />
                     )}
                   </button>
                 </div>
 
-                {/* Bottom Left (Connect Device) & Bottom Right (Up Next) */}
-                <div className="mt-2.5 flex items-center justify-between px-1 pb-1">
+                {/* Bottom Left (Connect Device) & Bottom Right (Up Next) flush with rectangle edges */}
+                <div className="mt-3 flex w-full items-center justify-between pb-1">
                   <button
                     type="button"
                     onClick={() => setActiveSheet((s) => (s === "devices" ? "none" : "devices"))}
                     aria-label="Connect to a device"
-                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-white/75 transition-all hover:bg-white/10 hover:text-white active:scale-90"
+                    className="-ml-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-90"
                   >
-                    <Smartphone className="h-[18px] w-[18px]" />
+                    <Smartphone className="h-[20px] w-[20px]" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setActiveSheet((s) => (s === "queue" ? "none" : "queue"))}
                     aria-label="Up Next queue"
-                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-white/75 transition-all hover:bg-white/10 hover:text-white active:scale-90"
+                    className="-mr-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-90"
                   >
-                    <ListMusic className="h-[18px] w-[18px]" />
+                    <ListMusic className="h-[20px] w-[20px]" />
                   </button>
                 </div>
               </div>
