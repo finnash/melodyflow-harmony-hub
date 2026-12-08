@@ -64,4 +64,7 @@
 - [x] Count searchable catalogue songs; compare with major apps; explain full-catalogue path (licensing assumed solved)
 - [x] Generate 3-4 alternative UI/branding concept images (no app UI change)
 
-- Match Library, Search, Profile and the Now Playing player to the AI Studio design, keeping a lyrics view (waiting on the lyrics reference image).
+## Current design alignment
+- [ ] Restore the artwork-led player and its dedicated full-screen synced lyrics.
+- [ ] Align Library, Search and own/friend Profile with the supplied AI Studio theme and comfortable phone sizing.
+- [ ] Enlarge undersized Home controls and content, then verify phone and desktop navigation and playback.

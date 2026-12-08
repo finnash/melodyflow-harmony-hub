@@ -32,48 +32,23 @@ export function PlayerLyrics(props: LyricsProps & { title: string; artist: strin
   const active = activeLyricIndex(lines, position);
   const start = Math.max(0, active - 1);
   const preview = lines.slice(start, start + 3);
-  const available = lines.length > 0 || !!plain;
+  
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      {compactPill ? (
-        <Dialog.Trigger asChild>
-          <button
-            type="button"
-            disabled={!available}
-            aria-label="Open full lyrics"
-            className="flex h-11 w-full cursor-pointer items-center justify-between rounded-[18px] border border-white/15 bg-white/10 px-4 text-left backdrop-blur-md transition-all hover:bg-white/15 active:scale-[0.985] disabled:opacity-50"
-          >
-            <span className="flex items-center gap-2 text-[13px] font-semibold text-white">
-              <Mic2 className="size-4" style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }} />
-              Lyrics
-            </span>
-            <span className="grid size-7 place-items-center rounded-full bg-white/10 text-white/90">
-              <ArrowUpRight className="size-3.5" />
-            </span>
-          </button>
-        </Dialog.Trigger>
-      ) : (
-      <section className="player-lyrics-preview" aria-label="Lyrics preview">
+      <section className={compactPill ? "player-lyrics-preview py-3" : "player-lyrics-preview"} aria-label="Lyrics preview">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-primary"><Mic2 className="size-4" /><h2 className="font-sans text-[15px] font-bold">Lyrics</h2></div>
-          <Dialog.Trigger asChild>
-            <Button variant="ghost" size="icon" disabled={!available} aria-label="Open full lyrics" title="Open full lyrics" className="size-9 rounded-full border border-hairline text-foreground"><ArrowUpRight /></Button>
-          </Dialog.Trigger>
+          <div className="flex items-center gap-2 text-primary"><Mic2 className="size-4" /><h2 className="text-base font-bold">Lyrics</h2></div>
+          <Dialog.Trigger asChild><Button variant="ghost" size="icon" aria-label="Open full lyrics" title="Open full lyrics" className="size-11 rounded-full text-foreground"><ArrowUpRight className="size-5" /></Button></Dialog.Trigger>
         </div>
-        <div className="player-preview-lines mt-5">
-          {preview.length ? preview.map((line, index) => (
-            <Button key={`${line.time}-${start + index}`} variant="ghost" onClick={() => props.onSeek(line.time)} aria-current={start + index === active ? "true" : undefined} className={cn("player-preview-line h-auto w-full justify-start whitespace-normal rounded-none px-0 py-2 text-left text-[21px] font-bold leading-[1.45] hover:bg-transparent", start + index === active ? "text-foreground" : "text-muted-foreground/70")}>
-              {line.text}
-            </Button>
-          )) : <p className="line-clamp-4 whitespace-pre-line text-[18px] font-semibold leading-8 text-foreground/90">{plain || message}</p>}
-        </div>
-        {available ? <Dialog.Trigger asChild><Button variant="secondary" className="mt-5 rounded-full px-5 text-xs font-semibold">Full lyrics <ArrowUpRight /></Button></Dialog.Trigger> : null}
+        {!compactPill ? <div className="mt-3">
+          {preview.length ? preview.map((line, index) => <Button key={`${line.time}-${start + index}`} variant="ghost" onClick={() => props.onSeek(line.time)} aria-current={start + index === active ? "true" : undefined} className={cn("h-auto w-full justify-start whitespace-normal rounded-none px-0 py-2 text-left text-[21px] font-bold leading-[1.45] hover:bg-transparent", start + index === active ? "text-foreground" : "text-foreground/45")}>{line.text}</Button>) : <p className="line-clamp-3 whitespace-pre-line text-lg font-semibold leading-8 text-foreground/75">{plain || message}</p>}
+        </div> : null}
+        <Dialog.Trigger asChild><Button variant="glass" className="mt-4 rounded-full">Full lyrics <ArrowUpRight /></Button></Dialog.Trigger>
       </section>
-      )}
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-background/90 backdrop-blur-xl" />
-        <Dialog.Content aria-describedby={undefined} className="player-full-lyrics fixed inset-0 z-[61] flex flex-col bg-background outline-none">
+        <Dialog.Content aria-describedby={undefined} className="player-full-lyrics fixed inset-0 z-[61] flex flex-col screen-player text-foreground outline-none">
           <header className="mx-auto flex w-full max-w-3xl shrink-0 items-center gap-4 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] md:px-8">
             <Dialog.Close asChild><Button variant="ghost" size="icon" aria-label="Close full lyrics" title="Back to player" className="size-11 shrink-0 rounded-full border border-hairline"><ChevronDown className="size-5" /></Button></Dialog.Close>
             <div className="min-w-0"><Dialog.Title className="truncate font-sans text-[16px] font-bold">{title}</Dialog.Title><p className="mt-1 truncate text-[12px] text-muted-foreground">{artist}</p></div>
