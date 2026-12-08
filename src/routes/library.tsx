@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -28,7 +28,6 @@ import {
   usePrefs,
   type CustomPlaylist,
 } from "@/lib/store";
-import { CadenceMark } from "@/components/CadenceMark";
 
 export const Route = createFileRoute("/library")({
   head: () => ({
@@ -227,37 +226,12 @@ function LibraryPage() {
       {/* Fixed themed background matching app theme */}
       <div aria-hidden="true" className="screen-home pointer-events-none fixed inset-0 z-0" />
 
-      {/* Top App Bar (Cadence logo + Search + Avatar) */}
+      {/* Library Sub-Header (Your Library + Add Song + Create Playlist) */}
       <header
-        className={`relative z-20 flex shrink-0 items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1.5 transition-all duration-200 ${
+        className={`relative z-20 flex shrink-0 items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 transition-all duration-200 ${
           isScrolled ? "border-b border-white/8 bg-black/22 backdrop-blur-md" : ""
         }`}
       >
-        <CadenceMark size={26} />
-        <div className="flex items-center gap-2.5">
-          <Link
-            to="/search"
-            aria-label="Search Cadence"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
-          >
-            <Search className="h-[19px] w-[19px] stroke-[2.1]" />
-          </Link>
-          <Link
-            to="/profile"
-            aria-label="Open profile"
-            className="h-8 w-8 overflow-hidden rounded-full ring-1 ring-white/30 transition-all hover:ring-white/60 active:scale-90"
-          >
-            <img
-              src="/assets/cadence/user-avatar.png"
-              alt="Profile"
-              className="h-full w-full object-cover"
-            />
-          </Link>
-        </div>
-      </header>
-
-      {/* Library Sub-Header (Your Library + Add Song + Create Playlist) */}
-      <div className="relative z-10 flex shrink-0 items-center justify-between px-4 pt-1 pb-2">
         {activePlaylist ? (
           <button
             type="button"
@@ -317,7 +291,7 @@ function LibraryPage() {
             </button>
           ) : null}
         </div>
-      </div>
+      </header>
 
       {/* Toast Banner */}
       {toast ? (
