@@ -233,6 +233,13 @@ export function renameCustomPlaylist(id: string, nextName: string) {
   });
 }
 
+export function deleteCustomPlaylist(id: string) {
+  const { playlists = [] } = getPrefs();
+  setPrefs({
+    playlists: playlists.filter((pl) => pl.id !== id),
+  });
+}
+
 export function toggleTrackInPlaylist(playlistId: string, track: Track) {
   const { playlists = [] } = getPrefs();
   let added = false;
