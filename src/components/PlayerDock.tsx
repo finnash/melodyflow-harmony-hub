@@ -335,10 +335,10 @@ export function PlayerDock() {
                 </button>
               </header>
 
-              {/* Full-Screen Scrollable Synced Lyrics */}
+              {/* Full-Screen Scrollable Synced Lyrics — larger & centered */}
               <div
                 ref={fullLyricsScrollRef}
-                className="no-scrollbar flex-1 space-y-5 overflow-y-auto py-3 pr-1"
+                className="no-scrollbar flex-1 space-y-6 overflow-y-auto px-3 py-4 text-center"
               >
                 {timedLyrics.length ? (
                   timedLyrics.map((line, i) => {
@@ -350,9 +350,9 @@ export function PlayerDock() {
                         type="button"
                         onClick={() => player.seek(line.time)}
                         className={cn(
-                          "font-display block w-full cursor-pointer text-left text-[22px] font-bold leading-[1.32] transition-all active:scale-[0.99]",
+                          "font-display block w-full cursor-pointer text-center text-[25px] font-bold leading-[1.35] transition-all active:scale-[0.99]",
                           isActive
-                            ? "scale-[1.01] opacity-100"
+                            ? "scale-[1.03] opacity-100"
                             : isPast
                               ? "text-white/35 hover:text-white/70"
                               : "text-white/70 hover:text-white",
@@ -371,13 +371,13 @@ export function PlayerDock() {
                   plainLines.map((line, i) => (
                     <p
                       key={`plain-${i}`}
-                      className="font-display text-[20px] font-semibold leading-[1.4] text-white/85"
+                      className="font-display text-center text-[22px] font-semibold leading-[1.42] text-white/85"
                     >
                       {line}
                     </p>
                   ))
                 ) : (
-                  <p className="font-display text-[18px] text-white/70">
+                  <p className="font-display text-center text-[20px] text-white/70">
                     {lyricsMessage || "Lyrics unavailable for this track."}
                   </p>
                 )}
@@ -391,10 +391,10 @@ export function PlayerDock() {
               </div>
             </div>
           ) : (
-            /* Standard Player Layout — Unified Invisible Rectangle (px-6) */
-            <div className="relative z-10 mx-auto flex h-full w-full max-w-[440px] flex-col justify-between px-6 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(1.1rem,env(safe-area-inset-bottom))]">
-              {/* Red Rectangle: ChevronDown flush left, Title + Artist center, 3-dot flush right */}
-              <header className="flex w-full shrink-0 items-center justify-between pt-1">
+            /* Standard Player Layout — Unified Invisible Rectangle (px-7, generous top/bottom) */
+            <div className="relative z-10 mx-auto flex h-full w-full max-w-[440px] flex-col justify-between px-7 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+              {/* Red Rectangle: compact header with ChevronDown flush left, Title + Artist center, 3-dot flush right */}
+              <header className="flex w-full shrink-0 items-center justify-between">
                 <button
                   type="button"
                   onClick={() => {
@@ -404,16 +404,16 @@ export function PlayerDock() {
                   }}
                   title="Close player"
                   aria-label="Close"
-                  className="-ml-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
+                  className="-ml-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
                 >
-                  <ChevronDown className="h-[22px] w-[22px]" />
+                  <ChevronDown className="h-[21px] w-[21px]" />
                 </button>
 
                 <div className="min-w-0 flex-1 px-2 text-center">
-                  <p className="truncate text-[14.5px] font-semibold leading-tight text-white">
+                  <p className="truncate text-[14px] font-semibold leading-tight text-white">
                     {current.title}
                   </p>
-                  <p className="mt-0.5 truncate text-[12px] font-normal leading-tight text-white/75">
+                  <p className="mt-0.5 truncate text-[11.5px] font-normal leading-tight text-white/75">
                     {current.artist}
                   </p>
                 </div>
@@ -422,9 +422,9 @@ export function PlayerDock() {
                   type="button"
                   onClick={() => setActiveSheet((s) => (s === "options" ? "none" : "options"))}
                   aria-label="Song options"
-                  className="-mr-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
+                  className="-mr-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/95 transition-all hover:bg-white/10 active:scale-90"
                 >
-                  <MoreHorizontal className="h-[22px] w-[22px]" />
+                  <MoreHorizontal className="h-[21px] w-[21px]" />
                 </button>
               </header>
 
@@ -438,12 +438,12 @@ export function PlayerDock() {
                 </div>
               ) : null}
 
-              {/* Album Artwork — centered inside the white rectangle */}
+              {/* Album Artwork — proportioned to match Image 2 rectangle */}
               <div className="flex w-full shrink-0 items-center justify-center py-2">
                 <motion.div
                   animate={{ scale: playing ? 1 : 0.96 }}
                   transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                  className="aspect-square w-[min(70vw,270px)] max-h-[34dvh] overflow-hidden rounded-[22px] shadow-[0_18px_38px_rgba(0,0,0,0.42)] ring-1 ring-white/20"
+                  className="aspect-square w-[86%] max-w-[310px] max-h-[40dvh] overflow-hidden rounded-[22px] shadow-[0_18px_40px_rgba(0,0,0,0.45)] ring-1 ring-white/20"
                 >
                   <img
                     src={current.image}
@@ -455,7 +455,7 @@ export function PlayerDock() {
                 </motion.div>
               </div>
 
-              {/* Yellow Rectangle: Lyrics span full width from left margin to right margin */}
+              {/* Yellow Rectangle: Larger Lyrics spanning full width from left margin to right margin */}
               <div
                 aria-label="Synchronized lyrics"
                 onTouchStart={(e) => {
@@ -471,7 +471,7 @@ export function PlayerDock() {
                 }}
                 className="flex min-h-0 w-full flex-1 flex-col justify-center overflow-hidden py-1"
               >
-                <div className="flex w-full flex-col justify-center gap-2 overflow-hidden">
+                <div className="flex w-full flex-col justify-center gap-2.5 overflow-hidden">
                   {timedLyrics.length ? (
                     <AnimatePresence mode="popLayout" initial={false}>
                       {visibleLyrics.map((line, offset) => {
@@ -483,17 +483,17 @@ export function PlayerDock() {
                             layout
                             type="button"
                             initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: isActive ? 1 : isNext ? 0.7 : 0.38, y: 0 }}
+                            animate={{ opacity: isActive ? 1 : isNext ? 0.72 : 0.4, y: 0 }}
                             exit={{ opacity: 0, y: -10 }}
                             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                             onClick={() => player.seek(line.time)}
                             className={cn(
                               "font-display w-full cursor-pointer text-left transition-colors hover:opacity-100 active:scale-[0.985]",
                               isActive
-                                ? "text-[21px] font-bold leading-[1.2] tracking-tight text-white"
+                                ? "text-[24px] font-bold leading-[1.22] tracking-tight text-white"
                                 : isNext
-                                  ? "text-[16px] font-medium leading-[1.26] text-white"
-                                  : "text-[14.5px] font-medium leading-[1.26] text-white",
+                                  ? "text-[17.5px] font-medium leading-[1.28] text-white"
+                                  : "text-[16px] font-medium leading-[1.28] text-white",
                             )}
                           >
                             {line.text}
@@ -505,7 +505,7 @@ export function PlayerDock() {
                     <button
                       type="button"
                       onClick={() => setLyricsExpanded(true)}
-                      className="font-display line-clamp-3 w-full cursor-pointer text-left text-[16px] font-medium leading-[1.35] text-white/80"
+                      className="font-display line-clamp-3 w-full cursor-pointer text-left text-[18px] font-medium leading-[1.38] text-white/85"
                     >
                       {lyrics || lyricsMessage || "Lyrics unavailable for this track."}
                     </button>
