@@ -384,7 +384,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // the single audio source so effects and queue state never run twice.
   useEffect(() => {
     if (!state.current || !isNativeAndroid()) return;
-    void updateNativeMedia({ title: state.current.title, artist: state.current.artist, artwork: state.current.image, playing: state.playing });
+    void updateNativeMedia(state.current.title, state.current.artist, state.playing);
   }, [state.current, state.playing]);
 
   useEffect(() => {

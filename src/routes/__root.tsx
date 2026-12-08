@@ -22,7 +22,6 @@ import { TouchSoundBridge } from "../components/TouchSoundBridge";
 import { AmbientArtwork } from "../components/AmbientArtwork";
 import { LaunchScreen } from "../components/LaunchScreen";
 import { PlaybackActivityBridge } from "../components/PlaybackActivityBridge";
-import { useCadenceViewport } from "../design-system/responsive";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -149,15 +148,6 @@ function RootComponent() {
   const publicStandalone = pathname.startsWith("/s/") || ["/download", "/privacy", "/terms"].includes(pathname);
   const chrome = !publicStandalone && !["/welcome", "/auth", "/auth-callback", "/forgot-password", "/reset-password", "/onboarding"].includes(pathname);
   const animatedLaunch = !publicStandalone;
-  const viewport = useCadenceViewport();
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset["deviceTier"] = viewport.tier;
-    for (const [key, value] of Object.entries(viewport.cssVars)) {
-      root.style.setProperty(key, value);
-    }
-  }, [viewport]);
 
   useEffect(() => {
     void registerOfflineSupport();
