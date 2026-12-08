@@ -19,6 +19,8 @@ const SPLASH_BARS: { id: string; x: number; y: number; h: number; delay: number;
   { id: "c8b", x: 86.5, y: 62, h: 13, delay: 0.67, oy: 62 },
 ];
 
+const WORDMARK = "Cadence".split("");
+
 /**
  * Minimal brand-only launch screen per cadence-design-spec.md §4.1:
  * concentric ripples + sequential 13-bar waveform rise + letter-by-letter reveal.
@@ -103,6 +105,18 @@ export function LaunchScreen({ enabled }: { enabled: boolean }) {
         </svg>
       </div>
 
+      {/* Letter-by-letter wordmark reveal */}
+      <div className="mt-5 flex items-center font-sans text-[26px] font-bold tracking-[-0.02em] text-[#F4F6FA]">
+        {WORDMARK.map((ch, idx) => (
+          <span
+            key={idx}
+            className="cadence-splash-letter inline-block"
+            style={{ animationDelay: `${0.88 + idx * 0.055}s` }}
+          >
+            {ch}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

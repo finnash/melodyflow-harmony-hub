@@ -121,9 +121,6 @@ export function applyThemeTokens(p: Prefs, artworkTintHex = "#4E8EE9") {
   const s = root.style;
   s.setProperty("--cadence-home-bg", resolved.theme.homeBackground);
   s.setProperty("--cadence-player-bg", resolved.theme.playerBackground);
-  s.setProperty("--cadence-lyric-bg", resolved.theme.lyricPlayerBackground);
-  s.setProperty("--cadence-lyric-accent", resolved.theme.lyricAccentText);
-  s.setProperty("--cadence-lyric-play-bg", resolved.theme.lyricPlayButtonBackground);
   s.setProperty("--cadence-artist-bg", resolved.theme.artistBackground);
   s.setProperty("--cadence-mini-bg", resolved.theme.miniPlayerBackground);
   s.setProperty("--cadence-mini-border", resolved.theme.miniPlayerBorder);
