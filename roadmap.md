@@ -63,3 +63,5 @@
 ## Requested Dec 6
 - [x] Count searchable catalogue songs; compare with major apps; explain full-catalogue path (licensing assumed solved)
 - [x] Generate 3-4 alternative UI/branding concept images (no app UI change)
+
+- Match Library, Search, Profile and the Now Playing player to the AI Studio design, keeping a lyrics view (waiting on the lyrics reference image).
