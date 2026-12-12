@@ -29,6 +29,7 @@ type PlayerState = {
 
 type PlayerApi = PlayerState & {
   playQueue: (tracks: Track[], startIndex?: number, startAt?: number) => void;
+  playFromSearch: (track: Track, queryHint?: string) => void;
   toggle: () => void;
   pause: () => void;
   next: () => void;
@@ -85,6 +86,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const completionRecordedRef = useRef<string | null>(null);
   const radioFetchingRef = useRef(false);
   const radioSeedRef = useRef<string | null>(null);
+  const searchQueryHintRef = useRef<string>("");
   const graphRef = useRef<{
     ctx: AudioContext;
     bass: BiquadFilterNode;
@@ -318,6 +320,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (tracks: Track[], startIndex = 0, startAt = 0) => {
       const playable = tracks.filter((t) => t.url);
       if (!playable.length) return;
+      searchQueryHintRef.current = "";
       const audio = getPrefs().audio;
       const first = playable[startIndex] ?? playable[0];
       if (!first) return;
@@ -327,6 +330,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const index = ordered.findIndex((t) => t.id === first.id);
       setState((s) => ({ ...s, queue: ordered, index }));
       load(first, true, startAt);
+    },
+    [load],
+  );
+
+  /** Play a single searched song and let the Vibe/Interest Radio populate Up Next (never keyword duplicates). */
+  const playFromSearch = useCallback(
+    (track: Track, queryHint = "") => {
+      if (!track.url) return;
+      searchQueryHintRef.current = queryHint.trim();
+      radioSeedRef.current = null;
+      setState((s) => ({ ...s, queue: [track], index: 0 }));
+      load(track, true, 0);
     },
     [load],
   );
@@ -354,11 +369,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     void radioFn({
       data: {
         trackId: cur.id,
+        trackTitle: cur.title,
+        ...(cur.album ? { trackAlbum: cur.album } : {}),
+        ...(cur.duration ? { trackDuration: cur.duration } : {}),
         artist: cur.artist,
         ...(cur.artistId ? { artistId: cur.artistId } : {}),
         ...(cur.language ? { language: cur.language } : {}),
+        ...(searchQueryHintRef.current ? { queryHint: searchQueryHintRef.current } : {}),
         excludeIds,
         seedArtists: profile.topArtists.slice(0, 5),
+        userTags: p.tags.slice(0, 8),
       },
     })
       .then((more) => {
@@ -494,6 +514,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       playQueue,
+      playFromSearch,
       toggle,
       pause,
       next,
@@ -501,7 +522,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       seek,
       setExpanded: (open: boolean) => setState((s) => ({ ...s, expanded: open })),
     }),
-    [state, playQueue, toggle, pause, next, prev, seek],
+    [state, playQueue, playFromSearch, toggle, pause, next, prev, seek],
   );
 
   return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>;

@@ -212,9 +212,9 @@ function SearchPage() {
         <section className="mt-6">
           <p className="eyebrow">Songs</p>
           <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] divide-y divide-hairline md:grid-cols-[repeat(2,minmax(0,1fr))] md:gap-x-8 md:divide-y-0">
-            {combinedTracks.map((track, i) => (
+            {combinedTracks.map((track) => (
               <li key={track.id}>
-                <TrackRow track={track} onPlay={() => player.playQueue(combinedTracks, i)} />
+                <TrackRow track={track} onPlay={() => player.playFromSearch(track, q)} />
               </li>
             ))}
           </ul>

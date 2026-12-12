@@ -312,3 +312,128 @@ export function madeForYou(sections: Section[], prefs: Prefs): Track[] {
   }
   return mixed.slice(0, 24);
 }
+
+// ---- Sonic Mood / Tempo Vibe Classifier & Anti-Title-Duplication ------------
+
+export type VibeTempo = "slow" | "rhythmic" | "energetic";
+
+export type VibeProfile = {
+  tempo: VibeTempo;
+  energy: number; // 0.0 (slow/acoustic) .. 1.0 (energetic/party/dance)
+  moods: string[];
+};
+
+const SLOW_KEYWORDS =
+  /\b(slow|slowed|lofi|lo-fi|acoustic|unplugged|reprise|soulful|ghazal|sufi|sad|heartbreak|rain|ambient|soft|sleep|ballad|melody|piano|guitar|khamosh|tanhai|dil|ishq|pyaar|romantic)\b/i;
+const ENERGETIC_KEYWORDS =
+  /\b(party|dance|club|dj|remix|mashup|edm|bass|workout|gym|bhangra|rap|hip[\s-]?hop|trap|banger|anthem|pop|beat|upbeat|energetic|high|fast|turbo|rock|electro|house|groove|disco|item)\b/i;
+const RHYTHMIC_KEYWORDS =
+  /\b(rhythmic|chill|vibe|vibes|indie|r&b|rnb|groove|smooth|late[\s-]?night|drive|synth|dreamy|afro|latin|jazz|soul)\b/i;
+
+export function normalizeSongTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
+    .replace(/\b(unplugged|reprise|acoustic|slowed|reverb|lofi|lo-fi|remix|mashup|cover|live|version|instrumental|karaoke|official|video|audio)\b/gi, " ")
+    .replace(/[^a-z0-9\u0900-\u097F\u0A00-\u0A7F]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * True if two tracks share the same core song title (prevents queuing 10
+ * versions/remixes/reprises of "XYZ" after searching for "XYZ").
+ */
+export function isSameSongTitle(titleA: string, titleB: string): boolean {
+  const a = normalizeSongTitle(titleA);
+  const b = normalizeSongTitle(titleB);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a))) return true;
+  const wordsA = a.split(" ").filter((w) => w.length >= 3);
+  const wordsB = new Set(b.split(" ").filter((w) => w.length >= 3));
+  if (wordsA.length >= 2 && wordsB.size >= 2) {
+    const overlap = wordsA.filter((w) => wordsB.has(w)).length;
+    if (overlap / Math.min(wordsA.length, wordsB.size) >= 0.75) return true;
+  }
+  return false;
+}
+
+export function classifyVibe(
+  input: { title?: string; album?: string; artist?: string; duration?: number },
+  queryHint = "",
+): VibeProfile {
+  const text = `${input.title ?? ""} ${input.album ?? ""} ${queryHint}`.toLowerCase();
+  const dur = input.duration ?? 0;
+
+  let energy = 0.5;
+  const moods = new Set<string>();
+
+  if (SLOW_KEYWORDS.test(text)) {
+    energy -= 0.28;
+    moods.add("slow");
+    if (/romantic|love|ishq|pyaar|dil/i.test(text)) moods.add("romantic");
+    if (/sad|heartbreak|tanhai|reprise/i.test(text)) moods.add("sad");
+    if (/lofi|lo-fi|acoustic|unplugged|rain|ambient/i.test(text)) moods.add("chill");
+  }
+  if (ENERGETIC_KEYWORDS.test(text)) {
+    energy += 0.32;
+    moods.add("energetic");
+    if (/party|club|dj|dance|disco|bhangra/i.test(text)) moods.add("party");
+    if (/rap|hip[\s-]?hop|trap|bass/i.test(text)) moods.add("hiphop");
+    if (/remix|mashup|mix/i.test(text)) moods.add("mixed");
+  }
+  if (RHYTHMIC_KEYWORDS.test(text)) {
+    moods.add("rhythmic");
+    if (/chill|night|drive|dreamy/i.test(text)) {
+      energy -= 0.08;
+      moods.add("chill");
+    }
+  }
+
+  // Duration cue: longer 4.5+ min Bollywood/indie ballads skew slower; crisp 2.5-3.5m skew rhythmic/energetic
+  if (dur >= 265) energy -= 0.1;
+  else if (dur > 90 && dur <= 205) energy += 0.08;
+
+  energy = Math.max(0.05, Math.min(0.95, energy));
+  const tempo: VibeTempo =
+    energy <= 0.38 ? "slow" : energy >= 0.65 ? "energetic" : "rhythmic";
+
+  if (moods.size === 0) moods.add(tempo);
+
+  return { tempo, energy, moods: [...moods] };
+}
+
+export function vibeSearchQueries(vibe: VibeProfile, language: string): string[] {
+  const lang = language || "hindi";
+  if (vibe.tempo === "slow") {
+    return [
+      `soulful slow romantic ${lang} songs`,
+      `acoustic unplugged chill ${lang}`,
+      `soft melodious ${lang} hits`,
+    ];
+  }
+  if (vibe.tempo === "energetic") {
+    return [
+      `energetic dance party ${lang} hits`,
+      `upbeat club mix ${lang} songs`,
+      `high energy workout ${lang} bangers`,
+    ];
+  }
+  return [
+    `smooth rhythmic groove ${lang} songs`,
+    `chill late night drive ${lang}`,
+    `trending melody ${lang} hits`,
+  ];
+}
+
+export function vibeSimilarityScore(seedVibe: VibeProfile, candidate: Track): number {
+  const candVibe = classifyVibe(candidate);
+  const energyDist = Math.abs(seedVibe.energy - candVibe.energy);
+  let score = (1 - energyDist) * 6; // +6 exact energy match, ~0 opposite
+  if (seedVibe.tempo === candVibe.tempo) score += 3.5;
+  const moodOverlap = candVibe.moods.filter((m) => seedVibe.moods.includes(m)).length;
+  score += moodOverlap * 2;
+  return score;
+}
+
