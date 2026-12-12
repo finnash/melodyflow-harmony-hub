@@ -594,3 +594,9 @@
   .player-details { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .player-artwork { transition: none; } }
+
+/* Account surfaces use the same music-first theme, with official Google branding. */
+:root { --google-background: #131314; --google-border: #8E918F; --google-foreground: #E3E3E3; }
+.auth-screen { background: radial-gradient(ellipse at 50% 0%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 58%), var(--background); color: var(--foreground); }
+.google-sign-in { background: var(--google-background); border: 1px solid var(--google-border); color: var(--google-foreground); font-family: "Google Sans", var(--font-sans); font-size: 14px; font-weight: 500; line-height: 20px; padding-inline: 12px; }
+.google-sign-in:hover { background: var(--google-background); color: var(--google-foreground); opacity: .9; }

@@ -37,6 +37,8 @@ export const Route = createFileRoute("/library")({
         name: "description",
         content: "Your playlists, saved songs, and albums on Cadence.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { property: "og:title", content: "Your Library on Cadence" },
       { property: "og:description", content: "Playlists and saved songs, one tap from playing." },
     ],
@@ -223,14 +225,15 @@ function LibraryPage() {
       .slice(0, 30);
   }, [catalogTracks, songSearch]);
 
-  const handleCreatePlaylist = (e: React.FormEvent) => {
+  const handleCreatePlaylist = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newPlName.trim();
     if (!trimmed) return;
     const initialTracks = newPlTrackIds
       .map((id) => catalogTracks.find((t) => t.id === id))
       .filter((t): t is Track => Boolean(t));
-    const created = createCustomPlaylist(trimmed, initialTracks[0]);
+    const created = await createCustomPlaylist(trimmed, initialTracks[0]);
+    if (!created) return;
     if (created && initialTracks.length > 1) {
       for (const t of initialTracks.slice(1)) {
         toggleTrackInPlaylist(created.id, t);

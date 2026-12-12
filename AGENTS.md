@@ -22,3 +22,6 @@ The public version log is sourced from one curated release list and records only
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+Playlist creation validates the current account centrally; guest likes stay device-local, so every entry point applies the same account rule.
+Android OAuth returns through a verified HTTPS app link bound to a ten-minute native nonce; never use custom-scheme token links or log sign-in URLs.

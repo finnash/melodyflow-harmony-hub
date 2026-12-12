@@ -847,10 +847,11 @@ export function PlayerDock() {
                 </div>
                 <form
                   className="mt-3 flex gap-2"
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
                     if (!newPlaylistName.trim()) return;
-                    createCustomPlaylist(newPlaylistName, current);
+                    const created = await createCustomPlaylist(newPlaylistName, current);
+                    if (!created) return;
                     setNewPlaylistName("");
                   }}
                 >

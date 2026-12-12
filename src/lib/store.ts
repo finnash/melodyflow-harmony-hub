@@ -2,6 +2,8 @@
 // here is shared between users — each install keeps its own taste profile.
 import { useCallback, useEffect, useState } from "react";
 import type { Track } from "./music";
+import { supabase } from "@/integrations/supabase/client";
+import { canCreatePlaylist, toggleLikedTrack } from "./account-rules";
 import type { AccentId, ThemeId } from "@/design-system/tokens";
 import { resolveCadenceTheme } from "@/design-system/themeEngine";
 
@@ -202,7 +204,7 @@ export function toggleLibrary(track: Track) {
   const { library } = getPrefs();
   const exists = library.some((t) => t.id === track.id);
   setPrefs({
-    library: exists ? library.filter((t) => t.id !== track.id) : [track, ...library].slice(0, 300),
+    library: toggleLikedTrack(library, track),
   });
   return !exists;
 }
@@ -250,7 +252,12 @@ export function renameLikedLibrary(nextName: string) {
   setPrefs({ likedName: trimmed });
 }
 
-export function createCustomPlaylist(name: string, initialTrack?: Track): CustomPlaylist | null {
+export async function createCustomPlaylist(name: string, initialTrack?: Track): Promise<CustomPlaylist | null> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !canCreatePlaylist(data.user?.id)) {
+    window.dispatchEvent(new Event("cadence:playlist-signin"));
+    return null;
+  }
   const trimmed = name.trim();
   if (!trimmed) return null;
   const { playlists = [] } = getPrefs();

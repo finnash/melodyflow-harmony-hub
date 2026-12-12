@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["standalone", "fullscreen"],
   "orientation": "portrait",
-  "background_color": "#191713",
-  "theme_color": "#191713",
+  "background_color": "#1C2534",
+  "theme_color": "#1C2534",
   "categories": ["music", "entertainment"],
   "icons": [
     {

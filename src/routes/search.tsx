@@ -1171,11 +1171,12 @@ function ExplorePage() {
 
             {/* Quick create playlist inline */}
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 const name = quickPlName.trim();
                 if (!name) return;
-                createCustomPlaylist(name, pickerTrack);
+                const created = await createCustomPlaylist(name, pickerTrack);
+                if (!created) return;
                 setQuickPlName("");
                 setPickerTrack(null);
                 showToast(`Created "${name}" & added song`);
