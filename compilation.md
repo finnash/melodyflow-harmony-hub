@@ -240,3 +240,16 @@ The shell loads the published website. Publish the web changes, reopen the app o
 ### `google-services.json not found`
 
 The current build logs this as informational because native push notifications are not enabled. It does not block the current release APK. Add the file only when a future push-notification feature is deliberately configured, and keep its setup documented with that release.
+
+## Account and icon update, 12 December 2026
+
+The next release is `versionName "3.1.0"`, `versionCode 4`. Publish the website for the new account screens and playlist rules. Rebuild the signed APK for the new launcher icon, Browser plugin, and verified sign-in return link. Do not decompile an APK.
+
+1. Pull the updated source on your build computer, run `bun install --frozen-lockfile`, then `bun run android:sync`.
+2. Publish the website before testing the signed release. Keep the original package and signing key.
+3. Build the release in Android Studio and install it over the previous APK.
+4. Android verifies `https://melodyflow-harmony-hub.lovable.app/.well-known/assetlinks.json` against the original signing certificate. A debug key will not verify. In Android settings, allow Cadence to open supported links.
+5. In the app, choose Google, finish in the secure browser, and tap **Open Cadence**. The app consumes a request-bound return link and opens your profile. Email sign-in stays inside the app.
+6. Test sign out, sign back in, and guest likes. Creating a playlist while signed out must open sign-in without creating the playlist. Likes remain on that device.
+
+Google account completion, Android link verification and updating an installed APK require a physical phone. Browser checks cannot prove those steps. If a custom domain is connected later, update the Android host and its asset-links file before the next native release.

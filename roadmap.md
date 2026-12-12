@@ -68,3 +68,9 @@
 - [ ] Restore the artwork-led player and its dedicated full-screen synced lyrics.
 - [ ] Align Library, Search and own/friend Profile with the supplied AI Studio theme and comfortable phone sizing.
 - [ ] Enlarge undersized Home controls and content, then verify phone and desktop navigation and playback.
+
+## Account and Android update, 12 December
+- [ ] Refresh sign-in with the current logo and theme, including Google and email.
+- [ ] Add verified Android sign-in return links and validate web account flow.
+- [ ] Preserve guest likes and require sign-in for playlist creation everywhere.
+- [ ] Replace launcher and web icons and document publish versus APK rebuild.

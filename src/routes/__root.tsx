@@ -24,6 +24,7 @@ import { LaunchScreen } from "../components/LaunchScreen";
 import { PlaybackActivityBridge } from "../components/PlaybackActivityBridge";
 import { useCadenceViewport } from "../design-system/responsive";
 import { supabase } from "@/integrations/supabase/client";
+import { NativeAuthBridge } from "@/components/NativeAuthBridge";
 
 function NotFoundComponent() {
   return (
@@ -113,7 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Google+Sans:wght@500&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap",
       },
       { rel: "preconnect", href: "https://c.saavncdn.com" },
       { rel: "preconnect", href: "https://aac.saavncdn.com" },
@@ -147,8 +148,8 @@ function RootComponent() {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const publicStandalone = pathname.startsWith("/s/") || ["/download", "/privacy", "/terms"].includes(pathname);
-  const chrome = !publicStandalone && !["/welcome", "/auth", "/auth-callback", "/forgot-password", "/reset-password", "/onboarding"].includes(pathname);
-  const animatedLaunch = !publicStandalone;
+  const chrome = !publicStandalone && !["/welcome", "/auth", "/auth-callback", "/auth-return", "/forgot-password", "/reset-password", "/onboarding"].includes(pathname);
+  const animatedLaunch = !publicStandalone && !pathname.startsWith("/auth");
   const viewport = useCadenceViewport();
 
   useEffect(() => {
@@ -161,18 +162,21 @@ function RootComponent() {
 
   useEffect(() => {
     void registerOfflineSupport();
+    const playlistSignIn = () => { void router.navigate({ to: "/auth" }); };
+    window.addEventListener("cadence:playlist-signin", playlistSignIn);
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       void queryClient.invalidateQueries({ queryKey: ["home-session"] });
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });
-    return () => data.subscription.unsubscribe();
-  }, [queryClient]);
+    return () => { data.subscription.unsubscribe(); window.removeEventListener("cadence:playlist-signin", playlistSignIn); };
+  }, [queryClient, router]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <PlayerProvider>
+        <NativeAuthBridge />
         <PlaybackActivityBridge />
         <LaunchScreen enabled={animatedLaunch} />
         <SocialPresenceBridge />
