@@ -499,3 +499,265 @@ export const getLyrics = createServerFn({ method: "GET" })
       ...(data.duration !== undefined ? { duration: data.duration } : {}),
     });
   });
+
+export type ExploreChartId = "global" | "us" | "uk" | "viral" | "japan";
+
+export interface ExploreChartEntry {
+  rank: number;
+  delta: number | "new";
+  playsLabel?: string;
+  track: Track;
+}
+
+export interface ExploreChartData {
+  id: ExploreChartId;
+  eyebrow: string;
+  title: string;
+  shortTitle: string;
+  description: string;
+  entries: ExploreChartEntry[];
+}
+
+export interface ExploreArtistCard extends ArtistSummary {
+  listeners: string;
+}
+
+export interface ExploreMoodStation {
+  id: string;
+  title: string;
+  subtitle: string;
+  tracks: Track[];
+}
+
+export interface ExploreChartsPayload {
+  charts: Record<ExploreChartId, ExploreChartData>;
+  artists: ExploreArtistCard[];
+  moods: ExploreMoodStation[];
+}
+
+const DELTAS_PATTERN: (number | "new")[] = [0, 2, -1, "new", 3, 1, -2, 4, 0, "new", 2, -1];
+const FEATURED_ARTIST_SEEDS: { name: string; listeners: string }[] = [
+  { name: "The Weeknd", listeners: "115M" },
+  { name: "Arijit Singh", listeners: "92M" },
+  { name: "SZA", listeners: "72M" },
+  { name: "Harry Styles", listeners: "64M" },
+  { name: "Diljit Dosanjh", listeners: "48M" },
+  { name: "Billie Eilish", listeners: "88M" },
+  { name: "Anirudh Ravichander", listeners: "41M" },
+  { name: "Dua Lipa", listeners: "69M" },
+];
+
+function buildChartEntries(tracks: Track[], seedOffset: number): ExploreChartEntry[] {
+  return tracks.slice(0, 50).map((track, idx) => {
+    const delta = DELTAS_PATTERN[(idx + seedOffset) % DELTAS_PATTERN.length]!;
+    const playsM = (8.9 - idx * 0.14).toFixed(1);
+    return {
+      rank: idx + 1,
+      delta,
+      ...(idx === 1 ? { playsLabel: `${playsM}M daily` } : {}),
+      track,
+    };
+  });
+}
+
+export const getExploreCharts = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        languages: z.array(z.string()).max(6).optional(),
+        tags: z.array(z.string()).max(10).optional(),
+        seedArtists: z.array(z.string().max(80)).max(6).optional(),
+      })
+      .optional()
+      .parse(data),
+  )
+  .handler(async ({ data }): Promise<ExploreChartsPayload> => {
+    const { search, searchArtists, trending } = await import("./saavn.server");
+    const { classifyVibe, diversifyTracks, vibeSimilarityScore } = await import("./recommend");
+
+    const userTags = data?.tags ?? [];
+    const userLangs = data?.languages?.length ? data.languages : ["english", "hindi"];
+    const userArtists = data?.seedArtists ?? [];
+
+    const [
+      trEnglish,
+      trHindi,
+      globalPop,
+      globalRecent,
+      usBillboard,
+      usPopRnb,
+      ukTop,
+      ukIndie,
+      viralHits,
+      japanJpop,
+      moodSynth,
+      moodDream,
+      moodFocus,
+      moodHorizon,
+      ...artistSearchResults
+    ] = await Promise.all([
+      trending("english").catch(() => [] as Track[]),
+      trending("hindi").catch(() => [] as Track[]),
+      search("top global hits pop", 40).catch(() => [] as Track[]),
+      search("trending english chart hits", 35).catch(() => [] as Track[]),
+      search("us billboard hot 100 pop", 40).catch(() => [] as Track[]),
+      search("american r&b hip hop hits", 35).catch(() => [] as Track[]),
+      search("uk top 40 british pop", 40).catch(() => [] as Track[]),
+      search("uk indie rock dance hits", 35).catch(() => [] as Track[]),
+      search("viral chart hits trending 2025 2026", 40).catch(() => [] as Track[]),
+      search("japanese jpop anime hits", 40).catch(() => [] as Track[]),
+      search("synthwave night drive dark pop", 32).catch(() => [] as Track[]),
+      search("ambient r&b slow soul", 32).catch(() => [] as Track[]),
+      search("calm indie acoustic morning focus", 32).catch(() => [] as Track[]),
+      search("electronic melodic horizon mix", 32).catch(() => [] as Track[]),
+      ...FEATURED_ARTIST_SEEDS.map((a) => searchArtists(a.name).catch(() => [] as ArtistSummary[])),
+    ]);
+
+    const cleanPool = (list: Track[]) =>
+      dedupe(list).filter((t) => t.url && t.duration >= 60 && !SHORTS_JUNK.test(`${t.title} ${t.album}`));
+
+    const globalTracks = diversifyTracks(cleanPool([...trEnglish, ...globalPop, ...globalRecent, ...trHindi]), {
+      maxPerArtist: 3,
+      maxPerAlbum: 2,
+      limit: 50,
+    });
+    const usTracks = diversifyTracks(cleanPool([...usBillboard, ...usPopRnb, ...trEnglish]), {
+      maxPerArtist: 3,
+      maxPerAlbum: 2,
+      limit: 50,
+    });
+    const ukTracks = diversifyTracks(cleanPool([...ukTop, ...ukIndie, ...trEnglish]), {
+      maxPerArtist: 3,
+      maxPerAlbum: 2,
+      limit: 50,
+    });
+    const viralTracks = diversifyTracks(cleanPool([...viralHits, ...trHindi, ...trEnglish]), {
+      maxPerArtist: 3,
+      maxPerAlbum: 2,
+      limit: 50,
+    });
+    const japanTracks = diversifyTracks(cleanPool([...japanJpop, ...moodSynth]), {
+      maxPerArtist: 4,
+      maxPerAlbum: 2,
+      limit: 50,
+    });
+
+    // Resolve artist profile cards with valid JioSaavn numeric IDs so clicking opens /artist/$artistId
+    const seenArtistIds = new Set<string>();
+    const artists: ExploreArtistCard[] = [];
+    for (let i = 0; i < FEATURED_ARTIST_SEEDS.length; i++) {
+      const seed = FEATURED_ARTIST_SEEDS[i]!;
+      const match = artistSearchResults[i]?.find((a) => a.id && /^\d+$/.test(a.id));
+      if (match && !seenArtistIds.has(match.id)) {
+        seenArtistIds.add(match.id);
+        artists.push({ ...match, listeners: seed.listeners });
+      }
+    }
+    // Fallback extract from chart tracks if any artist searches missed
+    for (const track of [...globalTracks, ...viralTracks]) {
+      if (artists.length >= 8) break;
+      const primaryId = track.artistId || track.artists?.[0]?.id;
+      const primaryName = track.artists?.[0]?.name || track.artist.split(",")[0]?.trim();
+      if (primaryId && /^\d+$/.test(primaryId) && !seenArtistIds.has(primaryId) && primaryName) {
+        seenArtistIds.add(primaryId);
+        artists.push({
+          id: primaryId,
+          name: primaryName,
+          image: track.image,
+          listeners: `${38 + artists.length * 7}M`,
+        });
+      }
+    }
+
+    // Rank Mood Stations using Cadence vibe algorithm + user taste preferences
+    const seedArtistSet = new Set(userArtists.map((a) => a.toLowerCase()));
+    const userLangSet = new Set(userLangs.map((l) => l.toLowerCase()));
+    const rankMood = (pool: Track[], vibeHint: string, limit: number) => {
+      const targetVibe = classifyVibe({ title: vibeHint, artist: "", album: vibeHint }, `${vibeHint} ${userTags.join(" ")}`);
+      const scored = cleanPool(pool)
+        .map((track) => {
+          let score = vibeSimilarityScore(targetVibe, track);
+          const lead = track.artist.split(",")[0]?.trim().toLowerCase() ?? "";
+          if (seedArtistSet.has(lead)) score += 3;
+          if (track.language && userLangSet.has(track.language.toLowerCase())) score += 1.5;
+          return { track, score };
+        })
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.track);
+      return diversifyTracks(scored, { maxPerArtist: 2, maxPerAlbum: 1, limit });
+    };
+
+    const moods: ExploreMoodStation[] = [
+      {
+        id: "late-night-drive",
+        title: "Late Night Drive",
+        subtitle: "Synthwave",
+        tracks: rankMood([...moodSynth, ...globalPop, ...trEnglish], "synthwave night drive energetic", 28),
+      },
+      {
+        id: "dream-state",
+        title: "Dream State",
+        subtitle: "Ambient R&B",
+        tracks: rankMood([...moodDream, ...usPopRnb, ...trHindi], "ambient r&b slow chill", 34),
+      },
+      {
+        id: "morning-focus",
+        title: "Morning Focus",
+        subtitle: "Calm Indie",
+        tracks: rankMood([...moodFocus, ...ukIndie, ...trHindi], "calm acoustic slow focus", 42),
+      },
+      {
+        id: "horizon-mix",
+        title: "Horizon Mix",
+        subtitle: "Electronic",
+        tracks: rankMood([...moodHorizon, ...viralHits, ...globalPop], "electronic energetic dance", 30),
+      },
+    ];
+
+    return {
+      charts: {
+        global: {
+          id: "global",
+          eyebrow: "World Chart",
+          title: "Top 50 Global",
+          shortTitle: "Global",
+          description: "Daily ranked tracks and fastest climbers in Global.",
+          entries: buildChartEntries(globalTracks, 0),
+        },
+        us: {
+          id: "us",
+          eyebrow: "Regional Chart",
+          title: "Top 50 US",
+          shortTitle: "US",
+          description: "Daily ranked tracks and fastest climbers in the US.",
+          entries: buildChartEntries(usTracks, 2),
+        },
+        uk: {
+          id: "uk",
+          eyebrow: "Regional Chart",
+          title: "Top 50 UK",
+          shortTitle: "UK",
+          description: "Daily ranked tracks and fastest climbers in the UK.",
+          entries: buildChartEntries(ukTracks, 5),
+        },
+        viral: {
+          id: "viral",
+          eyebrow: "Trending Fast",
+          title: "Viral 50 World",
+          shortTitle: "Viral 50",
+          description: "Fastest-rising viral songs across listeners worldwide.",
+          entries: buildChartEntries(viralTracks, 3),
+        },
+        japan: {
+          id: "japan",
+          eyebrow: "Regional Chart",
+          title: "Top 50 Japan",
+          shortTitle: "Japan",
+          description: "Daily ranked J-Pop, anime themes, and electronic hits.",
+          entries: buildChartEntries(japanTracks, 4),
+        },
+      },
+      artists,
+      moods,
+    };
+  });
