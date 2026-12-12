@@ -58,6 +58,20 @@ function PlaylistMosaic({
   playlist: CustomPlaylist;
   sizeClass?: string;
 }) {
+  if (playlist.id === "liked") {
+    return (
+      <div
+        className={`${sizeClass} flex shrink-0 items-center justify-center shadow-sm`}
+        style={{
+          backgroundColor: "var(--cadence-accent-chip-bg, #A4B9F5)",
+          color: "var(--cadence-accent-chip-text, #182338)",
+        }}
+      >
+        <Heart className="h-[46%] w-[46%] fill-current" />
+      </div>
+    );
+  }
+
   const covers = playlist.tracks
     .slice(0, 4)
     .map((t) => t.image)
@@ -179,10 +193,17 @@ function LibraryPage() {
     return list;
   }, [likedTracks, catalogTracks]);
 
-  const activePlaylist = useMemo(
-    () => playlists.find((pl) => pl.id === activePlaylistId) ?? null,
-    [playlists, activePlaylistId],
-  );
+  const activePlaylist = useMemo<CustomPlaylist | null>(() => {
+    if (activePlaylistId === "liked") {
+      return {
+        id: "liked",
+        name: "Liked Songs",
+        tracks: likedTracks,
+        updatedAt: Date.now(),
+      };
+    }
+    return playlists.find((pl) => pl.id === activePlaylistId) ?? null;
+  }, [playlists, activePlaylistId, likedTracks]);
 
   const activePlaylistTotalSec = useMemo(
     () => (activePlaylist ? activePlaylist.tracks.reduce((sum, t) => sum + (t.duration || 0), 0) : 0),
@@ -370,28 +391,34 @@ function LibraryPage() {
                 <Shuffle className="h-4 w-4" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  const name = activePlaylist.name;
-                  deleteCustomPlaylist(activePlaylist.id);
-                  setActivePlaylistId(null);
-                  showToast(`Deleted "${name}"`);
-                }}
-                aria-label={`Delete playlist ${activePlaylist.name}`}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition-all hover:bg-rose-500/25 hover:text-white active:scale-90"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              {activePlaylist.id !== "liked" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const name = activePlaylist.name;
+                    deleteCustomPlaylist(activePlaylist.id);
+                    setActivePlaylistId(null);
+                    showToast(`Deleted "${name}"`);
+                  }}
+                  aria-label={`Delete playlist ${activePlaylist.name}`}
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition-all hover:bg-rose-500/25 hover:text-white active:scale-90"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
             </div>
 
             {/* Tracklist */}
             {activePlaylist.tracks.length === 0 ? (
               <div className="space-y-2.5 rounded-[16px] border border-white/10 bg-white/[0.07] p-5 text-center">
                 <Music2 className="mx-auto h-7 w-7 text-white/50" />
-                <p className="text-[13px] font-semibold text-white">This playlist is empty</p>
+                <p className="text-[13px] font-semibold text-white">
+                  {activePlaylist.id === "liked" ? "No liked songs yet" : "This playlist is empty"}
+                </p>
                 <p className="text-[11.5px] text-white/60">
-                  Tap Add Songs to add tracks into this playlist.
+                  {activePlaylist.id === "liked"
+                    ? "Tap the heart icon on any song or tap Add Songs above."
+                    : "Tap Add Songs to add tracks into this playlist."}
                 </p>
               </div>
             ) : (
@@ -435,8 +462,13 @@ function LibraryPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          toggleTrackInPlaylist(activePlaylist.id, track);
-                          showToast(`Removed "${track.title}"`);
+                          if (activePlaylist.id === "liked") {
+                            toggleLibrary(track);
+                            showToast(`Unliked "${track.title}"`);
+                          } else {
+                            toggleTrackInPlaylist(activePlaylist.id, track);
+                            showToast(`Removed "${track.title}"`);
+                          }
                         }}
                         aria-label={`Remove ${track.title}`}
                         className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/55 transition-all hover:bg-white/12 hover:text-white active:scale-90"
@@ -528,36 +560,70 @@ function LibraryPage() {
                   </button>
                 </div>
 
-                {/* Liked Songs Pin */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (likedTracks.length > 0) {
-                      player.playQueue(likedTracks, 0);
-                    } else if (savedSongs.length > 0) {
-                      player.playQueue(savedSongs, 0);
-                    }
-                  }}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-[14px] border border-white/12 bg-white/[0.1] p-2.5 text-left transition-all hover:bg-white/[0.15] active:scale-[0.985]"
-                >
-                  <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] shadow-sm"
-                    style={{
-                      backgroundColor: "var(--cadence-accent-chip-bg, #A4B9F5)",
-                      color: "var(--cadence-accent-chip-text, #182338)",
-                    }}
-                  >
-                    <Heart className="h-5 w-5 fill-current" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-white">Liked Songs</p>
-                    <p className="mt-0.5 text-[11px] text-white/65 tabular-nums">
-                      Playlist · {likedTracks.length}{" "}
-                      {likedTracks.length === 1 ? "song" : "songs"}
-                    </p>
-                  </div>
-                  <Play className="mr-1 h-4 w-4 shrink-0 text-white/75" />
-                </button>
+                {/* Liked Songs (custom playlist structure: tap row/chevron to open, circular Play button only plays) */}
+                {(() => {
+                  const isPlayingLiked =
+                    Boolean(player.current) &&
+                    player.playing &&
+                    likedTracks.some((t) => t.id === player.current?.id);
+                  return (
+                    <div className="flex items-center gap-3 rounded-[14px] border border-white/12 bg-white/[0.1] p-2.5 transition-all hover:bg-white/[0.13]">
+                      <button
+                        type="button"
+                        onClick={() => setActivePlaylistId("liked")}
+                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left active:scale-[0.985]"
+                      >
+                        <div
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] shadow-sm"
+                          style={{
+                            backgroundColor: "var(--cadence-accent-chip-bg, #A4B9F5)",
+                            color: "var(--cadence-accent-chip-text, #182338)",
+                          }}
+                        >
+                          <Heart className="h-5 w-5 fill-current" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-semibold leading-tight text-white">
+                            Liked Songs
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] text-white/65 tabular-nums">
+                            Playlist · {likedTracks.length}{" "}
+                            {likedTracks.length === 1 ? "song" : "songs"}
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={likedTracks.length === 0}
+                        onClick={() => {
+                          if (isPlayingLiked) {
+                            player.toggle();
+                          } else if (likedTracks.length > 0) {
+                            player.playQueue(likedTracks, 0);
+                          }
+                        }}
+                        aria-label={`${isPlayingLiked ? "Pause" : "Play"} Liked Songs`}
+                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white transition-all hover:bg-white/22 active:scale-90 disabled:opacity-35"
+                      >
+                        {isPlayingLiked ? (
+                          <Pause className="h-3.5 w-3.5 fill-current" />
+                        ) : (
+                          <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActivePlaylistId("liked")}
+                        aria-label="Open Liked Songs"
+                        className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/55 hover:text-white"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  );
+                })()}
 
                 {/* User Playlists (Direct Play button + Insider view click) */}
                 <div className="space-y-2">
@@ -842,7 +908,11 @@ function LibraryPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-[16px] font-bold text-white">
-                    {sheet.targetPlaylistId ? "Add Songs to Playlist" : "Add Song to Library"}
+                    {sheet.targetPlaylistId === "liked"
+                      ? "Add Songs to Liked Songs"
+                      : sheet.targetPlaylistId
+                        ? "Add Songs to Playlist"
+                        : "Add Song to Library"}
                   </h3>
                   <button
                     type="button"
@@ -868,7 +938,10 @@ function LibraryPage() {
 
                 <div className="no-scrollbar max-h-64 space-y-1 overflow-y-auto">
                   {catalogSheetTracks.map((track) => {
-                    const targetPl = sheet.targetPlaylistId
+                    const isCustomTarget = Boolean(
+                      sheet.targetPlaylistId && sheet.targetPlaylistId !== "liked",
+                    );
+                    const targetPl = isCustomTarget
                       ? playlists.find((p) => p.id === sheet.targetPlaylistId)
                       : null;
                     const alreadyIn = targetPl
@@ -880,7 +953,7 @@ function LibraryPage() {
                         key={track.id}
                         type="button"
                         onClick={() => {
-                          if (sheet.targetPlaylistId) {
+                          if (isCustomTarget && sheet.targetPlaylistId) {
                             toggleTrackInPlaylist(sheet.targetPlaylistId, track);
                             showToast(
                               alreadyIn
@@ -891,8 +964,8 @@ function LibraryPage() {
                             toggleLibrary(track);
                             showToast(
                               alreadyIn
-                                ? `Removed "${track.title}" from Library`
-                                : `Added "${track.title}" to Library`,
+                                ? `Removed "${track.title}" from Liked Songs`
+                                : `Added "${track.title}" to Liked Songs`,
                             );
                           }
                         }}
