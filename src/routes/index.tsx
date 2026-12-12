@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pause, Play } from "lucide-react";
 import { getFeed } from "@/lib/music.functions";
-import { madeForYou } from "@/lib/recommend";
+import { buildTasteProfile, madeForYou } from "@/lib/recommend";
 import { usePrefs } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { CadenceMark } from "@/components/CadenceMark";
@@ -96,6 +96,7 @@ function Home() {
     if (ready && !prefs.onboarded) void navigate({ to: "/welcome" });
   }, [ready, prefs.onboarded, navigate]);
 
+  const tasteProfile = useMemo(() => buildTasteProfile(prefs), [prefs]);
   const languages = prefs.languages.length ? prefs.languages : ["hindi", "english"];
   const recentArtists = [
     ...new Set(
@@ -113,10 +114,25 @@ function Home() {
         .filter(Boolean),
     ),
   ].slice(0, 6);
+  const seedTrackIds = tasteProfile.seedTrackIds.slice(0, 4);
+  const skippedIds = useMemo(
+    () => [...tasteProfile.skippedTrackIds].slice(0, 60),
+    [tasteProfile],
+  );
 
   const { data, isLoading } = useQuery({
-    queryKey: ["feed", languages, prefs.tags, recentArtists, savedArtists],
-    queryFn: () => feedFn({ data: { languages, tags: prefs.tags, recentArtists, savedArtists } }),
+    queryKey: ["feed", languages, prefs.tags, recentArtists, savedArtists, seedTrackIds],
+    queryFn: () =>
+      feedFn({
+        data: {
+          languages,
+          tags: prefs.tags,
+          recentArtists,
+          savedArtists,
+          seedTrackIds,
+          skippedIds,
+        },
+      }),
     enabled: ready,
     staleTime: 1000 * 60 * 10,
   });
