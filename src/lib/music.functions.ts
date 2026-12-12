@@ -368,38 +368,66 @@ export const getShorts = createServerFn({ method: "GET" })
     return varied.slice(0, 20);
   });
 
-/** Radio / Next Recommendation Engine: song-to-song graph + similar artists + diversity. */
+/** Radio / Next Recommendation Engine: vibe-aware graph + anti-same-title + user affinity. */
 export const getRadio = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) =>
     z
       .object({
         trackId: z.string().max(40).optional(),
+        trackTitle: z.string().max(200).optional(),
+        trackAlbum: z.string().max(200).optional(),
+        trackDuration: z.number().min(0).max(86400).optional(),
         artist: z.string().min(1).max(80),
         artistId: z.string().max(24).optional(),
         language: z.string().max(24).optional(),
+        queryHint: z.string().max(100).optional(),
         excludeIds: z.array(z.string().max(40)).max(120).optional(),
         seedArtists: z.array(z.string().max(80)).max(6).optional(),
+        userTags: z.array(z.string().max(32)).max(10).optional(),
       })
       .parse(data),
   )
   .handler(async ({ data }): Promise<Track[]> => {
     const { search, songRecommendations, artistDetails, trending } = await import("./saavn.server");
-    const { diversifyTracks } = await import("./recommend");
+    const {
+      classifyVibe,
+      diversifyTracks,
+      isSameSongTitle,
+      vibeSearchQueries,
+      vibeSimilarityScore,
+    } = await import("./recommend");
 
     const excludeSet = new Set(data.excludeIds ?? []);
     if (data.trackId) excludeSet.add(data.trackId);
 
     const leadArtist = data.artist.split(",")[0]?.trim() || data.artist;
     const lang = data.language || "hindi";
+    const seedTitle = data.trackTitle ?? "";
+    const queryHint = data.queryHint ?? "";
 
-    const [recoTracks, artistPage, artistQueryTracks, trendingPool] = await Promise.all([
-      data.trackId ? songRecommendations(data.trackId, 28).catch(() => [] as Track[]) : Promise.resolve([] as Track[]),
+    // Classify sonic vibe (slow/acoustic vs rhythmic/groove vs energetic/party)
+    const tagHint = (data.userTags ?? []).join(" ");
+    const seedVibe = classifyVibe(
+      {
+        title: seedTitle,
+        ...(data.trackAlbum ? { album: data.trackAlbum } : {}),
+        artist: data.artist,
+        ...(data.trackDuration !== undefined ? { duration: data.trackDuration } : {}),
+      },
+      `${queryHint} ${tagHint}`.trim(),
+    );
+
+    const vibeQueries = vibeSearchQueries(seedVibe, lang).slice(0, 2);
+
+    const [recoTracks, artistPage, vibeLists, artistQueryTracks, trendingPool] = await Promise.all([
+      data.trackId ? songRecommendations(data.trackId, 30).catch(() => [] as Track[]) : Promise.resolve([] as Track[]),
       data.artistId && /^\d+$/.test(data.artistId) ? artistDetails(data.artistId).catch(() => null) : Promise.resolve(null),
-      search(`${leadArtist} ${lang}`.trim(), 20).catch(() => [] as Track[]),
+      Promise.all(vibeQueries.map((q) => search(q, 24).catch(() => [] as Track[]))),
+      search(`${leadArtist} ${lang}`.trim(), 18).catch(() => [] as Track[]),
       trending(lang).catch(() => [] as Track[]),
     ]);
 
-    // Pull tracks from up to 2 similar artists so queue smoothly evolves beyond 1 artist
+    // Pull tracks from up to 2 similar artists so playback evolves beyond one singer
     const similarNames = (artistPage?.similar ?? [])
       .map((a) => a.name)
       .filter((n) => n && n.toLowerCase() !== leadArtist.toLowerCase())
@@ -413,13 +441,38 @@ export const getRadio = createServerFn({ method: "GET" })
       ? (await Promise.all(bridgeArtists.map((a) => search(a, 15).catch(() => [] as Track[])))).flat()
       : [];
 
-    const combined = dedupe(
-      [...recoTracks, ...bridgeTracks, ...shuffle(artistQueryTracks), ...shuffle(trendingPool)],
-      excludeSet,
-    );
+    const recoIds = new Set(recoTracks.map((t) => t.id));
+    const vibeIds = new Set(vibeLists.flat().map((t) => t.id));
+    const interestArtistSet = new Set((data.seedArtists ?? []).map((a) => a.toLowerCase()));
 
-    // Diversify: max 2 tracks per artist and max 2 per album across next 24 tracks
-    return diversifyTracks(combined, { maxPerArtist: 2, maxPerAlbum: 2, limit: 24 });
+    const allCandidates = dedupe(
+      [...recoTracks, ...vibeLists.flat(), ...bridgeTracks, ...trendingPool, ...artistQueryTracks],
+      excludeSet,
+    ).filter((cand) => {
+      // Block same-title versions/covers/remixes of the played or searched song!
+      if (seedTitle && isSameSongTitle(seedTitle, cand.title)) return false;
+      if (queryHint && queryHint.trim().length > 2 && isSameSongTitle(queryHint, cand.title)) {
+        return false;
+      }
+      return true;
+    });
+
+    // Score each candidate by Vibe Match + CDN Graph Similarity + User Taste Affinity
+    const scored = allCandidates
+      .map((cand) => {
+        let s = vibeSimilarityScore(seedVibe, cand);
+        if (recoIds.has(cand.id)) s += 4.5;
+        if (vibeIds.has(cand.id)) s += 2.5;
+        const candLead = cand.artist.split(",")[0]?.trim().toLowerCase() ?? "";
+        if (interestArtistSet.has(candLead)) s += 2.5;
+        if (cand.language?.toLowerCase() === lang.toLowerCase()) s += 1.5;
+        return { cand, s };
+      })
+      .sort((a, b) => b.s - a.s)
+      .map((x) => x.cand);
+
+    // Diversify: max 2 tracks per artist and 1 per album so Up Next never loops one title or movie
+    return diversifyTracks(scored, { maxPerArtist: 2, maxPerAlbum: 1, limit: 24 });
   });
 
 export const getTracksByIds = createServerFn({ method: "GET" })
