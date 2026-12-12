@@ -8,13 +8,15 @@ const langSchema = z.object({
   tags: z.array(z.string()).max(12).optional(),
   recentArtists: z.array(z.string().max(80)).max(8).optional(),
   savedArtists: z.array(z.string().max(80)).max(8).optional(),
+  seedTrackIds: z.array(z.string().max(40)).max(6).optional(),
+  skippedIds: z.array(z.string().max(40)).max(80).optional(),
+  eraHint: z.string().max(24).optional(),
 });
 
-// Seeded per 6-hour window so a mix stays stable while you browse, but still
-// refreshes through the day.
-function shuffle<T>(list: T[], seed = Math.floor(Date.now() / 21_600_000)) {
+// Seeded per 4-hour window so mixes stay coherent while browsing, yet keep rotating deeply.
+function shuffle<T>(list: T[], seed = Math.floor(Date.now() / 14_400_000)) {
   const out = [...list];
-  let s = seed % 2147483647;
+  let s = Math.max(1, seed % 2147483647);
   for (let i = out.length - 1; i > 0; i--) {
     s = (s * 16807) % 2147483647;
     const j = s % (i + 1);
@@ -25,44 +27,109 @@ function shuffle<T>(list: T[], seed = Math.floor(Date.now() / 21_600_000)) {
   return out;
 }
 
-function dedupe(tracks: Track[]) {
+function dedupe(tracks: Track[], skippedSet?: Set<string>) {
   const seen = new Set<string>();
-  return tracks.filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)));
+  return tracks.filter((t) => {
+    if (skippedSet?.has(t.id) || seen.has(t.id)) return false;
+    seen.add(t.id);
+    return true;
+  });
 }
 
-/** Home feed: trending per chosen language + a mix per chosen tag. */
+const EXPLORATION_ERAS = ["2025 2026 hits", "2010s hits", "2000s classics", "indie acoustic", "viral chartbusters", "chill night"];
+
+/** Home feed: multi-surface personalized discovery across the entire CDN. */
 export const getFeed = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => langSchema.parse(data))
   .handler(async ({ data }): Promise<{ sections: Section[]; hero: Track[] }> => {
-    const { trending, search } = await import("./saavn.server");
+    const {
+      trending,
+      search,
+      songRecommendations,
+      featuredPlaylists,
+      chartPlaylist,
+      topAlbums,
+      albumDetails,
+    } = await import("./saavn.server");
     const { LANGUAGES, TAGS } = await import("./music");
 
     const languages = data.languages.slice(0, 4);
+    const primaryLang = languages[0] ?? "hindi";
     const tags = (data.tags ?? []).slice(0, 4);
+    const skippedSet = new Set(data.skippedIds ?? []);
+    const seedTracks = (data.seedTrackIds ?? []).slice(0, 3);
+
+    const windowSlot = Math.floor(Date.now() / 14_400_000);
+    const rotPage = windowSlot % 2; // rotates between deeper pages
+    const eraQuery = data.eraHint || EXPLORATION_ERAS[windowSlot % EXPLORATION_ERAS.length]!;
 
     const tasteArtists = [...new Set([...(data.recentArtists ?? []), ...(data.savedArtists ?? [])])].slice(0, 4);
-    const [trendingLists, newLists, artistLists, tagLists] = await Promise.all([
+
+    const [
+      trendingLists,
+      newLists,
+      artistLists,
+      tagLists,
+      recoLists,
+      playlistsMeta,
+      albumsMeta,
+      eraTracks,
+    ] = await Promise.all([
       Promise.all(languages.map((l) => trending(l).catch(() => []))),
       Promise.all(
-        languages.map((l) =>
-          search(`new ${l} songs 2026`, 20).catch(() => [] as Track[]),
+        languages.map((l, idx) =>
+          search(`${l} top hits ${rotPage === 0 ? "2026" : "latest"}`, 25, (windowSlot + idx) % 2).catch(() => [] as Track[]),
         ),
       ),
-      Promise.all(tasteArtists.map((artist) => search(artist, 20).catch(() => [] as Track[]))),
+      Promise.all(tasteArtists.map((artist, idx) => search(artist, 25, (windowSlot + idx) % 2).catch(() => [] as Track[]))),
       Promise.all(
         tags.map((t) => {
           const tag = TAGS.find((x) => x.id === t);
-          const primary = languages[0] ?? "hindi";
-          return search(`${tag?.query ?? t} ${primary}`, 20).catch(() => [] as Track[]);
+          return search(`${tag?.query ?? t} ${primaryLang}`, 25, rotPage).catch(() => [] as Track[]);
         }),
       ),
+      Promise.all(seedTracks.map((pid) => songRecommendations(pid, 20).catch(() => [] as Track[]))),
+      featuredPlaylists(primaryLang, 1 + (windowSlot % 2)).catch(() => []),
+      topAlbums(primaryLang, 1 + (windowSlot % 2)).catch(() => []),
+      search(`${primaryLang} ${eraQuery}`, 25, rotPage).catch(() => [] as Track[]),
+    ]);
+
+    // Expand top featured playlist & top new album into playable tracks so every CDN area is touched
+    const [playlistTracks, albumTracks] = await Promise.all([
+      playlistsMeta[0] ? chartPlaylist(playlistsMeta[0].id).catch(() => [] as Track[]) : Promise.resolve([] as Track[]),
+      albumsMeta[0] ? albumDetails(albumsMeta[0].id).catch(() => [] as Track[]) : Promise.resolve([] as Track[]),
     ]);
 
     const sections: Section[] = [];
 
+    // 1. Song-to-song graph recommendations from user's completed/liked seeds
+    const mergedReco = dedupe(recoLists.flat(), skippedSet);
+    if (mergedReco.length) {
+      sections.push({
+        key: `reco-${seedTracks[0] ?? "taste"}`,
+        title: "Because you listened",
+        subtitle: "Similar tracks from your taste graph",
+        tracks: shuffle(mergedReco).slice(0, 24),
+      });
+    }
+
+    // 2. Artist expansions
+    tasteArtists.forEach((artist, i) => {
+      const list = dedupe(artistLists[i] ?? [], skippedSet);
+      if (list.length) {
+        sections.push({
+          key: `artist-${artist.toLowerCase()}`,
+          title: `More like ${artist}`,
+          subtitle: "Based on your recent listening",
+          tracks: list.slice(0, 20),
+        });
+      }
+    });
+
+    // 3. Trending & Fresh releases per language
     languages.forEach((lang, i) => {
       const label = LANGUAGES.find((l) => l.id === lang)?.label ?? lang;
-      const list = dedupe(trendingLists[i] ?? []);
+      const list = dedupe(trendingLists[i] ?? [], skippedSet);
       if (list.length) {
         sections.push({
           key: `trending-${lang}`,
@@ -75,7 +142,7 @@ export const getFeed = createServerFn({ method: "GET" })
 
     languages.forEach((lang, i) => {
       const label = LANGUAGES.find((l) => l.id === lang)?.label ?? lang;
-      const list = dedupe(newLists[i] ?? []);
+      const list = dedupe(newLists[i] ?? [], skippedSet);
       if (list.length) {
         sections.push({
           key: `new-${lang}`,
@@ -86,9 +153,29 @@ export const getFeed = createServerFn({ method: "GET" })
       }
     });
 
+    // 4. Featured Playlist & Top Album expansions
+    if (playlistTracks.length) {
+      sections.push({
+        key: `playlist-${playlistsMeta[0]?.id ?? "featured"}`,
+        title: playlistsMeta[0]?.title ?? "Featured Playlist",
+        subtitle: "Curated collection from the catalogue",
+        tracks: dedupe(playlistTracks, skippedSet).slice(0, 24),
+      });
+    }
+
+    if (albumTracks.length) {
+      sections.push({
+        key: `album-${albumsMeta[0]?.id ?? "top"}`,
+        title: albumsMeta[0]?.title ?? "Spotlight Album",
+        subtitle: "Full album spotlight",
+        tracks: dedupe(albumTracks, skippedSet).slice(0, 20),
+      });
+    }
+
+    // 5. Mood / Tag mixes & Rotating Exploration
     tags.forEach((tag, i) => {
       const label = TAGS.find((x) => x.id === tag)?.label ?? tag;
-      const list = dedupe(tagLists[i] ?? []);
+      const list = dedupe(tagLists[i] ?? [], skippedSet);
       if (list.length) {
         sections.push({
           key: `tag-${tag}`,
@@ -99,23 +186,32 @@ export const getFeed = createServerFn({ method: "GET" })
       }
     });
 
-    tasteArtists.forEach((artist, i) => {
-      const list = dedupe(artistLists[i] ?? []);
-      if (list.length) sections.unshift({ key: `artist-${artist.toLowerCase()}`, title: `More like ${artist}`, subtitle: "Based on your recent listening", tracks: list.slice(0, 20) });
-    });
+    const cleanEra = dedupe(eraTracks, skippedSet);
+    if (cleanEra.length) {
+      sections.push({
+        key: `explore-${windowSlot % EXPLORATION_ERAS.length}`,
+        title: "Explore Beyond",
+        subtitle: "Fresh corners of the catalogue",
+        tracks: shuffle(cleanEra).slice(0, 20),
+      });
+    }
 
     const featured = featuredCustomTrack();
     const hero = dedupe(
-      shuffle(trendingLists.flat().concat(newLists.flat())).slice(0, 6),
-    );
+      shuffle(mergedReco.concat(trendingLists.flat(), newLists.flat())),
+      skippedSet,
+    ).slice(0, 6);
 
     return { sections, hero: featured ? [featured, ...hero.filter((t) => t.id !== featured.id)] : hero };
   });
 
 export const searchTracks = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ q: z.string().min(1).max(80) }).parse(data))
-  .handler(async ({ data }): Promise<{ tracks: Track[]; artists: ArtistSummary[]; originalMissing: boolean }> => {
-    const { search, searchArtists } = await import("./saavn.server");
+  .inputValidator((data: unknown) =>
+    z.object({ q: z.string().min(1).max(80), page: z.number().int().min(0).max(20).optional() }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { search, searchArtists, searchAlbums, searchPlaylists } = await import("./saavn.server");
+    const page = data.page ?? 0;
     const simplified = data.q.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
     const intents = [...new Set([
       data.q,
@@ -123,15 +219,42 @@ export const searchTracks = createServerFn({ method: "GET" })
       `${simplified} song`,
       `${simplified} official`,
       `${simplified} album`,
-    ])].filter(Boolean).slice(0, 5);
-    const [artists, ...lists] = await Promise.all([
-      searchArtists(simplified).catch(() => [] as ArtistSummary[]),
-      ...intents.map((query) => search(query, 50).catch(() => [] as Track[])),
+    ])].filter(Boolean).slice(0, page === 0 ? 4 : 2);
+
+    const [artists, albums, playlists, ...lists] = await Promise.all([
+      page === 0 ? searchArtists(simplified).catch(() => [] as ArtistSummary[]) : Promise.resolve([] as ArtistSummary[]),
+      page === 0 ? searchAlbums(simplified, 1).catch(() => []) : Promise.resolve([]),
+      page === 0 ? searchPlaylists(simplified, 1).catch(() => []) : Promise.resolve([]),
+      ...intents.map((query) => search(query, 40, page).catch(() => [] as Track[])),
     ]);
-    const custom = searchCustomTracks(simplified);
-    if (custom.length) artists.unshift({ id: DITH_ARTIST.id, name: DITH_ARTIST.name, image: DITH_ARTIST.image });
-    const tracks = dedupe([...custom, ...lists.flat()]).slice(0, 100);
-    return { tracks, artists, originalMissing: onlyCovers(simplified, tracks) };
+    const custom = page === 0 ? searchCustomTracks(simplified) : [];
+    if (page === 0 && custom.length) {
+      artists.unshift({ id: DITH_ARTIST.id, name: DITH_ARTIST.name, image: DITH_ARTIST.image });
+    }
+    const rawMerged = lists.flat();
+    const tracks = dedupe([...custom, ...rawMerged]).slice(0, 80);
+    return {
+      tracks,
+      artists,
+      albums,
+      playlists,
+      hasMore: rawMerged.length >= 25 && page < 15,
+      originalMissing: page === 0 ? onlyCovers(simplified, tracks) : false,
+    };
+  });
+
+export const getAlbumTracks = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => z.object({ id: z.string().min(1).max(40) }).parse(data))
+  .handler(async ({ data }): Promise<Track[]> => {
+    const { albumDetails } = await import("./saavn.server");
+    return albumDetails(data.id);
+  });
+
+export const getPlaylistTracks = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => z.object({ id: z.string().min(1).max(40) }).parse(data))
+  .handler(async ({ data }): Promise<Track[]> => {
+    const { chartPlaylist } = await import("./saavn.server");
+    return chartPlaylist(data.id);
   });
 
 const COVER_HINT = /cover|remix|karaoke|instrumental|tribute|originally|piano|violin|guitar|lofi|slowed|version/i;
@@ -245,15 +368,58 @@ export const getShorts = createServerFn({ method: "GET" })
     return varied.slice(0, 20);
   });
 
-/** Radio: build a queue that continues from a seed track. */
+/** Radio / Next Recommendation Engine: song-to-song graph + similar artists + diversity. */
 export const getRadio = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) =>
-    z.object({ artist: z.string().min(1).max(80), language: z.string().max(24).optional() }).parse(data),
+    z
+      .object({
+        trackId: z.string().max(40).optional(),
+        artist: z.string().min(1).max(80),
+        artistId: z.string().max(24).optional(),
+        language: z.string().max(24).optional(),
+        excludeIds: z.array(z.string().max(40)).max(120).optional(),
+        seedArtists: z.array(z.string().max(80)).max(6).optional(),
+      })
+      .parse(data),
   )
   .handler(async ({ data }): Promise<Track[]> => {
-    const { search } = await import("./saavn.server");
-    const results = await search(`${data.artist} ${data.language ?? ""}`.trim(), 30);
-    return shuffle(results);
+    const { search, songRecommendations, artistDetails, trending } = await import("./saavn.server");
+    const { diversifyTracks } = await import("./recommend");
+
+    const excludeSet = new Set(data.excludeIds ?? []);
+    if (data.trackId) excludeSet.add(data.trackId);
+
+    const leadArtist = data.artist.split(",")[0]?.trim() || data.artist;
+    const lang = data.language || "hindi";
+
+    const [recoTracks, artistPage, artistQueryTracks, trendingPool] = await Promise.all([
+      data.trackId ? songRecommendations(data.trackId, 28).catch(() => [] as Track[]) : Promise.resolve([] as Track[]),
+      data.artistId && /^\d+$/.test(data.artistId) ? artistDetails(data.artistId).catch(() => null) : Promise.resolve(null),
+      search(`${leadArtist} ${lang}`.trim(), 20).catch(() => [] as Track[]),
+      trending(lang).catch(() => [] as Track[]),
+    ]);
+
+    // Pull tracks from up to 2 similar artists so queue smoothly evolves beyond 1 artist
+    const similarNames = (artistPage?.similar ?? [])
+      .map((a) => a.name)
+      .filter((n) => n && n.toLowerCase() !== leadArtist.toLowerCase())
+      .slice(0, 2);
+    const interestArtist = (data.seedArtists ?? []).find(
+      (a) => a.toLowerCase() !== leadArtist.toLowerCase(),
+    );
+    const bridgeArtists = [...new Set([...similarNames, ...(interestArtist ? [interestArtist] : [])])].slice(0, 2);
+
+    const bridgeTracks = bridgeArtists.length
+      ? (await Promise.all(bridgeArtists.map((a) => search(a, 15).catch(() => [] as Track[])))).flat()
+      : [];
+
+    const combined = dedupe(
+      [...recoTracks, ...bridgeTracks, ...shuffle(artistQueryTracks), ...shuffle(trendingPool)],
+      excludeSet,
+    );
+
+    // Diversify: max 2 tracks per artist and max 2 per album across next 24 tracks
+    return diversifyTracks(combined, { maxPerArtist: 2, maxPerAlbum: 2, limit: 24 });
   });
 
 export const getTracksByIds = createServerFn({ method: "GET" })

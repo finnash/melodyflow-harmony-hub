@@ -12,11 +12,17 @@ const DES_KEY = CryptoJS.enc.Utf8.parse("38346591");
 
 const cache = new Map<string, { at: number; value: unknown }>();
 const TTL = 1000 * 60 * 10;
+const MAX_CACHE_ENTRIES = 600;
 
 async function call<T>(query: string): Promise<T> {
   const key = query;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL) return hit.value as T;
+  if (hit && Date.now() - hit.at < TTL) {
+    // Refresh LRU order
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit.value as T;
+  }
 
   const res = await fetch(`${BASE}?${COMMON}&${query}`, {
     headers: {
@@ -28,6 +34,10 @@ async function call<T>(query: string): Promise<T> {
   });
   if (!res.ok) throw new Error(`catalogue request failed: ${res.status}`);
   const value = (await res.json()) as T;
+  if (cache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
   cache.set(key, { at: Date.now(), value });
   return value;
 }
@@ -176,26 +186,29 @@ function relevance(track: Track, query: string) {
   return score;
 }
 
-export async function search(query: string, count = 30): Promise<Track[]> {
-  // Read two pages plus the autocomplete index, then rank — one page of the raw
-  // index is mostly covers, so there is nothing good to rank without the width.
+export async function search(query: string, count = 30, pageOffset = 0): Promise<Track[]> {
+  const basePage = Math.max(0, pageOffset) * 3;
+  const p1 = basePage + 1;
+  const p2 = basePage + 2;
+  const p3 = basePage + 3;
+
   const [pageOne, pageTwo, pageThree, auto] = await Promise.all([
     call<{ results?: unknown }>(
-      `__call=search.getResults&q=${encodeURIComponent(query)}&p=1&n=${Math.min(count, 40)}`,
+      `__call=search.getResults&q=${encodeURIComponent(query)}&p=${p1}&n=${Math.min(count, 40)}`,
     ).catch(() => ({}) as { results?: unknown }),
     call<{ results?: unknown }>(
-      `__call=search.getResults&q=${encodeURIComponent(query)}&p=2&n=${Math.min(count, 40)}`,
+      `__call=search.getResults&q=${encodeURIComponent(query)}&p=${p2}&n=${Math.min(count, 40)}`,
     ).catch(() => ({}) as { results?: unknown }),
     call<{ results?: unknown }>(
-      `__call=search.getResults&q=${encodeURIComponent(query)}&p=3&n=${Math.min(count, 40)}`,
+      `__call=search.getResults&q=${encodeURIComponent(query)}&p=${p3}&n=${Math.min(count, 40)}`,
     ).catch(() => ({}) as { results?: unknown }),
-    call<{ songs?: { data?: unknown } }>(
-      `__call=autocomplete.get&query=${encodeURIComponent(query)}&cc=in&includeMetaTags=1`,
-    ).catch(() => ({}) as { songs?: { data?: unknown } }),
+    pageOffset === 0
+      ? call<{ songs?: { data?: unknown } }>(
+          `__call=autocomplete.get&query=${encodeURIComponent(query)}&cc=in&includeMetaTags=1`,
+        ).catch(() => ({}) as { songs?: { data?: unknown } })
+      : Promise.resolve({} as { songs?: { data?: unknown } }),
   ]);
 
-  // Autocomplete returns the catalogue's own "top hits" for a query but without a
-  // stream URL, so resolve those ids to full, playable songs.
   const topIds = (Array.isArray(auto?.songs?.data) ? auto.songs.data : [])
     .map((s) => (s as { id?: string })?.id)
     .filter((id): id is string => Boolean(id))
@@ -209,6 +222,101 @@ export async function search(query: string, count = 30): Promise<Track[]> {
     .sort((a, b) => b.score - a.score)
     .map((x) => x.track)
     .slice(0, count);
+}
+
+/** Song-to-song graph recommendations from the CDN (`reco.getreco`). */
+export async function songRecommendations(songId: string, count = 25): Promise<Track[]> {
+  if (!songId) return [];
+  const data = await call<unknown>(
+    `__call=reco.getreco&pid=${encodeURIComponent(songId)}`,
+  ).catch(() => []);
+  return clean(data).slice(0, count);
+}
+
+export type CollectionSummary = {
+  id: string;
+  title: string;
+  image: string;
+  subtitle: string;
+  type: "album" | "playlist";
+};
+
+export async function searchAlbums(query: string, page = 1): Promise<CollectionSummary[]> {
+  const d = await call<{ results?: { id?: string; title?: string; name?: string; image?: string; subtitle?: string; music?: string; year?: string }[] }>(
+    `__call=search.getAlbumResults&q=${encodeURIComponent(query)}&n=12&p=${page}`,
+  ).catch(() => ({ results: [] }));
+  return (d?.results ?? [])
+    .filter((a) => a?.id && (a.title || a.name))
+    .slice(0, 8)
+    .map((a) => ({
+      id: String(a.id),
+      title: decodeEntities((a.title ?? a.name)!),
+      image: bigImage(a.image),
+      subtitle: decodeEntities(a.subtitle || a.music || a.year || "Album"),
+      type: "album" as const,
+    }));
+}
+
+export async function searchPlaylists(query: string, page = 1): Promise<CollectionSummary[]> {
+  const d = await call<{ results?: { id?: string; title?: string; name?: string; image?: string; subtitle?: string; count?: string }[] }>(
+    `__call=search.getPlaylistResults&q=${encodeURIComponent(query)}&n=12&p=${page}`,
+  ).catch(() => ({ results: [] }));
+  return (d?.results ?? [])
+    .filter((p) => p?.id && (p.title || p.name))
+    .slice(0, 8)
+    .map((p) => ({
+      id: String(p.id),
+      title: decodeEntities((p.title ?? p.name)!),
+      image: bigImage(p.image),
+      subtitle: decodeEntities(p.subtitle || (p.count ? `${p.count} songs` : "Playlist")),
+      type: "playlist" as const,
+    }));
+}
+
+export async function albumDetails(albumId: string): Promise<Track[]> {
+  if (!albumId) return [];
+  const d = await call<{ list?: unknown; songs?: unknown }>(
+    `__call=album.getDetails&albumid=${encodeURIComponent(albumId)}`,
+  ).catch(() => ({}) as { list?: unknown; songs?: unknown });
+  return clean(d?.list ?? d?.songs);
+}
+
+export async function featuredPlaylists(language: string, page = 1): Promise<CollectionSummary[]> {
+  const d = await call<{ data?: { id?: string; listid?: string; title?: string; listname?: string; image?: string; subtitle?: string }[] }>(
+    `__call=content.getFeaturedPlaylists&fetch_from_serialized_files=true&p=${page}&n=16&entity_language=${encodeURIComponent(language)}`,
+  ).catch(() => ({ data: [] }));
+  const items = Array.isArray(d?.data) ? d.data : [];
+  return items
+    .filter((p) => (p?.id || p?.listid) && (p.title || p.listname))
+    .slice(0, 10)
+    .map((p) => ({
+      id: String(p.id ?? p.listid),
+      title: decodeEntities((p.title ?? p.listname)!),
+      image: bigImage(p.image),
+      subtitle: decodeEntities(p.subtitle ?? "Featured playlist"),
+      type: "playlist" as const,
+    }));
+}
+
+export async function topAlbums(language: string, page = 1): Promise<CollectionSummary[]> {
+  type TopAlbumsRes = {
+    data?: { id?: string; albumid?: string; title?: string; name?: string; image?: string; subtitle?: string; year?: string }[];
+    results?: { id?: string; albumid?: string; title?: string; name?: string; image?: string; subtitle?: string; year?: string }[];
+  };
+  const d = await call<TopAlbumsRes>(
+    `__call=content.getAlbums&n=16&p=${page}&entity_language=${encodeURIComponent(language)}`,
+  ).catch(() => ({ data: [] }) as TopAlbumsRes);
+  const list = Array.isArray(d?.data) ? d.data : Array.isArray(d?.results) ? d.results : [];
+  return list
+    .filter((a) => (a?.id || a?.albumid) && (a.title || a.name))
+    .slice(0, 10)
+    .map((a) => ({
+      id: String(a.id ?? a.albumid),
+      title: decodeEntities((a.title ?? a.name)!),
+      image: bigImage(a.image),
+      subtitle: decodeEntities(a.subtitle ?? a.year ?? "Album"),
+      type: "album" as const,
+    }));
 }
 
 // The same recording is listed once per album/compilation it appears on, so an id

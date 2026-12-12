@@ -18,6 +18,15 @@ export type CustomPlaylist = {
   tracks: Track[];
 };
 
+export type TrackEngagement = {
+  completions: number;
+  skips: number;
+  at: number;
+  artist: string;
+  language: string;
+  year: string;
+};
+
 export type Prefs = {
   onboarded: boolean;
   name: string;
@@ -37,6 +46,7 @@ export type Prefs = {
   library: Track[];
   likedName?: string;
   playlists?: CustomPlaylist[];
+  engagements?: Record<string, TrackEngagement>;
   history: { id: string; artist: string; tags: string[]; at: number; track: Track }[];
   audio: {
     mode: AudioMode;
@@ -70,6 +80,7 @@ export const defaultPrefs: Prefs = {
   library: [],
   likedName: "Liked",
   playlists: [],
+  engagements: {},
   history: [],
   audio: {
     mode: "flat",
@@ -203,6 +214,34 @@ export function recordPlay(track: Track) {
       .concat(history.filter((h) => h.id !== track.id))
       .slice(0, 200),
   });
+}
+
+function updateEngagement(track: Track, delta: { complete?: boolean; skip?: boolean }) {
+  const engagements = { ...(getPrefs().engagements ?? {}) };
+  const prev = engagements[track.id];
+  engagements[track.id] = {
+    completions: (prev?.completions ?? 0) + (delta.complete ? 1 : 0),
+    skips: (prev?.skips ?? 0) + (delta.skip ? 1 : 0),
+    at: Date.now(),
+    artist: track.artist,
+    language: track.language,
+    year: track.year,
+  };
+  const entries = Object.entries(engagements);
+  if (entries.length > 250) {
+    entries.sort((a, b) => b[1].at - a[1].at);
+    setPrefs({ engagements: Object.fromEntries(entries.slice(0, 250)) });
+  } else {
+    setPrefs({ engagements });
+  }
+}
+
+export function recordCompletion(track: Track) {
+  updateEngagement(track, { complete: true });
+}
+
+export function recordSkip(track: Track) {
+  updateEngagement(track, { skip: true });
 }
 
 export function renameLikedLibrary(nextName: string) {

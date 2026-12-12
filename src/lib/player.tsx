@@ -8,8 +8,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import type { Track } from "./music";
-import { getPrefs, recordPlay, usePrefs, type AudioMode } from "./store";
+import { getRadio } from "./music.functions";
+import { buildTasteProfile } from "./recommend";
+import { getPrefs, recordCompletion, recordPlay, recordSkip, usePrefs, type AudioMode } from "./store";
 import { isNativeAndroid, listenToNativeMedia, updateNativeMedia } from "./native-media";
 import { announceCataloguePlayback } from "./youtube";
 
@@ -76,7 +79,12 @@ function updateMediaSessionPosition(el: HTMLAudioElement, fallbackDuration = 0) 
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { prefs } = usePrefs();
+  const radioFn = useServerFn(getRadio);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const currentTrackRef = useRef<Track | null>(null);
+  const completionRecordedRef = useRef<string | null>(null);
+  const radioFetchingRef = useRef(false);
+  const radioSeedRef = useRef<string | null>(null);
   const graphRef = useRef<{
     ctx: AudioContext;
     bass: BiquadFilterNode;
@@ -115,6 +123,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       lastSecond = second;
       setState((s) => ({ ...s, position: el.currentTime }));
       updateMediaSessionPosition(el);
+
+      const activeTrack = currentTrackRef.current;
+      const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : (activeTrack?.duration ?? 0);
+      if (
+        activeTrack &&
+        completionRecordedRef.current !== activeTrack.id &&
+        ((dur > 0 && el.currentTime / dur >= 0.75) || el.currentTime >= 90)
+      ) {
+        completionRecordedRef.current = activeTrack.id;
+        recordCompletion(activeTrack);
+      }
     };
     const onMeta = () => {
       setState((s) => ({ ...s, duration: el.duration || 0 }));
@@ -238,6 +257,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (track: Track, autoplay: boolean, startAt = 0) => {
       const el = audioRef.current;
       if (!el) return;
+      currentTrackRef.current = track;
+      if (completionRecordedRef.current !== track.id) completionRecordedRef.current = null;
       announceCataloguePlayback();
       // A media fragment lets the browser fetch from the hook directly instead of
       // buffering from zero and then jumping.
@@ -310,7 +331,64 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [load],
   );
 
-  const next = useCallback(() => goTo(state.index + 1), [goTo, state.index]);
+  // Auto-extend queue seamlessly via Next Recommendation Engine near end of queue
+  useEffect(() => {
+    const cur = state.current;
+    if (!cur || state.queue.length === 0) return;
+    if (state.index < state.queue.length - 2) return;
+    const p = getPrefs();
+    if (p.audio.repeat === "one") return;
+    if (radioFetchingRef.current || radioSeedRef.current === cur.id) return;
+
+    radioFetchingRef.current = true;
+    radioSeedRef.current = cur.id;
+    const profile = buildTasteProfile(p);
+    const excludeIds = [
+      ...new Set([
+        ...state.queue.map((t) => t.id),
+        ...p.history.slice(0, 30).map((h) => h.id),
+        ...profile.skippedTrackIds,
+      ]),
+    ].slice(0, 110);
+
+    void radioFn({
+      data: {
+        trackId: cur.id,
+        artist: cur.artist,
+        ...(cur.artistId ? { artistId: cur.artistId } : {}),
+        ...(cur.language ? { language: cur.language } : {}),
+        excludeIds,
+        seedArtists: profile.topArtists.slice(0, 5),
+      },
+    })
+      .then((more) => {
+        if (!more?.length) return;
+        setState((s) => {
+          const existing = new Set(s.queue.map((t) => t.id));
+          const fresh = more.filter((t) => t.url && !existing.has(t.id));
+          if (!fresh.length) return s;
+          return { ...s, queue: [...s.queue, ...fresh] };
+        });
+      })
+      .catch(() => {
+        radioSeedRef.current = null;
+      })
+      .finally(() => {
+        radioFetchingRef.current = false;
+      });
+  }, [state.current, state.index, state.queue, radioFn]);
+
+  const next = useCallback(() => {
+    const el = audioRef.current;
+    const cur = currentTrackRef.current;
+    if (el && cur) {
+      const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : cur.duration;
+      if (el.currentTime < 25 && (dur <= 0 || el.currentTime / dur < 0.25)) {
+        recordSkip(cur);
+      }
+    }
+    goTo(state.index + 1);
+  }, [goTo, state.index]);
   const prev = useCallback(() => {
     const el = audioRef.current;
     if (el && el.currentTime > 4) {
