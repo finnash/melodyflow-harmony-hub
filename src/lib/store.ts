@@ -43,6 +43,7 @@ export type Prefs = {
   wifiOnly?: boolean;
   releaseAlerts?: boolean;
   privateSession?: boolean;
+  selectedArtists?: string[];
   languages: string[];
   tags: string[];
   library: Track[];

@@ -25,3 +25,5 @@ The public version log is sourced from one curated release list and records only
 
 Playlist creation validates the current account centrally; guest likes stay device-local, so every entry point applies the same account rule.
 Android OAuth returns through a verified HTTPS app link bound to a ten-minute native nonce; never use custom-scheme token links or log sign-in URLs.
+
+Welcome and account onboarding share visual selection controls backed by public catalogue portraits and covers; selected artists seed the local feed, avoiding divergent setup experiences.

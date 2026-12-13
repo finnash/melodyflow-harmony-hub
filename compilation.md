@@ -253,3 +253,5 @@ The next release is `versionName "3.1.0"`, `versionCode 4`. Publish the website 
 6. Test sign out, sign back in, and guest likes. Creating a playlist while signed out must open sign-in without creating the playlist. Likes remain on that device.
 
 Google account completion, Android link verification and updating an installed APK require a physical phone. Browser checks cannot prove those steps. If a custom domain is connected later, update the Android host and its asset-links file before the next native release.
+
+The refreshed welcome and profile setup screens use the same current Cadence logo, real catalogue artwork and searchable artist portraits. These screens arrive with the website publish and do not need another APK beyond the version 4 account/icon release.

@@ -108,10 +108,10 @@ function Home() {
   ].slice(0, 6);
   const savedArtists = [
     ...new Set(
-      prefs.library
+      [...(prefs.selectedArtists ?? []), ...prefs.library
         .slice(0, 12)
         .flatMap((item) => item.artist.split(",").map((artist) => artist.trim()))
-        .filter(Boolean),
+        .filter(Boolean)],
     ),
   ].slice(0, 6);
   const seedTrackIds = tasteProfile.seedTrackIds.slice(0, 4);

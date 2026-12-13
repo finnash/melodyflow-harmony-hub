@@ -74,3 +74,5 @@
 - [ ] Add verified Android sign-in return links and validate web account flow.
 - [ ] Preserve guest likes and require sign-in for playlist creation everywhere.
 - [ ] Replace launcher and web icons and document publish versus APK rebuild.
+
+- [ ] Refresh welcome and account onboarding with current branding, visual music choices and artist selection; verify before publishing.

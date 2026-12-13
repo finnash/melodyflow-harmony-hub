@@ -1,169 +1,20 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowRight, Check } from "lucide-react";
-import { LANGUAGES, TAGS } from "@/lib/music";
-import { usePrefs } from "@/lib/store";
-import { cn } from "@/lib/utils";
-import icon from "@/assets/cadence-icon.png";
-
-export const Route = createFileRoute("/welcome")({
-  head: () => ({
-    meta: [
-      { title: "Welcome to Cadence — set up your sound" },
-      {
-        name: "description",
-        content:
-          "Pick your languages and moods and Cadence builds a personal music feed of the latest Bollywood and Hollywood releases.",
-      },
-      { property: "og:title", content: "Welcome to Cadence" },
-      {
-        property: "og:description",
-        content: "Pick your languages and moods and start listening in seconds.",
-      },
-    ],
-  }),
-  component: Welcome,
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { usePrefs } from '@/lib/store';
+import { Button } from '@/components/ui/button';
+import { ArtistChoices, ChoiceHeading, CoverStrip, LanguageChoices, MoodChoices, OnboardingFrame, onboardingVisualsOptions } from '@/components/OnboardingChoices';
+export const Route = createFileRoute('/welcome')({
+  loader: ({context}) => context.queryClient.ensureQueryData(onboardingVisualsOptions),
+  head:()=>({meta:[{title:'Find your rhythm | Cadence'},{name:'description',content:'Choose your music, favorite artists and moods to make Cadence your own.'},{property:'og:title',content:'Your music starts here | Cadence'},{property:'og:description',content:'A personal listening space shaped by your artists, languages and moods.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:Welcome,
 });
-
-function Welcome() {
-  const navigate = useNavigate();
-  const { prefs, update } = usePrefs();
-  const [step, setStep] = useState(0);
-  const [name, setName] = useState("");
-  const [languages, setLanguages] = useState<string[]>(["hindi", "english"]);
-  const [tags, setTags] = useState<string[]>([]);
-
-  const finish = () => {
-    update({
-      onboarded: true,
-      name: name.trim(),
-      languages: languages.length ? languages : ["hindi", "english"],
-      tags,
-    });
-    void navigate({ to: "/" });
-  };
-
-  return (
-    <main className="mx-auto grid min-h-screen w-full max-w-6xl grid-rows-[auto_auto_1fr_auto] px-6 pb-10 pt-[max(2.5rem,env(safe-area-inset-top))] md:px-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(24rem,1.1fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-x-20 lg:pb-14 lg:pt-12">
-      <div className="flex items-center gap-2.5">
-        <img src={icon} alt="" width={64} height={64} className="size-8 rounded-lg" />
-        <span className="text-[15px] font-semibold tracking-tight">Cadence</span>
-      </div>
-
-      <div className="mt-8 flex gap-1.5 lg:col-start-2 lg:row-start-1 lg:mt-3" aria-hidden>
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            className={cn("h-[3px] flex-1 rounded-full", i <= step ? "bg-primary" : "bg-hairline")}
-          />
-        ))}
-      </div>
-
-      {step === 0 ? (
-        <section className="mt-12 max-w-lg lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:mt-24">
-          <h1 className="text-[34px] leading-[1.1]">
-            Every song,
-            <br />
-            none of the noise.
-          </h1>
-          <p className="mt-4 text-[14.5px] leading-relaxed text-muted-foreground">
-            The latest Bollywood and Hollywood releases, full length, no ads, no interruptions. Tell
-            us two things and your feed is ready.
-          </p>
-          <label className="mt-8 block lg:max-w-md">
-            <span className="eyebrow">What should we call you?</span>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Optional"
-              className="mt-2.5 w-full rounded-xl border border-hairline bg-surface px-4 py-3.5 text-[15px] outline-none placeholder:text-muted-foreground focus:border-primary/60"
-            />
-          </label>
-        </section>
-      ) : null}
-
-      {step === 1 ? (
-        <section className="mt-10 max-w-xl lg:col-start-2 lg:row-start-2 lg:mt-24">
-          <h1 className="text-[30px] leading-tight">Which music do you speak?</h1>
-          <p className="mt-2.5 text-[14px] text-muted-foreground">Choose one or more.</p>
-          <div className="mt-6 grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-2">
-            {LANGUAGES.map((lang) => {
-              const on = languages.includes(lang.id);
-              return (
-                <button
-                  key={lang.id}
-                  type="button"
-                  onClick={() =>
-                    setLanguages((prev) =>
-                      on ? prev.filter((l) => l !== lang.id) : [...prev, lang.id],
-                    )
-                  }
-                  aria-pressed={on}
-                  className={cn(
-                    "flex items-center justify-between rounded-xl border px-4 py-3.5 text-[14.5px] font-medium transition-colors",
-                    on ? "border-primary/70 bg-primary/10 text-primary" : "border-hairline",
-                  )}
-                >
-                  {lang.label}
-                  {on ? <Check className="size-4" aria-hidden /> : null}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      {step === 2 ? (
-        <section className="mt-10 max-w-xl lg:col-start-2 lg:row-start-2 lg:mt-24">
-          <h1 className="text-[30px] leading-tight">What are you in the mood for?</h1>
-          <p className="mt-2.5 text-[14px] text-muted-foreground">
-            These tags train what Cadence plays next.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {TAGS.map((tag) => {
-              const on = tags.includes(tag.id);
-              return (
-                <button
-                  key={tag.id}
-                  type="button"
-                  onClick={() =>
-                    setTags((prev) => (on ? prev.filter((t) => t !== tag.id) : [...prev, tag.id]))
-                  }
-                  aria-pressed={on}
-                  className={cn(
-                    "rounded-full border px-4 py-2.5 text-[13.5px] font-medium transition-colors",
-                    on ? "border-primary/70 bg-primary/10 text-primary" : "border-hairline",
-                  )}
-                >
-                  {tag.label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      <div className="mt-auto pt-12 lg:col-start-2 lg:row-start-3">
-        <button
-          type="button"
-          disabled={step === 1 && languages.length === 0}
-          onClick={() => (step === 2 ? finish() : setStep(step + 1))}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-4 text-[15px] font-semibold text-primary-foreground disabled:opacity-40"
-        >
-          {step === 2 ? "Start listening" : "Continue"}
-          <ArrowRight className="size-4" aria-hidden />
-        </button>
-        {step === 2 ? (
-          <button
-            type="button"
-            onClick={finish}
-            className="mt-3 w-full py-2 text-[13px] text-muted-foreground"
-          >
-            Skip for now
-          </button>
-        ) : null}
-        {prefs.onboarded ? null : null}
-      </div>
-    </main>
-  );
+function Welcome(){
+  const navigate=useNavigate();const {update}=usePrefs();const [step,setStep]=useState(0);const [name,setName]=useState('');const [languages,setLanguages]=useState<string[]>(['hindi','english']);const [artists,setArtists]=useState<string[]>([]);const [tags,setTags]=useState<string[]>([]);
+  const finish=()=>{update({onboarded:true,name:name.trim(),languages,tags,selectedArtists:artists});void navigate({to:'/'});};
+  return <OnboardingFrame visuals={Route.useLoaderData()} step={step} total={4} back={()=>step?setStep(step-1):void navigate({to:'/auth'})} footer={<><div className="mb-3 flex items-center justify-between text-xs text-muted-foreground"><span>{['Make yourself at home',`${languages.length} music worlds selected`,`${artists.length} artists selected`,`${tags.length} moods selected`][step]}</span>{step>1?<Button variant="link" className="h-auto p-0 text-xs text-muted-foreground" onClick={()=>step===3?finish():setStep(step+1)}>Skip for now</Button>:null}</div><Button className="h-12 w-full gap-2 rounded-lg" disabled={step===1&&!languages.length} onClick={()=>step===3?finish():setStep(step+1)}>{step===3?'Start listening':'Continue'}<ArrowRight className="size-4"/></Button></>}>
+    {step===0?<><ChoiceHeading label="Made for you" title="Find your rhythm." subtitle="The songs you love. The artists you come back to. A listening space that feels like you."/><CoverStrip/><label className="block text-sm font-semibold">What should we call you?<input value={name} onChange={e=>setName(e.target.value)} maxLength={40} placeholder="Your name (optional)" autoComplete="given-name" className="mt-3 h-12 w-full rounded-lg border border-hairline bg-surface px-4 text-sm outline-none focus:border-primary"/></label><p className="mt-4 text-xs text-muted-foreground">No account needed to start listening.</p></>:null}
+    {step===1?<><ChoiceHeading label="Your music worlds" title="Music without borders." subtitle="Choose the sounds you want more of. You can always change your mix later."/><LanguageChoices selected={languages} onChange={setLanguages}/></>:null}
+    {step===2?<><ChoiceHeading label="Your rotation" title="Who do you love listening to?" subtitle="Choose familiar favorites, discover someone new, or search for an artist."/><ArtistChoices selected={artists} onChange={setArtists}/></>:null}
+    {step===3?<><ChoiceHeading label="Set the mood" title="What feels like you?" subtitle="Late-night headphones or a room full of energy. There’s space for every side of you."/><MoodChoices selected={tags} onChange={setTags}/></>:null}
+  </OnboardingFrame>;
 }
