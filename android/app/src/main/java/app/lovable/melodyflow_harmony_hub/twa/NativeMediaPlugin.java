@@ -279,20 +279,40 @@ public class NativeMediaPlugin extends Plugin {
                 "    setTimeout(function(){ el.style.opacity='0'; el.style.transform='translate(-50%,-8px)'; setTimeout(function(){ el.remove(); }, 240); }, 1700);" +
                 "  }" +
                 "  try {" +
-                "    var prefs = JSON.parse(localStorage.getItem('cadence.v1') || '{}');" +
-                "    var lib = Array.isArray(prefs.library) ? prefs.library : [];" +
-                "    if (!lib.length) { showDiceToast('Heart a song to shuffle Library'); return; }" +
-                "    var curTitle = (navigator.mediaSession && navigator.mediaSession.metadata) ? navigator.mediaSession.metadata.title : '';" +
-                "    var candidates = lib.length > 1 ? lib.filter(function(t){ return t && t.title !== curTitle; }) : lib;" +
-                "    if (!candidates.length) candidates = lib;" +
-                "    var pick = candidates[Math.floor(Math.random() * candidates.length)];" +
-                "    if (typeof window.__cadencePlayQueue === 'function') {" +
-                "      var idx = lib.indexOf(pick);" +
-                "      window.__cadencePlayQueue(lib, idx >= 0 ? idx : 0);" +
-                "      showDiceToast('Shuffled: ' + pick.title);" +
+                "    if (typeof window.__cadenceDiceShuffle === 'function') {" +
+                "      var picked = window.__cadenceDiceShuffle();" +
+                "      if (picked && picked.title) {" +
+                "        showDiceToast((picked.source ? ('Shuffled ' + picked.source + ': ') : 'Shuffled: ') + picked.title);" +
+                "      } else {" +
+                "        showDiceToast('Add a song to Library or Playlist to shuffle');" +
+                "      }" +
                 "      return;" +
                 "    }" +
-                "    var targetIdx = lib.indexOf(pick);" +
+                "    var prefs = JSON.parse(localStorage.getItem('cadence.v1') || '{}');" +
+                "    var lib = Array.isArray(prefs.library) ? prefs.library : [];" +
+                "    var playlists = Array.isArray(prefs.playlists) ? prefs.playlists : [];" +
+                "    var plTracks = [];" +
+                "    var curTitle = (navigator.mediaSession && navigator.mediaSession.metadata) ? navigator.mediaSession.metadata.title : '';" +
+                "    var matchedPl = playlists.find(function(pl){ return Array.isArray(pl.tracks) && pl.tracks.some(function(t){ return t && t.title === curTitle; }); });" +
+                "    if (matchedPl && matchedPl.tracks.length) {" +
+                "      plTracks = matchedPl.tracks;" +
+                "    } else {" +
+                "      var seenIds = {};" +
+                "      lib.concat(playlists.reduce(function(acc, pl){ return acc.concat(Array.isArray(pl.tracks) ? pl.tracks : []); }, [])).forEach(function(t){" +
+                "        if (t && t.id && !seenIds[t.id]) { seenIds[t.id] = true; plTracks.push(t); }" +
+                "      });" +
+                "    }" +
+                "    if (!plTracks.length) { showDiceToast('Add a song to Library or Playlist to shuffle'); return; }" +
+                "    var candidates = plTracks.length > 1 ? plTracks.filter(function(t){ return t && t.title !== curTitle; }) : plTracks;" +
+                "    if (!candidates.length) candidates = plTracks;" +
+                "    var pick = candidates[Math.floor(Math.random() * candidates.length)];" +
+                "    if (typeof window.__cadencePlayQueue === 'function') {" +
+                "      var idx = plTracks.indexOf(pick);" +
+                "      window.__cadencePlayQueue(plTracks, idx >= 0 ? idx : 0, 0, matchedPl ? matchedPl.id : undefined);" +
+                "      showDiceToast((matchedPl ? ('Shuffled ' + matchedPl.name + ': ') : 'Shuffled: ') + pick.title);" +
+                "      return;" +
+                "    }" +
+                "    var targetIdx = plTracks.indexOf(pick);" +
                 "    var playFromLibraryDom = function() {" +
                 "      var items = document.querySelectorAll('main ul > li');" +
                 "      if (items && items.length > targetIdx && targetIdx >= 0) {" +

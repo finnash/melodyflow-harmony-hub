@@ -4,11 +4,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Check,
+  CheckCircle2,
   ChevronDown,
+  Download,
   FastForward,
   Heart,
   ListMusic,
   ListPlus,
+  Loader2,
   MoreHorizontal,
   Pause,
   Play,
@@ -35,6 +38,7 @@ import {
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { getLyrics } from "@/lib/music.functions";
+import { downloadTrackOffline, removeTrackOffline, useOfflineDownloads } from "@/lib/offline-cache";
 import { WaveProgressBar } from "@/components/WaveProgressBar";
 
 const OUTPUT_DEVICES = [
@@ -49,6 +53,7 @@ export function PlayerDock() {
   const player = usePlayer();
   const { current, playing, expanded, position, duration, queue, index } = player;
   const { prefs, update } = usePrefs();
+  const offline = useOfflineDownloads();
   const [scrub, setScrub] = useState<number | null>(null);
   const [lyricsExpanded, setLyricsExpanded] = useState(false);
   const [activeSheet, setActiveSheet] = useState<"none" | "devices" | "queue" | "options">("none");
@@ -705,6 +710,37 @@ export function PlayerDock() {
                         />
                         <span>
                           {isLiked ? "Remove from Liked Songs" : "Save to Liked Songs"}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (offline.isSaved(current.id)) {
+                            await removeTrackOffline(current.id);
+                          } else {
+                            await downloadTrackOffline(current);
+                          }
+                          setActiveSheet("none");
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] px-2 py-3 text-left text-[14px] font-medium text-white transition-colors hover:bg-white/8"
+                      >
+                        {offline.isDownloading(current.id) ? (
+                          <Loader2 className="h-[18px] w-[18px] animate-spin text-white/80" />
+                        ) : offline.isSaved(current.id) ? (
+                          <CheckCircle2
+                            className="h-[18px] w-[18px]"
+                            style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }}
+                          />
+                        ) : (
+                          <Download className="h-[18px] w-[18px] text-white/80" />
+                        )}
+                        <span>
+                          {offline.isDownloading(current.id)
+                            ? "Saving Offline..."
+                            : offline.isSaved(current.id)
+                              ? "Saved Offline · Remove"
+                              : "Save Offline (Cadence Only)"}
                         </span>
                       </button>
 

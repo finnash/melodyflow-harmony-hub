@@ -395,25 +395,13 @@ function ExplorePage() {
             isScrolled ? "border-b border-white/8 bg-black/22 backdrop-blur-md" : ""
           }`}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h1 className="font-display text-[22px] font-bold leading-none tracking-tight text-white">
-                Explore
-              </h1>
-              <p className="mt-1 truncate text-[11.5px] text-white/65">
-                Global charts, regional hits &amp; artists
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => openFullChart("global")}
-              className="mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 text-[11.5px] font-semibold transition-opacity hover:opacity-85 active:scale-95"
-              style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }}
-            >
-              <Globe className="h-3.5 w-3.5" />
-              <span>World Top 50</span>
-            </button>
+          <div className="min-w-0">
+            <h1 className="font-display text-[22px] font-bold leading-none tracking-tight text-white">
+              Explore
+            </h1>
+            <p className="mt-1 truncate text-[11.5px] text-white/65">
+              Global charts, regional hits &amp; artists
+            </p>
           </div>
 
           {/* Explore Search Bar */}

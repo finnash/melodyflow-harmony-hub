@@ -20,6 +20,11 @@ export type CustomPlaylist = {
   tracks: Track[];
 };
 
+export type OfflineSavedTrack = Track & {
+  sizeBytes?: number;
+  savedAt?: number;
+};
+
 export type TrackEngagement = {
   completions: number;
   skips: number;
@@ -49,6 +54,7 @@ export type Prefs = {
   library: Track[];
   likedName?: string;
   playlists?: CustomPlaylist[];
+  savedOffline?: OfflineSavedTrack[];
   engagements?: Record<string, TrackEngagement>;
   history: { id: string; artist: string; tags: string[]; at: number; track: Track }[];
   audio: {
@@ -83,6 +89,7 @@ export const defaultPrefs: Prefs = {
   library: [],
   likedName: "Liked",
   playlists: [],
+  savedOffline: [],
   engagements: {},
   history: [],
   audio: {
@@ -304,4 +311,23 @@ export function toggleTrackInPlaylist(playlistId: string, track: Track) {
     }),
   });
   return added;
+}
+
+export function addOfflineTrackPref(track: Track, sizeBytes: number) {
+  const { savedOffline = [] } = getPrefs();
+  const entry: OfflineSavedTrack = {
+    ...track,
+    sizeBytes,
+    savedAt: Date.now(),
+  };
+  setPrefs({
+    savedOffline: [entry, ...savedOffline.filter((t) => t.id !== track.id)].slice(0, 200),
+  });
+}
+
+export function removeOfflineTrackPref(trackId: string) {
+  const { savedOffline = [] } = getPrefs();
+  setPrefs({
+    savedOffline: savedOffline.filter((t) => t.id !== trackId),
+  });
 }

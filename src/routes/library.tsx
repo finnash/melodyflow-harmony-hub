@@ -4,10 +4,14 @@ import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Heart,
   ListPlus,
+  Loader2,
+  Lock,
   Music2,
   Pause,
   Play,
@@ -19,6 +23,12 @@ import {
 } from "lucide-react";
 import { formatTime, type Track } from "@/lib/music";
 import { getFeed } from "@/lib/music.functions";
+import {
+  downloadTrackOffline,
+  formatOfflineBytes,
+  removeTrackOffline,
+  useOfflineDownloads,
+} from "@/lib/offline-cache";
 import { usePlayer } from "@/lib/player";
 import {
   createCustomPlaylist,
@@ -110,6 +120,7 @@ function PlaylistMosaic({
 
 function LibraryPage() {
   const { prefs, ready } = usePrefs();
+  const offline = useOfflineDownloads();
   const player = usePlayer();
   const feedFn = useServerFn(getFeed);
 
@@ -138,7 +149,7 @@ function LibraryPage() {
   const catalogTracks = useMemo(() => {
     const seen = new Set<string>();
     const list: Track[] = [];
-    for (const t of [...prefs.library, ...prefs.history.map((h) => h.track)]) {
+    for (const t of [...offline.savedTracks, ...prefs.library, ...prefs.history.map((h) => h.track)]) {
       if (t && !seen.has(t.id)) {
         seen.add(t.id);
         list.push(t);
@@ -153,11 +164,27 @@ function LibraryPage() {
       }
     }
     return list;
-  }, [prefs.library, prefs.history, feedData]);
+  }, [offline.savedTracks, prefs.library, prefs.history, feedData]);
 
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2200);
+  };
+
+  const handleToggleOffline = async (track: Track) => {
+    if (offline.isSaved(track.id)) {
+      await removeTrackOffline(track.id);
+      showToast(`Removed "${track.title}" from offline downloads`);
+      return;
+    }
+    if (offline.isDownloading(track.id)) return;
+    showToast(`Saving "${track.title}" inside Cadence…`);
+    const res = await downloadTrackOffline(track);
+    if (res.ok) {
+      showToast(`Saved "${track.title}" offline (Cadence only)`);
+    } else {
+      showToast(res.error ?? `Could not download "${track.title}"`);
+    }
   };
 
   const playlists = prefs.playlists ?? [];
@@ -169,22 +196,43 @@ function LibraryPage() {
     return playlists.filter((pl) => pl.name.toLowerCase().includes(q));
   }, [playlists, query]);
 
-  const savedSongs = useMemo(() => {
-    const base = likedTracks.length ? likedTracks : prefs.history.slice(0, 12).map((h) => h.track).filter(Boolean);
+  const savedOfflineTracks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter(
+    const list = offline.savedTracks;
+    if (!q) return list;
+    return list.filter(
       (t) =>
         t.title.toLowerCase().includes(q) ||
         t.artist.toLowerCase().includes(q) ||
         (t.album?.toLowerCase().includes(q) ?? false),
     );
-  }, [likedTracks, prefs.history, query]);
+  }, [offline.savedTracks, query]);
+
+  const recentPlayedTracks = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Track[] = [];
+    for (const h of prefs.history ?? []) {
+      if (h?.track && !seen.has(h.track.id)) {
+        seen.add(h.track.id);
+        list.push(h.track);
+      }
+    }
+    const q = query.trim().toLowerCase();
+    if (!q) return list.slice(0, 15);
+    return list
+      .filter(
+        (t) =>
+          t.title.toLowerCase().includes(q) ||
+          t.artist.toLowerCase().includes(q) ||
+          (t.album?.toLowerCase().includes(q) ?? false),
+      )
+      .slice(0, 15);
+  }, [prefs.history, query]);
 
   const savedAlbums = useMemo(() => {
     const seen = new Set<string>();
     const list: Track[] = [];
-    for (const t of [...likedTracks, ...catalogTracks]) {
+    for (const t of [...offline.savedTracks, ...likedTracks, ...catalogTracks]) {
       const albumKey = (t.album || t.title).toLowerCase();
       if (!seen.has(albumKey)) {
         seen.add(albumKey);
@@ -193,7 +241,7 @@ function LibraryPage() {
       if (list.length >= 6) break;
     }
     return list;
-  }, [likedTracks, catalogTracks]);
+  }, [offline.savedTracks, likedTracks, catalogTracks]);
 
   const activePlaylist = useMemo<CustomPlaylist | null>(() => {
     if (activePlaylistId === "liked") {
@@ -273,7 +321,7 @@ function LibraryPage() {
             </h1>
             <p className="mt-1 truncate text-[11px] text-white/65 tabular-nums">
               {playlists.length} {playlists.length === 1 ? "playlist" : "playlists"} ·{" "}
-              {savedSongs.length} {savedSongs.length === 1 ? "song" : "songs"}
+              {offline.savedTracks.length} saved
             </p>
           </div>
         )}
@@ -286,14 +334,14 @@ function LibraryPage() {
               setSheet(
                 activePlaylist
                   ? { kind: "add-song", targetPlaylistId: activePlaylist.id }
-                  : { kind: "add-song" },
+                  : { kind: "add-song", targetPlaylistId: "offline" },
               );
             }}
-            aria-label="Add song to library"
+            aria-label="Save song offline"
             className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/12 px-3 py-1.5 text-[11.5px] font-semibold whitespace-nowrap text-white transition-all hover:bg-white/20 active:scale-95"
           >
             <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-            <span>Add Song</span>
+            <span>{activePlaylist ? "Add Song" : "Save Song"}</span>
           </button>
 
           {!activePlaylist ? (
@@ -358,7 +406,14 @@ function LibraryPage() {
               <button
                 type="button"
                 disabled={activePlaylist.tracks.length === 0}
-                onClick={() => player.playQueue(activePlaylist.tracks, 0)}
+                onClick={() =>
+                  player.playQueue(
+                    activePlaylist.tracks,
+                    0,
+                    0,
+                    activePlaylist.id === "liked" ? undefined : activePlaylist.id,
+                  )
+                }
                 className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-semibold transition-all active:scale-95 disabled:opacity-45"
                 style={{
                   backgroundColor: "var(--cadence-accent-chip-bg, #A4B9F5)",
@@ -385,8 +440,17 @@ function LibraryPage() {
                 type="button"
                 disabled={activePlaylist.tracks.length === 0}
                 onClick={() => {
-                  const idx = Math.floor(Math.random() * activePlaylist.tracks.length);
-                  player.playQueue(activePlaylist.tracks, idx);
+                  const pool = [...activePlaylist.tracks];
+                  for (let i = pool.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+                  }
+                  player.playQueue(
+                    pool,
+                    0,
+                    0,
+                    activePlaylist.id === "liked" ? undefined : activePlaylist.id,
+                  );
                 }}
                 aria-label="Shuffle playlist"
                 className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition-all hover:bg-white/18 active:scale-90 disabled:opacity-45"
@@ -437,7 +501,14 @@ function LibraryPage() {
                     >
                       <button
                         type="button"
-                        onClick={() => player.playQueue(activePlaylist.tracks, idx)}
+                        onClick={() =>
+                          player.playQueue(
+                            activePlaylist.tracks,
+                            idx,
+                            0,
+                            activePlaylist.id === "liked" ? undefined : activePlaylist.id,
+                          )
+                        }
                         className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left active:scale-[0.985]"
                       >
                         <img
@@ -460,6 +531,24 @@ function LibraryPage() {
                             {track.artist} · {formatTime(track.duration)}
                           </p>
                         </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleOffline(track)}
+                        aria-label={offline.isSaved(track.id) ? `Remove offline copy of ${track.title}` : `Download ${track.title} offline`}
+                        className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/60 transition-all hover:bg-white/12 hover:text-white active:scale-90"
+                      >
+                        {offline.isDownloading(track.id) ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : offline.isSaved(track.id) ? (
+                          <CheckCircle2
+                            className="h-3.5 w-3.5"
+                            style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }}
+                          />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
                       </button>
 
                       <button
@@ -666,7 +755,7 @@ function LibraryPage() {
                             if (isPlayingThis) {
                               player.toggle();
                             } else if (playlist.tracks.length > 0) {
-                              player.playQueue(playlist.tracks, 0);
+                              player.playQueue(playlist.tracks, 0, 0, playlist.id);
                             }
                           }}
                           aria-label={`${isPlayingThis ? "Pause" : "Play"} ${playlist.name}`}
@@ -694,44 +783,158 @@ function LibraryPage() {
               </section>
             ) : null}
 
-            {/* Saved Songs Section */}
+            {/* Saved Songs (Private In-App Offline Downloads) */}
             {filter === "All" || filter === "Songs" ? (
               <section aria-label="Saved Songs" className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-[14px] font-semibold tracking-tight text-white">
-                    Saved Songs
-                  </h2>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <h2 className="font-display text-[14px] font-semibold tracking-tight text-white">
+                      Saved Songs
+                    </h2>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-white/75">
+                      <Lock className="h-2.5 w-2.5" />
+                      <span>
+                        {offline.totalBytes > 0 ? `Offline · ${formatOfflineBytes(offline.totalBytes)}` : "In-app offline"}
+                      </span>
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
                       setSongSearch("");
-                      setSheet({ kind: "add-song" });
+                      setSheet({ kind: "add-song", targetPlaylistId: "offline" });
                     }}
-                    className="cursor-pointer text-[11.5px] font-medium text-white/75 hover:text-white"
+                    className="shrink-0 cursor-pointer text-[11.5px] font-medium text-white/75 hover:text-white"
                   >
-                    + Add Song
+                    + Save Song
                   </button>
                 </div>
 
                 <div className="space-y-1 rounded-[15px] border border-white/10 bg-black/22 p-2">
-                  {savedSongs.length === 0 ? (
-                    <p className="py-4 text-center text-[11.5px] text-white/60">
-                      No saved songs yet. Tap + Add Song to add tracks.
-                    </p>
+                  {savedOfflineTracks.length === 0 ? (
+                    <div className="space-y-2 py-4 text-center">
+                      <Download className="mx-auto h-5 w-5 text-white/45" />
+                      <p className="text-[12px] font-semibold text-white/85">
+                        No offline songs downloaded yet
+                      </p>
+                      <p className="px-3 text-[11px] text-white/55">
+                        Download songs to play offline inside Cadence only — private to your app.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSongSearch("");
+                          setSheet({ kind: "add-song", targetPlaylistId: "offline" });
+                        }}
+                        className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/12 px-3.5 py-1.5 text-[11.5px] font-semibold text-white hover:bg-white/20"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>Download Songs</span>
+                      </button>
+                    </div>
                   ) : (
-                    savedSongs.map((track, idx) => {
+                    savedOfflineTracks.map((track, idx) => {
                       const isCurrent = player.current?.id === track.id;
                       const isLiked = likedTracks.some((t) => t.id === track.id);
                       return (
                         <div
-                          key={`${track.id}-${idx}`}
+                          key={`offline-${track.id}-${idx}`}
                           className={`flex items-center gap-2 rounded-[11px] p-1.5 transition-colors ${
                             isCurrent ? "bg-white/12" : "hover:bg-white/8"
                           }`}
                         >
                           <button
                             type="button"
-                            onClick={() => player.playQueue(savedSongs, idx)}
+                            onClick={() => player.playQueue(savedOfflineTracks, idx)}
+                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left active:scale-[0.985]"
+                          >
+                            <img
+                              src={track.image}
+                              alt={track.title}
+                              className="h-10 w-10 shrink-0 rounded-[7px] object-cover"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className="truncate text-[12.5px] font-semibold leading-tight"
+                                style={{
+                                  color: isCurrent
+                                    ? "var(--cadence-accent-highlight, #7DA8F7)"
+                                    : "#FFFFFF",
+                                }}
+                              >
+                                {track.title}
+                              </p>
+                              <p className="mt-0.5 truncate text-[10.5px] text-white/65 tabular-nums">
+                                {track.artist} · {formatTime(track.duration)}
+                                {track.sizeBytes ? ` · ${formatOfflineBytes(track.sizeBytes)}` : ""}
+                              </p>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleLibrary(track)}
+                            aria-label={isLiked ? `Unlike ${track.title}` : `Like ${track.title}`}
+                            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all hover:bg-white/10 active:scale-90"
+                            style={{
+                              color: isLiked
+                                ? "var(--cadence-accent-highlight, #7DA8F7)"
+                                : "rgba(255,255,255,0.65)",
+                            }}
+                          >
+                            <Heart className={`h-4 w-4 ${isLiked ? "fill-current" : ""}`} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleOffline(track)}
+                            aria-label={`Remove offline download ${track.title}`}
+                            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/60 transition-all hover:bg-rose-500/20 hover:text-white active:scale-90"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            ) : null}
+
+            {/* Recently Played Section (Separated from Saved Offline Songs) */}
+            {filter === "All" || filter === "Songs" ? (
+              <section aria-label="Recently Played" className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-display text-[14px] font-semibold tracking-tight text-white">
+                    Recently Played
+                  </h2>
+                  <span className="text-[11px] text-white/55 tabular-nums">
+                    {recentPlayedTracks.length}{" "}
+                    {recentPlayedTracks.length === 1 ? "song" : "songs"}
+                  </span>
+                </div>
+
+                <div className="space-y-1 rounded-[15px] border border-white/10 bg-black/22 p-2">
+                  {recentPlayedTracks.length === 0 ? (
+                    <p className="py-4 text-center text-[11.5px] text-white/60">
+                      Songs you play will appear here.
+                    </p>
+                  ) : (
+                    recentPlayedTracks.map((track, idx) => {
+                      const isCurrent = player.current?.id === track.id;
+                      const isLiked = likedTracks.some((t) => t.id === track.id);
+                      const isSaved = offline.isSaved(track.id);
+                      const downloading = offline.isDownloading(track.id);
+                      return (
+                        <div
+                          key={`recent-${track.id}-${idx}`}
+                          className={`flex items-center gap-1.5 rounded-[11px] p-1.5 transition-colors ${
+                            isCurrent ? "bg-white/12" : "hover:bg-white/8"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => player.playQueue(recentPlayedTracks, idx)}
                             className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left active:scale-[0.985]"
                           >
                             <img
@@ -754,6 +957,24 @@ function LibraryPage() {
                                 {track.artist} · {formatTime(track.duration)}
                               </p>
                             </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleOffline(track)}
+                            aria-label={isSaved ? `Saved ${track.title} offline` : `Download ${track.title} offline`}
+                            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/70 transition-all hover:bg-white/12 hover:text-white active:scale-90"
+                          >
+                            {downloading ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : isSaved ? (
+                              <CheckCircle2
+                                className="h-4 w-4"
+                                style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }}
+                              />
+                            ) : (
+                              <Download className="h-3.5 w-3.5" />
+                            )}
                           </button>
 
                           <button
@@ -911,11 +1132,13 @@ function LibraryPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-[16px] font-bold text-white">
-                    {sheet.targetPlaylistId === "liked"
-                      ? "Add Songs to Liked Songs"
-                      : sheet.targetPlaylistId
-                        ? "Add Songs to Playlist"
-                        : "Add Song to Library"}
+                    {sheet.targetPlaylistId === "offline"
+                      ? "Save Songs Offline (Cadence Only)"
+                      : sheet.targetPlaylistId === "liked"
+                        ? "Add Songs to Liked Songs"
+                        : sheet.targetPlaylistId
+                          ? "Add Songs to Playlist"
+                          : "Add Song to Library"}
                   </h3>
                   <button
                     type="button"
@@ -941,22 +1164,30 @@ function LibraryPage() {
 
                 <div className="no-scrollbar max-h-64 space-y-1 overflow-y-auto">
                   {catalogSheetTracks.map((track) => {
+                    const isOfflineTarget = sheet.targetPlaylistId === "offline";
                     const isCustomTarget = Boolean(
-                      sheet.targetPlaylistId && sheet.targetPlaylistId !== "liked",
+                      sheet.targetPlaylistId &&
+                        sheet.targetPlaylistId !== "liked" &&
+                        sheet.targetPlaylistId !== "offline",
                     );
                     const targetPl = isCustomTarget
                       ? playlists.find((p) => p.id === sheet.targetPlaylistId)
                       : null;
-                    const alreadyIn = targetPl
-                      ? targetPl.tracks.some((t) => t.id === track.id)
-                      : likedTracks.some((t) => t.id === track.id);
+                    const alreadyIn = isOfflineTarget
+                      ? offline.isSaved(track.id)
+                      : targetPl
+                        ? targetPl.tracks.some((t) => t.id === track.id)
+                        : likedTracks.some((t) => t.id === track.id);
+                    const downloading = isOfflineTarget && offline.isDownloading(track.id);
 
                     return (
                       <button
                         key={track.id}
                         type="button"
                         onClick={() => {
-                          if (isCustomTarget && sheet.targetPlaylistId) {
+                          if (isOfflineTarget) {
+                            void handleToggleOffline(track);
+                          } else if (isCustomTarget && sheet.targetPlaylistId) {
                             toggleTrackInPlaylist(sheet.targetPlaylistId, track);
                             showToast(
                               alreadyIn
@@ -985,11 +1216,15 @@ function LibraryPage() {
                           </p>
                           <p className="truncate text-[10.5px] text-white/60">{track.artist}</p>
                         </div>
-                        {alreadyIn ? (
+                        {downloading ? (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white/80" />
+                        ) : alreadyIn ? (
                           <Check
                             className="h-4 w-4 shrink-0"
                             style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }}
                           />
+                        ) : isOfflineTarget ? (
+                          <Download className="h-4 w-4 shrink-0 text-white/75" />
                         ) : (
                           <Plus className="h-4 w-4 shrink-0 text-white/75" />
                         )}

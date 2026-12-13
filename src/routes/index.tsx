@@ -306,7 +306,7 @@ function Home() {
             {/* Hero Slideshow Banner with subtle edge-only peeking side cards */}
             {activeSlide ? (
               <div
-                className="mt-2 overflow-hidden"
+                className="mt-2 overflow-x-clip"
                 onMouseEnter={() => setIsBannerHovered(true)}
                 onMouseLeave={() => setIsBannerHovered(false)}
                 onTouchStart={(e) => {
@@ -324,7 +324,7 @@ function Home() {
                   }
                 }}
               >
-                <div className="relative flex h-[min(60vw,252px)] items-center justify-center">
+                <div className="relative flex h-[min(62vw,260px)] items-center justify-center">
                   {/* Left Peeking Card — mostly hidden, showing only the inner edge */}
                   {prevSlide ? (
                     <button
@@ -367,7 +367,7 @@ function Home() {
                       animate={{ opacity: 1, x: 0, scale: 1 }}
                       exit={{ opacity: 0, x: slideDirection * -32, scale: 0.94 }}
                       transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                      className="group relative h-[min(58vw,244px)] w-[min(74vw,308px)] overflow-hidden rounded-[22px] shadow-[0_14px_34px_rgba(0,0,0,0.42)]"
+                      className="group relative h-[min(58vw,244px)] w-[min(74vw,308px)] overflow-hidden rounded-[22px] shadow-[0_22px_48px_-16px_rgba(12,18,34,0.30)]"
                     >
                       <motion.img
                         src={activeSlide.image}
@@ -380,10 +380,10 @@ function Home() {
 
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0"
+                        className="pointer-events-none absolute inset-0"
                         style={{
                           background:
-                            "linear-gradient(180deg, rgba(16,22,34,0.08) 0%, rgba(16,22,34,0.18) 45%, rgba(12,17,28,0.88) 100%)",
+                            "linear-gradient(180deg, rgba(16,22,34,0) 32%, rgba(16,22,34,0.10) 56%, rgba(14,20,34,0.38) 80%, rgba(14,20,34,0.62) 100%)",
                         }}
                       />
 
@@ -425,7 +425,7 @@ function Home() {
                 </div>
 
                 {/* Slideshow Indicator Dots */}
-                <div className="mt-2.5 flex items-center justify-center gap-1.5">
+                <div className="mt-3 flex items-center justify-center gap-1.5">
                   {featuredSlides.map((slide, idx) => {
                     const isCurrent = idx === safeIdx;
                     return (

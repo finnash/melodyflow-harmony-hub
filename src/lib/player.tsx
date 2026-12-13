@@ -13,6 +13,7 @@ import type { Track } from "./music";
 import { getRadio } from "./music.functions";
 import { buildTasteProfile } from "./recommend";
 import { getPrefs, recordCompletion, recordPlay, recordSkip, usePrefs, type AudioMode } from "./store";
+import { getOfflineAudioUrl, isTrackSavedOffline } from "./offline-cache";
 import { isNativeAndroid, listenToNativeMedia, updateNativeMedia } from "./native-media";
 import { announceCataloguePlayback } from "./youtube";
 
@@ -28,8 +29,9 @@ type PlayerState = {
 };
 
 type PlayerApi = PlayerState & {
-  playQueue: (tracks: Track[], startIndex?: number, startAt?: number) => void;
+  playQueue: (tracks: Track[], startIndex?: number, startAt?: number, sourcePlaylistId?: string) => void;
   playFromSearch: (track: Track, queryHint?: string) => void;
+  diceShuffle: () => { title: string; source?: string } | null;
   toggle: () => void;
   pause: () => void;
   next: () => void;
@@ -83,6 +85,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const radioFn = useServerFn(getRadio);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentTrackRef = useRef<Track | null>(null);
+  const queueRef = useRef<Track[]>([]);
+  const activePlaylistIdRef = useRef<string | null>(null);
+  const objectUrlRef = useRef<string | null>(null);
+  const loadSeqRef = useRef(0);
   const completionRecordedRef = useRef<string | null>(null);
   const radioFetchingRef = useRef(false);
   const radioSeedRef = useRef<string | null>(null);
@@ -175,6 +181,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       el.removeEventListener("playing", onPlaying);
       const graph = graphRef.current;
       graphRef.current = null;
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
       if (graph) {
         try {
           graph.lfo.stop();
@@ -259,13 +269,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (track: Track, autoplay: boolean, startAt = 0) => {
       const el = audioRef.current;
       if (!el) return;
+      const seq = ++loadSeqRef.current;
       currentTrackRef.current = track;
       if (completionRecordedRef.current !== track.id) completionRecordedRef.current = null;
       announceCataloguePlayback();
-      // A media fragment lets the browser fetch from the hook directly instead of
-      // buffering from zero and then jumping.
-      el.src = startAt > 0 ? `${track.url}#t=${Math.floor(startAt)}` : track.url;
-      el.load();
       setState((s) => ({
         ...s,
         current: track,
@@ -274,10 +281,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         loading: true,
       }));
       recordPlay(track);
-      if (autoplay) {
-        resumeGraph();
-        void el.play().catch(() => setState((s) => ({ ...s, playing: false, loading: false })));
-      }
+
       if ("mediaSession" in navigator) {
         const artwork = ["96x96", "192x192", "256x256", "384x384", "512x512"].map((sizes) => ({
           src: track.image,
@@ -292,6 +296,48 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         });
         navigator.mediaSession.playbackState = autoplay ? "playing" : "paused";
         updateMediaSessionPosition(el, track.duration);
+      }
+
+      const startSource = (src: string, isBlob: boolean) => {
+        if (loadSeqRef.current !== seq) {
+          if (isBlob) URL.revokeObjectURL(src);
+          return;
+        }
+        if (objectUrlRef.current) {
+          URL.revokeObjectURL(objectUrlRef.current);
+          objectUrlRef.current = null;
+        }
+        if (isBlob) {
+          objectUrlRef.current = src;
+          el.src = src;
+          el.load();
+          if (startAt > 0) {
+            const seekStart = () => {
+              el.currentTime = startAt;
+              el.removeEventListener("loadedmetadata", seekStart);
+            };
+            el.addEventListener("loadedmetadata", seekStart);
+          }
+        } else {
+          el.src = startAt > 0 ? `${src}#t=${Math.floor(startAt)}` : src;
+          el.load();
+        }
+        if (autoplay) {
+          resumeGraph();
+          void el.play().catch(() => setState((s) => ({ ...s, playing: false, loading: false })));
+        }
+      };
+
+      if (isTrackSavedOffline(track.id)) {
+        void getOfflineAudioUrl(track.id).then((blobUrl) => {
+          if (blobUrl) {
+            startSource(blobUrl, true);
+          } else {
+            startSource(track.url, false);
+          }
+        });
+      } else {
+        startSource(track.url, false);
       }
     },
     [resumeGraph],
@@ -317,10 +363,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const playQueue = useCallback(
-    (tracks: Track[], startIndex = 0, startAt = 0) => {
+    (tracks: Track[], startIndex = 0, startAt = 0, sourcePlaylistId?: string) => {
       const playable = tracks.filter((t) => t.url);
       if (!playable.length) return;
       searchQueryHintRef.current = "";
+      activePlaylistIdRef.current = sourcePlaylistId ?? null;
       const audio = getPrefs().audio;
       const first = playable[startIndex] ?? playable[0];
       if (!first) return;
@@ -328,6 +375,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         ? [first, ...playable.filter((t) => t.id !== first.id).sort(() => Math.random() - 0.5)]
         : playable;
       const index = ordered.findIndex((t) => t.id === first.id);
+      queueRef.current = ordered;
       setState((s) => ({ ...s, queue: ordered, index }));
       load(first, true, startAt);
     },
@@ -339,12 +387,79 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (track: Track, queryHint = "") => {
       if (!track.url) return;
       searchQueryHintRef.current = queryHint.trim();
+      activePlaylistIdRef.current = null;
       radioSeedRef.current = null;
+      queueRef.current = [track];
       setState((s) => ({ ...s, queue: [track], index: 0 }));
       load(track, true, 0);
     },
     [load],
   );
+
+  /** Dice action from notification/lockscreen: supports active custom playlist, all custom playlists, and liked songs. */
+  const diceShuffle = useCallback((): { title: string; source?: string } | null => {
+    const p = getPrefs();
+    const playlists = (p.playlists ?? []).filter((pl) => pl.tracks.some((t) => Boolean(t.url)));
+    const library = (p.library ?? []).filter((t) => Boolean(t.url));
+    const cur = currentTrackRef.current;
+
+    // Prefer the active custom playlist if user started playback from it or if current queue belongs to it
+    let targetPlaylist = activePlaylistIdRef.current
+      ? playlists.find((pl) => pl.id === activePlaylistIdRef.current)
+      : undefined;
+
+    if (!targetPlaylist && cur && playlists.length) {
+      const qIds = new Set(queueRef.current.map((t) => t.id));
+      let bestScore = 0;
+      for (const pl of playlists) {
+        if (!pl.tracks.some((t) => t.id === cur.id)) continue;
+        const overlap = pl.tracks.filter((t) => qIds.has(t.id)).length;
+        if (overlap > bestScore) {
+          bestScore = overlap;
+          targetPlaylist = pl;
+        }
+      }
+    }
+
+    if (targetPlaylist) {
+      const plTracks = targetPlaylist.tracks.filter((t) => Boolean(t.url));
+      const candidates =
+        plTracks.length > 1 && cur ? plTracks.filter((t) => t.id !== cur.id) : plTracks;
+      const pick = (candidates.length ? candidates : plTracks)[
+        Math.floor(Math.random() * (candidates.length || plTracks.length))
+      ];
+      if (!pick) return null;
+      const shuffled = [
+        pick,
+        ...plTracks.filter((t) => t.id !== pick.id).sort(() => Math.random() - 0.5),
+      ];
+      playQueue(shuffled, 0, 0, targetPlaylist.id);
+      return { title: pick.title, source: targetPlaylist.name };
+    }
+
+    // Fallback: combine liked library, all custom playlists, and offline saved songs
+    const seen = new Set<string>();
+    const combined: Track[] = [];
+    for (const t of [...library, ...playlists.flatMap((pl) => pl.tracks), ...(p.savedOffline ?? [])]) {
+      if (t?.url && !seen.has(t.id)) {
+        seen.add(t.id);
+        combined.push(t);
+      }
+    }
+    if (!combined.length) return null;
+
+    const candidates =
+      combined.length > 1 && cur ? combined.filter((t) => t.id !== cur.id) : combined;
+    const pool = candidates.length ? candidates : combined;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (!pick) return null;
+    const shuffled = [
+      pick,
+      ...combined.filter((t) => t.id !== pick.id).sort(() => Math.random() - 0.5),
+    ];
+    playQueue(shuffled, 0, 0);
+    return { title: pick.title };
+  }, [playQueue]);
 
   // Auto-extend queue seamlessly via Next Recommendation Engine near end of queue
   useEffect(() => {
@@ -486,12 +601,21 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [state.current, state.playing]);
 
   useEffect(() => {
-    const w = window as unknown as { __cadencePlayQueue?: typeof playQueue };
+    queueRef.current = state.queue;
+  }, [state.queue]);
+
+  useEffect(() => {
+    const w = window as unknown as {
+      __cadencePlayQueue?: typeof playQueue;
+      __cadenceDiceShuffle?: typeof diceShuffle;
+    };
     w.__cadencePlayQueue = playQueue;
+    w.__cadenceDiceShuffle = diceShuffle;
     return () => {
       delete w.__cadencePlayQueue;
+      delete w.__cadenceDiceShuffle;
     };
-  }, [playQueue]);
+  }, [playQueue, diceShuffle]);
 
   useEffect(() => {
     let disposed = false;
@@ -500,6 +624,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (action === "toggle") toggle();
       if (action === "next") next();
       if (action === "previous") prev();
+      if (action === "shuffle") diceShuffle();
     }).then((listenerHandle) => {
       if (disposed) void listenerHandle?.remove();
       else handle = listenerHandle;
@@ -508,13 +633,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       disposed = true;
       void handle?.remove();
     };
-  }, [next, prev, toggle]);
+  }, [next, prev, toggle, diceShuffle]);
 
   const api = useMemo<PlayerApi>(
     () => ({
       ...state,
       playQueue,
       playFromSearch,
+      diceShuffle,
       toggle,
       pause,
       next,
@@ -522,7 +648,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       seek,
       setExpanded: (open: boolean) => setState((s) => ({ ...s, expanded: open })),
     }),
-    [state, playQueue, playFromSearch, toggle, pause, next, prev, seek],
+    [state, playQueue, playFromSearch, diceShuffle, toggle, pause, next, prev, seek],
   );
 
   return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>;
