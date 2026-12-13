@@ -12,6 +12,7 @@ import {
   ListMusic,
   ListPlus,
   Loader2,
+  Moon,
   MoreHorizontal,
   Pause,
   Play,
@@ -29,7 +30,7 @@ import {
 import { formatTime, type Track } from "@/lib/music";
 import { featuredCustomTrack } from "@/lib/custom-music";
 import { activeLyricIndex, parseLrc, type LyricLine } from "@/lib/lyrics";
-import { usePlayer } from "@/lib/player";
+import { usePlayer, type SleepTimerChoice } from "@/lib/player";
 import {
   createCustomPlaylist,
   toggleLibrary,
@@ -56,7 +57,7 @@ export function PlayerDock() {
   const offline = useOfflineDownloads();
   const [scrub, setScrub] = useState<number | null>(null);
   const [lyricsExpanded, setLyricsExpanded] = useState(false);
-  const [activeSheet, setActiveSheet] = useState<"none" | "devices" | "queue" | "options">("none");
+  const [activeSheet, setActiveSheet] = useState<"none" | "devices" | "queue" | "options" | "sleep">("none");
   const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [shareToast, setShareToast] = useState(false);
@@ -675,7 +676,9 @@ export function PlayerDock() {
                         ? current.title
                         : activeSheet === "devices"
                           ? "Connect to a Device"
-                          : "Up Next"}
+                          : activeSheet === "sleep"
+                            ? "Sleep Timer"
+                            : "Up Next"}
                     </h3>
                     <button
                       type="button"
@@ -767,12 +770,100 @@ export function PlayerDock() {
 
                       <button
                         type="button"
+                        onClick={() => setActiveSheet("sleep")}
+                        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] px-2 py-3 text-left text-[14px] font-medium text-white transition-colors hover:bg-white/8"
+                      >
+                        <span className="flex items-center gap-3.5">
+                          <Moon
+                            className="h-[18px] w-[18px]"
+                            style={
+                              player.sleepTimer.mode !== "off"
+                                ? { color: "var(--cadence-accent-highlight, #7DA8F7)" }
+                                : { color: "rgba(255,255,255,0.8)" }
+                            }
+                          />
+                          <span>Sleep Timer</span>
+                        </span>
+                        <span
+                          className="text-[12px] font-semibold tabular-nums"
+                          style={{
+                            color:
+                              player.sleepTimer.mode !== "off"
+                                ? "var(--cadence-accent-highlight, #7DA8F7)"
+                                : "rgba(255,255,255,0.55)",
+                          }}
+                        >
+                          {player.sleepTimer.mode === "end-of-track"
+                            ? "End Track"
+                            : player.sleepTimer.mode === "minutes" &&
+                                player.sleepTimer.remainingSeconds !== null
+                              ? formatTime(player.sleepTimer.remainingSeconds)
+                              : "Off"}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => void handleShareSong()}
                         className="flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] px-2 py-3 text-left text-[14px] font-medium text-white transition-colors hover:bg-white/8"
                       >
                         <Share2 className="h-[18px] w-[18px] text-white/80" />
                         <span>Share & Send to Friend</span>
                       </button>
+                    </div>
+                  ) : activeSheet === "sleep" ? (
+                    <div className="space-y-2 pb-2">
+                      <p className="px-1 pb-1 text-[12px] text-white/60">
+                        Soft 10s fade-out before pausing playback automatically.
+                      </p>
+                      {(
+                        [
+                          { id: "off", label: "Off" },
+                          { id: 15, label: "15 minutes" },
+                          { id: 30, label: "30 minutes" },
+                          { id: 45, label: "45 minutes" },
+                          { id: 60, label: "1 hour" },
+                          { id: "end-of-track", label: "End of current track" },
+                        ] as { id: SleepTimerChoice; label: string }[]
+                      ).map((opt) => {
+                        const active =
+                          (opt.id === "off" && player.sleepTimer.mode === "off") ||
+                          (opt.id === "end-of-track" && player.sleepTimer.mode === "end-of-track") ||
+                          (typeof opt.id === "number" &&
+                            player.sleepTimer.mode === "minutes" &&
+                            player.sleepTimer.minutes === opt.id);
+                        return (
+                          <button
+                            key={String(opt.id)}
+                            type="button"
+                            onClick={() => {
+                              player.setSleepTimer(opt.id);
+                              setActiveSheet("none");
+                            }}
+                            className={cn(
+                              "flex w-full cursor-pointer items-center justify-between rounded-[14px] px-3.5 py-3 text-left transition-all",
+                              active ? "bg-white/10" : "hover:bg-white/5",
+                            )}
+                          >
+                            <span
+                              className="text-[13.5px] font-semibold"
+                              style={{
+                                color: active
+                                  ? "var(--cadence-accent-highlight, #7DA8F7)"
+                                  : "#FFFFFF",
+                              }}
+                            >
+                              {opt.label}
+                            </span>
+                            {active ? (
+                              <Check
+                                className="h-4 w-4 shrink-0"
+                                style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }}
+                              />
+                            ) : null}
+                          </button>
+                        );
+                      })}
                     </div>
                   ) : activeSheet === "devices" ? (
                     <div className="space-y-2 pb-2">

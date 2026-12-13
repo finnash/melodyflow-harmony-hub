@@ -318,7 +318,9 @@ export function recordListeningSeconds(track: Track, deltaSeconds: number) {
 }
 
 function updateEngagement(track: Track, delta: { complete?: boolean; skip?: boolean }) {
-  const engagements = { ...(getPrefs().engagements ?? {}) };
+  const currentPrefs = getPrefs();
+  if (currentPrefs.privateSession) return;
+  const engagements = { ...(currentPrefs.engagements ?? {}) };
   const prev = engagements[track.id];
   engagements[track.id] = {
     completions: (prev?.completions ?? 0) + (delta.complete ? 1 : 0),

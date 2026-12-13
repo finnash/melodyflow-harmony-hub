@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Track } from "./music";
+import { applyQualityToUrl, isCellularDownloadBlocked } from "./audio-quality";
 import { addOfflineTrackPref, getPrefs, removeOfflineTrackPref, usePrefs } from "./store";
 
 const DB_NAME = "cadence-offline-v1";
@@ -93,11 +94,20 @@ export async function downloadTrackOffline(
     return { ok: false, error: "Download already in progress" };
   }
 
+  const prefs = getPrefs();
+  if (await isCellularDownloadBlocked(prefs.wifiOnly ?? true)) {
+    return {
+      ok: false,
+      error: "Wi-Fi Only is active — connect to Wi-Fi or turn it off in Settings.",
+    };
+  }
+
   activeDownloads.add(track.id);
   notifyDownloadListeners();
 
   try {
-    const res = await fetch(track.url, { mode: "cors" });
+    const downloadUrl = applyQualityToUrl(track.url, prefs.quality ?? "high");
+    const res = await fetch(downloadUrl, { mode: "cors" });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
@@ -126,6 +136,25 @@ export async function downloadTrackOffline(
 export async function removeTrackOffline(trackId: string): Promise<void> {
   await deleteAudioRecord(trackId);
   removeOfflineTrackPref(trackId);
+}
+
+export async function clearAllOfflineTracks(): Promise<void> {
+  if (typeof window !== "undefined" && "indexedDB" in window) {
+    try {
+      const db = await openOfflineDb();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_AUDIO, "readwrite");
+        tx.objectStore(STORE_AUDIO).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {
+      /* ignore */
+    }
+  }
+  for (const t of getPrefs().savedOffline ?? []) {
+    removeOfflineTrackPref(t.id);
+  }
 }
 
 /** Returns an internal app-only blob: URL if the track audio is cached locally in IndexedDB. */

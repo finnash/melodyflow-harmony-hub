@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlayer } from "@/lib/player";
+import { usePrefs } from "@/lib/store";
 
 export function SocialPresenceBridge() {
   const player = usePlayer();
+  const { prefs } = usePrefs();
+  const privateSession = Boolean(prefs.privateSession);
   const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -55,6 +58,21 @@ export function SocialPresenceBridge() {
 
   useEffect(() => {
     if (!userId || !player.current) return;
+    if (privateSession) {
+      void supabase.from("presence").upsert({
+        user_id: userId,
+        track_id: null,
+        track_title: null,
+        track_artist: null,
+        track_album: null,
+        track_image: null,
+        track_url: null,
+        is_playing: false,
+        heartbeat_at: new Date().toISOString(),
+        state: "online",
+      });
+      return;
+    }
     const track = player.current;
     const nowMs = Date.now();
     const trackChanged = recordedTrackRef.current !== track.id;
@@ -96,7 +114,7 @@ export function SocialPresenceBridge() {
       });
       void supabase.from("listening_events").insert({ user_id: userId, track_id: track.id, track_title: track.title, track_artist: track.artist, track_image: track.image });
     }
-  }, [userId, player.current?.id, player.playing, player.position, queryClient]);
+  }, [userId, privateSession, player.current?.id, player.playing, player.position, queryClient]);
 
   return null;
 }

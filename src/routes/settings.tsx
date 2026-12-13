@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
-import { LANGUAGES, TAGS } from "@/lib/music";
+import { formatTime, LANGUAGES, TAGS } from "@/lib/music";
+import { clearAllOfflineTracks } from "@/lib/offline-cache";
+import { usePlayer, type SleepTimerChoice } from "@/lib/player";
 import {
   defaultPrefs,
   usePrefs,
@@ -10,10 +12,18 @@ import {
 } from "@/lib/store";
 
 const CROSSFADES: CrossfadeSeconds[] = [0, 3, 6, 12];
+const SLEEP_CHOICES: { id: SleepTimerChoice; label: string }[] = [
+  { id: "off", label: "Off" },
+  { id: 15, label: "15m" },
+  { id: 30, label: "30m" },
+  { id: 45, label: "45m" },
+  { id: 60, label: "60m" },
+  { id: "end-of-track", label: "End Track" },
+];
 const QUALITIES: { id: StreamingQuality; label: string }[] = [
-  { id: "standard", label: "Standard" },
-  { id: "high", label: "High" },
-  { id: "lossless", label: "Lossless" },
+  { id: "standard", label: "Standard (96k)" },
+  { id: "high", label: "High (160k)" },
+  { id: "lossless", label: "320k Max" },
 ];
 
 export const Route = createFileRoute("/settings")({
@@ -41,9 +51,17 @@ const MODES: { id: AudioMode; label: string }[] = [
 
 function SettingsPage() {
   const { prefs, update } = usePrefs();
+  const player = usePlayer();
   const audio = prefs.audio;
   const crossfade = prefs.crossfade ?? 3;
   const quality = prefs.quality ?? "lossless";
+  const sleep = player.sleepTimer;
+  const sleepLabel =
+    sleep.mode === "end-of-track"
+      ? "End of track"
+      : sleep.mode === "minutes" && sleep.remainingSeconds !== null
+        ? formatTime(sleep.remainingSeconds)
+        : "Off";
 
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden text-white select-none">
@@ -120,6 +138,60 @@ function SettingsPage() {
               onChange={(v) => update({ normalizeVolume: v })}
             />
           </div>
+
+          <div className="mt-3.5 border-t border-white/10 pt-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-[13.5px] font-semibold text-white">Sleep Timer</p>
+                <p className="mt-0.5 text-[11.5px] text-white/60">
+                  Soft 10s fade-out before pausing playback.
+                </p>
+              </div>
+              <span
+                className="shrink-0 text-[12px] font-semibold tabular-nums"
+                style={{
+                  color:
+                    sleep.mode !== "off"
+                      ? "var(--cadence-accent-highlight, #7DA8F7)"
+                      : "rgba(255,255,255,0.6)",
+                }}
+              >
+                {sleepLabel}
+              </span>
+            </div>
+
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-[13px] bg-black/22 p-1.5">
+              {SLEEP_CHOICES.map((opt) => {
+                const active =
+                  (opt.id === "off" && sleep.mode === "off") ||
+                  (opt.id === "end-of-track" && sleep.mode === "end-of-track") ||
+                  (typeof opt.id === "number" &&
+                    sleep.mode === "minutes" &&
+                    sleep.minutes === opt.id);
+                return (
+                  <button
+                    key={String(opt.id)}
+                    type="button"
+                    onClick={() => player.setSleepTimer(opt.id)}
+                    aria-pressed={active}
+                    className={`cursor-pointer rounded-[9px] py-2 text-[12px] font-semibold transition-all active:scale-95 ${
+                      active ? "shadow-sm" : "text-white/70 hover:text-white"
+                    }`}
+                    style={
+                      active
+                        ? {
+                            backgroundColor: "var(--cadence-accent-chip-bg, #A4B9F5)",
+                            color: "var(--cadence-accent-chip-text, #182338)",
+                          }
+                        : undefined
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </section>
 
         {/* Card 2: Audio Quality (Reference Image 3 & 4) */}
@@ -159,7 +231,7 @@ function SettingsPage() {
           <div className="mt-3.5 border-t border-white/10 pt-3.5">
             <SwitchRow
               label="Spatial Audio"
-              hint="Dolby Atmos on supported headphones."
+              hint="Expanded stereo soundstage on headphones."
               value={prefs.spatialAudio ?? false}
               onChange={(v) =>
                 update({
@@ -361,7 +433,10 @@ function SettingsPage() {
           </button>
           <button
             type="button"
-            onClick={() => update({ ...defaultPrefs })}
+            onClick={() => {
+              void clearAllOfflineTracks();
+              update({ ...defaultPrefs });
+            }}
             className="w-full cursor-pointer rounded-[12px] border border-rose-400/35 bg-rose-500/12 py-2.5 text-[13px] font-semibold text-rose-200 transition-colors hover:bg-rose-500/20"
           >
             Reset Everything

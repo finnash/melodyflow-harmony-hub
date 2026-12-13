@@ -3,9 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, Sparkles, X } from "lucide-react";
 import { getFeed } from "@/lib/music.functions";
 import { buildTasteProfile, madeForYou } from "@/lib/recommend";
+import { dismissReleaseAlert, findUnseenNewReleaseAlert } from "@/lib/release-alerts";
 import { usePrefs } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { CadenceMark } from "@/components/CadenceMark";
@@ -81,6 +82,7 @@ function Home() {
   const [isBannerHovered, setIsBannerHovered] = useState(false);
   const [expandedSection, setExpandedSection] = useState<"none" | "recent" | "mixes">("none");
   const [isScrolled, setIsScrolled] = useState(false);
+  const [dismissedAlertId, setDismissedAlertId] = useState<string | null>(null);
   const [featured, setFeatured] = useState(() => featuredCustomTrack());
   const touchStartX = useRef<number | null>(null);
 
@@ -229,6 +231,12 @@ function Home() {
   const nextSlide =
     featuredSlides.length > 1 ? featuredSlides[(safeIdx + 1) % featuredSlides.length] : undefined;
 
+  const newReleaseAlert = useMemo(() => {
+    const candidate = findUnseenNewReleaseAlert(allFeedTracks, prefs);
+    if (!candidate || candidate.id === dismissedAlertId) return null;
+    return candidate;
+  }, [allFeedTracks, prefs, dismissedAlertId]);
+
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden text-white select-none">
       {/* Fixed full-viewport Home gradient */}
@@ -289,6 +297,47 @@ function Home() {
             );
           })}
         </div>
+
+        {newReleaseAlert ? (
+          <div className="mx-5 mt-1 mb-1 flex items-center gap-2.5 rounded-[14px] border border-white/14 bg-white/[0.08] p-2.5 backdrop-blur-md">
+            <img
+              src={newReleaseAlert.image}
+              alt={newReleaseAlert.title}
+              className="h-9 w-9 shrink-0 rounded-[8px] object-cover"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                dismissReleaseAlert(newReleaseAlert.id);
+                setDismissedAlertId(newReleaseAlert.id);
+                player.playQueue([newReleaseAlert], 0);
+              }}
+              className="min-w-0 flex-1 cursor-pointer text-left"
+            >
+              <p
+                className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wide"
+                style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }}
+              >
+                <Sparkles className="h-3 w-3" />
+                <span>New Release Alert</span>
+              </p>
+              <p className="truncate text-[12.5px] font-semibold text-white">
+                {newReleaseAlert.artist} · {newReleaseAlert.title}
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                dismissReleaseAlert(newReleaseAlert.id);
+                setDismissedAlertId(newReleaseAlert.id);
+              }}
+              aria-label="Dismiss release alert"
+              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ) : null}
 
         {isLoading && !data ? (
           <HomeSkeleton />

@@ -12,10 +12,20 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Track } from "./music";
 import { getRadio } from "./music.functions";
 import { buildTasteProfile } from "./recommend";
-import { getPrefs, recordCompletion, recordListeningSeconds, recordPlay, recordSkip, usePrefs, type AudioMode } from "./store";
+import { getPrefs, recordCompletion, recordListeningSeconds, recordPlay, recordSkip, usePrefs, type AudioMode, type Prefs } from "./store";
+import { applyQualityToUrl } from "./audio-quality";
 import { getOfflineAudioUrl, isTrackSavedOffline } from "./offline-cache";
 import { isNativeAndroid, listenToNativeMedia, updateNativeMedia } from "./native-media";
 import { announceCataloguePlayback } from "./youtube";
+
+export type SleepTimerChoice = "off" | "end-of-track" | 15 | 30 | 45 | 60;
+
+export type SleepTimerState = {
+  mode: "off" | "minutes" | "end-of-track";
+  minutes: number | null;
+  endsAtMs: number | null;
+  remainingSeconds: number | null;
+};
 
 type PlayerState = {
   queue: Track[];
@@ -26,12 +36,14 @@ type PlayerState = {
   duration: number;
   loading: boolean;
   expanded: boolean;
+  sleepTimer: SleepTimerState;
 };
 
 type PlayerApi = PlayerState & {
   playQueue: (tracks: Track[], startIndex?: number, startAt?: number, sourcePlaylistId?: string) => void;
   playFromSearch: (track: Track, queryHint?: string) => void;
   diceShuffle: () => { title: string; source?: string } | null;
+  setSleepTimer: (choice: SleepTimerChoice) => void;
   toggle: () => void;
   pause: () => void;
   next: () => void;
@@ -52,15 +64,16 @@ const MODE_PRESETS: Record<AudioMode, { bass: number; treble: number; depth: num
 // Battery law: Web Audio is only worth its cost when a setting actually changes the
 // sound. Routing audio through an AudioContext blocks Android's hardware audio
 // offload path, which measurably heats the device on long listens, so Normal mode
-// with no EQ trim stays on the bare audio element.
-function needsGraph(audio: ReturnType<typeof getPrefs>["audio"]) {
-  const preset = MODE_PRESETS[audio.mode];
+// with no EQ trim and Normalize Volume off stays on the bare audio elements.
+function needsGraph(p: Prefs) {
+  const preset = MODE_PRESETS[p.audio.mode];
   return (
+    Boolean(p.normalizeVolume ?? true) ||
     preset.depth !== 0 ||
     preset.bass !== 0 ||
     preset.treble !== 0 ||
-    audio.bass !== 0 ||
-    audio.treble !== 0
+    p.audio.bass !== 0 ||
+    p.audio.treble !== 0
   );
 }
 
@@ -83,18 +96,30 @@ function updateMediaSessionPosition(el: HTMLAudioElement, fallbackDuration = 0) 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { prefs } = usePrefs();
   const radioFn = useServerFn(getRadio);
+  const deckARef = useRef<HTMLAudioElement | null>(null);
+  const deckBRef = useRef<HTMLAudioElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const standbyRef = useRef<HTMLAudioElement | null>(null);
   const currentTrackRef = useRef<Track | null>(null);
   const queueRef = useRef<Track[]>([]);
+  const indexRef = useRef<number>(0);
   const activePlaylistIdRef = useRef<string | null>(null);
   const objectUrlRef = useRef<string | null>(null);
+  const standbyObjectUrlRef = useRef<string | null>(null);
+  const preloadedTrackIdRef = useRef<string | null>(null);
+  const crossfadeForTrackIdRef = useRef<string | null>(null);
+  const crossfadeTimerRef = useRef<number | null>(null);
   const loadSeqRef = useRef(0);
   const completionRecordedRef = useRef<string | null>(null);
   const radioFetchingRef = useRef(false);
   const radioSeedRef = useRef<string | null>(null);
   const searchQueryHintRef = useRef<string>("");
+  const sleepModeRef = useRef<SleepTimerState["mode"]>("off");
+  const sleepEndsAtRef = useRef<number | null>(null);
   const graphRef = useRef<{
     ctx: AudioContext;
+    compressor: DynamicsCompressorNode;
+    makeupGain: GainNode;
     bass: BiquadFilterNode;
     treble: BiquadFilterNode;
     panner: StereoPannerNode;
@@ -112,18 +137,77 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     duration: 0,
     loading: false,
     expanded: false,
+    sleepTimer: { mode: "off", minutes: null, endsAtMs: null, remainingSeconds: null },
   });
 
-  // --- element -------------------------------------------------------------
-  useEffect(() => {
-    const el = new Audio();
-    el.preload = "auto";
-    el.crossOrigin = "anonymous";
-    audioRef.current = el;
-    (window as unknown as { __cadenceAudio?: HTMLAudioElement }).__cadenceAudio = el;
+  const cancelCrossfadeAndClearStandby = useCallback(() => {
+    if (crossfadeTimerRef.current !== null) {
+      window.clearInterval(crossfadeTimerRef.current);
+      crossfadeTimerRef.current = null;
+    }
+    const sb = standbyRef.current;
+    if (sb) {
+      sb.pause();
+      sb.removeAttribute("src");
+      sb.load();
+      sb.volume = getPrefs().audio.volume;
+    }
+    if (standbyObjectUrlRef.current) {
+      URL.revokeObjectURL(standbyObjectUrlRef.current);
+      standbyObjectUrlRef.current = null;
+    }
+    preloadedTrackIdRef.current = null;
+    crossfadeForTrackIdRef.current = null;
+  }, []);
 
-    // Throttled to whole seconds: the progress UI has no finer resolution, and
-    // re-rendering the tree four times a second was burning battery.
+  const preloadStandby = useCallback((nextTrack: Track) => {
+    const sb = standbyRef.current;
+    if (!sb || preloadedTrackIdRef.current === nextTrack.id) return;
+    preloadedTrackIdRef.current = nextTrack.id;
+    const quality = getPrefs().quality ?? "high";
+
+    if (isTrackSavedOffline(nextTrack.id)) {
+      void getOfflineAudioUrl(nextTrack.id).then((blobUrl) => {
+        if (!sb || preloadedTrackIdRef.current !== nextTrack.id) {
+          if (blobUrl) URL.revokeObjectURL(blobUrl);
+          return;
+        }
+        if (standbyObjectUrlRef.current) {
+          URL.revokeObjectURL(standbyObjectUrlRef.current);
+          standbyObjectUrlRef.current = null;
+        }
+        if (blobUrl) {
+          standbyObjectUrlRef.current = blobUrl;
+          sb.src = blobUrl;
+        } else {
+          sb.src = applyQualityToUrl(nextTrack.url, quality);
+        }
+        sb.load();
+      });
+    } else {
+      if (standbyObjectUrlRef.current) {
+        URL.revokeObjectURL(standbyObjectUrlRef.current);
+        standbyObjectUrlRef.current = null;
+      }
+      sb.src = applyQualityToUrl(nextTrack.url, quality);
+      sb.load();
+    }
+  }, []);
+
+  // --- dual elements -------------------------------------------------------
+  useEffect(() => {
+    const deckA = new Audio();
+    const deckB = new Audio();
+    for (const el of [deckA, deckB]) {
+      el.preload = "auto";
+      el.crossOrigin = "anonymous";
+    }
+    deckARef.current = deckA;
+    deckBRef.current = deckB;
+    audioRef.current = deckA;
+    standbyRef.current = deckB;
+    (window as unknown as { __cadenceAudio?: HTMLAudioElement }).__cadenceAudio = deckA;
+
     let lastSecond = -1;
     let lastListenClockMs = 0;
     let pendingListenSec = 0;
@@ -139,87 +223,296 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const onTime = () => {
-      const activeTrack = currentTrackRef.current;
-      if (activeTrack && !el.paused) {
-        if (lastTrackedTrack && lastTrackedTrack.id !== activeTrack.id) {
-          flushListening();
-          pendingListenSec = 0;
-        }
-        lastTrackedTrack = activeTrack;
-        const nowMs = Date.now();
-        if (lastListenClockMs > 0) {
-          const dt = Math.min(5, (nowMs - lastListenClockMs) / 1000);
-          if (dt > 0.2) pendingListenSec += dt;
-        }
-        lastListenClockMs = nowMs;
-        if (pendingListenSec >= 5) {
-          flushListening();
-        }
+    const getUpcoming = () => {
+      const p = getPrefs();
+      if (!p.audio.autoSkip || p.audio.repeat === "one") return null;
+      const q = queueRef.current;
+      if (!q.length) return null;
+      let nextIdx = indexRef.current + 1;
+      if (nextIdx >= q.length) {
+        if (p.audio.repeat === "off") return null;
+        nextIdx = 0;
       }
+      const nextTrack = q[nextIdx];
+      return nextTrack ? { nextTrack, nextIdx } : null;
+    };
 
-      const second = Math.floor(el.currentTime);
-      if (second === lastSecond) return;
-      lastSecond = second;
-      setState((s) => ({ ...s, position: el.currentTime }));
-      updateMediaSessionPosition(el);
-
-      const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : (activeTrack?.duration ?? 0);
-      if (
-        activeTrack &&
-        completionRecordedRef.current !== activeTrack.id &&
-        ((dur > 0 && el.currentTime / dur >= 0.75) || el.currentTime >= 90)
-      ) {
-        completionRecordedRef.current = activeTrack.id;
-        recordCompletion(activeTrack);
+    const publishMediaMeta = (el: HTMLAudioElement, track: Track, playing: boolean) => {
+      if ("mediaSession" in navigator) {
+        const artwork = ["96x96", "192x192", "256x256", "384x384", "512x512"].map((sizes) => ({
+          src: track.image,
+          sizes,
+          type: "image/jpeg",
+        }));
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title,
+          artist: track.artist,
+          album: track.album || "Cadence",
+          artwork,
+        });
+        navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+        updateMediaSessionPosition(el, track.duration);
       }
     };
-    const onMeta = () => {
-      setState((s) => ({ ...s, duration: el.duration || 0 }));
-      updateMediaSessionPosition(el);
-    };
-    const onPlay = () => {
-      lastListenClockMs = Date.now();
-      lastTrackedTrack = currentTrackRef.current;
-      setState((s) => ({ ...s, playing: true, loading: false }));
-      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
-      updateMediaSessionPosition(el);
-    };
-    const onPause = () => {
+
+    const performGaplessOrCrossfadeSwitch = (
+      upcomingTrack: Track,
+      upcomingIdx: number,
+      fadeSeconds: number,
+    ) => {
+      const outgoing = audioRef.current;
+      const incoming = standbyRef.current;
+      if (!outgoing || !incoming) return;
+      if (preloadedTrackIdRef.current !== upcomingTrack.id) {
+        preloadStandby(upcomingTrack);
+      }
+      if (crossfadeTimerRef.current !== null) {
+        window.clearInterval(crossfadeTimerRef.current);
+        crossfadeTimerRef.current = null;
+      }
+
+      const targetVol = getPrefs().audio.volume;
+      incoming.volume = fadeSeconds > 0 ? 0 : targetVol;
+      incoming.currentTime = 0;
+
+      // Swap active & standby roles immediately
+      const prevObjUrl = objectUrlRef.current;
+      objectUrlRef.current = standbyObjectUrlRef.current;
+      standbyObjectUrlRef.current = null;
+      preloadedTrackIdRef.current = null;
+
+      audioRef.current = incoming;
+      standbyRef.current = outgoing;
+      (window as unknown as { __cadenceAudio?: HTMLAudioElement }).__cadenceAudio = incoming;
+
       flushListening();
-      lastListenClockMs = 0;
-      setState((s) => ({ ...s, playing: false }));
-      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
-      updateMediaSessionPosition(el);
-      const g = graphRef.current;
-      if (g && g.ctx.state === "running") void g.ctx.suspend();
-    };
-    const onWaiting = () => setState((s) => ({ ...s, loading: true }));
-    const onPlaying = () => setState((s) => ({ ...s, loading: false }));
+      pendingListenSec = 0;
+      lastSecond = -1;
+      lastListenClockMs = Date.now();
+      lastTrackedTrack = upcomingTrack;
+      currentTrackRef.current = upcomingTrack;
+      indexRef.current = upcomingIdx;
+      if (completionRecordedRef.current !== upcomingTrack.id) {
+        completionRecordedRef.current = null;
+      }
 
-    el.addEventListener("timeupdate", onTime);
-    el.addEventListener("loadedmetadata", onMeta);
-    el.addEventListener("play", onPlay);
-    el.addEventListener("pause", onPause);
-    el.addEventListener("waiting", onWaiting);
-    el.addEventListener("playing", onPlaying);
+      recordPlay(upcomingTrack);
+      publishMediaMeta(incoming, upcomingTrack, true);
+      setState((s) => ({
+        ...s,
+        current: upcomingTrack,
+        index: upcomingIdx,
+        position: 0,
+        duration: upcomingTrack.duration,
+        playing: true,
+        loading: false,
+      }));
+
+      void incoming.play().catch(() => {});
+
+      if (fadeSeconds <= 0) {
+        outgoing.pause();
+        outgoing.removeAttribute("src");
+        outgoing.load();
+        outgoing.volume = targetVol;
+        if (prevObjUrl) URL.revokeObjectURL(prevObjUrl);
+        return;
+      }
+
+      const totalMs = fadeSeconds * 1000;
+      const startedAt = Date.now();
+      crossfadeTimerRef.current = window.setInterval(() => {
+        const elapsed = Date.now() - startedAt;
+        const t = Math.min(1, elapsed / totalMs);
+        incoming.volume = Math.min(1, targetVol * t);
+        outgoing.volume = Math.max(0, targetVol * (1 - t));
+        if (t >= 1) {
+          if (crossfadeTimerRef.current !== null) {
+            window.clearInterval(crossfadeTimerRef.current);
+            crossfadeTimerRef.current = null;
+          }
+          outgoing.pause();
+          outgoing.removeAttribute("src");
+          outgoing.load();
+          outgoing.volume = getPrefs().audio.volume;
+          if (prevObjUrl) URL.revokeObjectURL(prevObjUrl);
+        }
+      }, 50);
+    };
+
+    const bindDeck = (el: HTMLAudioElement) => {
+      const onTime = () => {
+        if (el !== audioRef.current) return;
+        const activeTrack = currentTrackRef.current;
+        if (activeTrack && !el.paused) {
+          if (lastTrackedTrack && lastTrackedTrack.id !== activeTrack.id) {
+            flushListening();
+            pendingListenSec = 0;
+          }
+          lastTrackedTrack = activeTrack;
+          const nowMs = Date.now();
+          if (lastListenClockMs > 0) {
+            const dt = Math.min(5, (nowMs - lastListenClockMs) / 1000);
+            if (dt > 0.2) pendingListenSec += dt;
+          }
+          lastListenClockMs = nowMs;
+          if (pendingListenSec >= 5) {
+            flushListening();
+          }
+        }
+
+        const dur =
+          Number.isFinite(el.duration) && el.duration > 0 ? el.duration : (activeTrack?.duration ?? 0);
+        const remaining = dur > 0 ? dur - el.currentTime : 0;
+
+        // Preload upcoming track for Gapless or Crossfade (suppressed if ending after current track)
+        if (activeTrack && dur > 8 && !el.paused && sleepModeRef.current !== "end-of-track") {
+          const p = getPrefs();
+          const fadeSec = p.crossfade ?? 3;
+          const gapless = p.gapless ?? true;
+          const upcoming = getUpcoming();
+          if (upcoming && (gapless || fadeSec > 0) && remaining <= Math.max(12, fadeSec + 4)) {
+            preloadStandby(upcoming.nextTrack);
+          }
+          if (
+            upcoming &&
+            fadeSec > 0 &&
+            dur > fadeSec + 3 &&
+            remaining > 0.2 &&
+            remaining <= fadeSec &&
+            crossfadeForTrackIdRef.current !== activeTrack.id
+          ) {
+            crossfadeForTrackIdRef.current = activeTrack.id;
+            performGaplessOrCrossfadeSwitch(upcoming.nextTrack, upcoming.nextIdx, fadeSec);
+            return;
+          }
+        }
+
+        const second = Math.floor(el.currentTime);
+        if (second === lastSecond) return;
+        lastSecond = second;
+        setState((s) => ({ ...s, position: el.currentTime }));
+        updateMediaSessionPosition(el);
+
+        if (
+          activeTrack &&
+          completionRecordedRef.current !== activeTrack.id &&
+          ((dur > 0 && el.currentTime / dur >= 0.75) || el.currentTime >= 90)
+        ) {
+          completionRecordedRef.current = activeTrack.id;
+          recordCompletion(activeTrack);
+        }
+      };
+
+      const onMeta = () => {
+        if (el !== audioRef.current) return;
+        setState((s) => ({ ...s, duration: el.duration || 0 }));
+        updateMediaSessionPosition(el);
+      };
+      const onPlay = () => {
+        if (el !== audioRef.current) return;
+        lastListenClockMs = Date.now();
+        lastTrackedTrack = currentTrackRef.current;
+        setState((s) => ({ ...s, playing: true, loading: false }));
+        if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+        updateMediaSessionPosition(el);
+      };
+      const onPause = () => {
+        if (el !== audioRef.current) return;
+        flushListening();
+        lastListenClockMs = 0;
+        setState((s) => ({ ...s, playing: false }));
+        if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+        updateMediaSessionPosition(el);
+        const g = graphRef.current;
+        if (g && g.ctx.state === "running") void g.ctx.suspend();
+      };
+      const onWaiting = () => {
+        if (el !== audioRef.current) return;
+        setState((s) => ({ ...s, loading: true }));
+      };
+      const onPlaying = () => {
+        if (el !== audioRef.current) return;
+        setState((s) => ({ ...s, loading: false }));
+      };
+      const onEnded = () => {
+        if (el !== audioRef.current) return;
+        const p = getPrefs();
+        if (sleepModeRef.current === "end-of-track") {
+          sleepModeRef.current = "off";
+          sleepEndsAtRef.current = null;
+          el.volume = p.audio.volume;
+          setState((s) => ({
+            ...s,
+            playing: false,
+            sleepTimer: { mode: "off", minutes: null, endsAtMs: null, remainingSeconds: null },
+          }));
+          return;
+        }
+        if (p.audio.repeat === "one") {
+          el.currentTime = 0;
+          void el.play();
+          return;
+        }
+        const upcoming = getUpcoming();
+        if (
+          upcoming &&
+          (p.gapless ?? true) &&
+          preloadedTrackIdRef.current === upcoming.nextTrack.id
+        ) {
+          performGaplessOrCrossfadeSwitch(upcoming.nextTrack, upcoming.nextIdx, 0);
+          return;
+        }
+        if (p.audio.autoSkip && upcoming) {
+          goToRef.current(upcoming.nextIdx);
+        } else {
+          setState((s) => ({ ...s, playing: false }));
+        }
+      };
+
+      el.addEventListener("timeupdate", onTime);
+      el.addEventListener("loadedmetadata", onMeta);
+      el.addEventListener("play", onPlay);
+      el.addEventListener("pause", onPause);
+      el.addEventListener("waiting", onWaiting);
+      el.addEventListener("playing", onPlaying);
+      el.addEventListener("ended", onEnded);
+
+      return () => {
+        el.removeEventListener("timeupdate", onTime);
+        el.removeEventListener("loadedmetadata", onMeta);
+        el.removeEventListener("play", onPlay);
+        el.removeEventListener("pause", onPause);
+        el.removeEventListener("waiting", onWaiting);
+        el.removeEventListener("playing", onPlaying);
+        el.removeEventListener("ended", onEnded);
+      };
+    };
+
+    const unbindA = bindDeck(deckA);
+    const unbindB = bindDeck(deckB);
 
     return () => {
       flushListening();
-      el.pause();
-      el.removeAttribute("src");
-      el.load();
-      el.removeEventListener("timeupdate", onTime);
-      el.removeEventListener("loadedmetadata", onMeta);
-      el.removeEventListener("play", onPlay);
-      el.removeEventListener("pause", onPause);
-      el.removeEventListener("waiting", onWaiting);
-      el.removeEventListener("playing", onPlaying);
+      if (crossfadeTimerRef.current !== null) {
+        window.clearInterval(crossfadeTimerRef.current);
+      }
+      unbindA();
+      unbindB();
+      for (const el of [deckA, deckB]) {
+        el.pause();
+        el.removeAttribute("src");
+        el.load();
+      }
       const graph = graphRef.current;
       graphRef.current = null;
       if (objectUrlRef.current) {
         URL.revokeObjectURL(objectUrlRef.current);
         objectUrlRef.current = null;
+      }
+      if (standbyObjectUrlRef.current) {
+        URL.revokeObjectURL(standbyObjectUrlRef.current);
+        standbyObjectUrlRef.current = null;
       }
       if (graph) {
         try {
@@ -229,18 +522,33 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }
         void graph.ctx.close();
       }
+      deckARef.current = null;
+      deckBRef.current = null;
       audioRef.current = null;
+      standbyRef.current = null;
     };
-  }, []);
+  }, [preloadStandby]);
 
-  // --- effects graph (built lazily, only when a setting needs it) ----------
+  const goToRef = useRef<(idx: number) => void>(() => {});
+
+  // --- effects graph (built lazily, only when EQ/8D/NormalizeVolume needs it) ---
   const ensureGraph = useCallback(() => {
-    const el = audioRef.current;
-    if (!el) return null;
+    const deckA = deckARef.current;
+    const deckB = deckBRef.current;
+    if (!deckA || !deckB) return null;
     if (graphRef.current) return graphRef.current;
     try {
       const ctx = new AudioContext();
-      const source = ctx.createMediaElementSource(el);
+      const sourceA = ctx.createMediaElementSource(deckA);
+      const sourceB = ctx.createMediaElementSource(deckB);
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -18;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 3.5;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.25;
+      const makeupGain = ctx.createGain();
+      makeupGain.gain.value = 1.12;
       const bass = ctx.createBiquadFilter();
       bass.type = "lowshelf";
       bass.frequency.value = 220;
@@ -253,21 +561,35 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const depth = ctx.createGain();
       depth.gain.value = 0;
       lfo.connect(depth).connect(panner.pan);
-      source.connect(bass).connect(treble).connect(panner).connect(ctx.destination);
-      graphRef.current = { ctx, bass, treble, panner, lfo, depth, lfoRunning: false };
+
+      sourceA.connect(compressor);
+      sourceB.connect(compressor);
+      compressor.connect(makeupGain).connect(bass).connect(treble).connect(panner).connect(ctx.destination);
+      graphRef.current = { ctx, compressor, makeupGain, bass, treble, panner, lfo, depth, lfoRunning: false };
     } catch {
       graphRef.current = null;
     }
     return graphRef.current;
   }, []);
 
-  // apply audio settings whenever they change
+  // apply audio settings & loudness normalization whenever prefs change
   useEffect(() => {
     const el = audioRef.current;
-    if (el) el.volume = prefs.audio.volume;
-    const wanted = needsGraph(prefs.audio);
+    const isSleepFading =
+      sleepModeRef.current === "minutes" &&
+      sleepEndsAtRef.current !== null &&
+      sleepEndsAtRef.current - Date.now() <= 10_000;
+    if (el && crossfadeTimerRef.current === null && !isSleepFading) {
+      el.volume = prefs.audio.volume;
+    }
+    const wanted = needsGraph(prefs);
     const g = wanted ? ensureGraph() : graphRef.current;
     if (!g) return;
+
+    const normOn = prefs.normalizeVolume ?? true;
+    g.compressor.ratio.value = normOn ? 3.5 : 1;
+    g.compressor.threshold.value = normOn ? -18 : 0;
+    g.makeupGain.gain.value = normOn ? 1.12 : 1;
 
     const preset = MODE_PRESETS[prefs.audio.mode];
     g.bass.gain.value = preset.bass + prefs.audio.bass;
@@ -293,18 +615,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         /* an oscillator can only start once; recreate on next mode switch */
       }
     }
-  }, [prefs.audio, ensureGraph]);
+  }, [prefs, ensureGraph]);
 
   const resumeGraph = useCallback(() => {
-    const g = needsGraph(getPrefs().audio) ? ensureGraph() : graphRef.current;
+    const g = needsGraph(getPrefs()) ? ensureGraph() : graphRef.current;
     if (g && g.ctx.state === "suspended") void g.ctx.resume();
   }, [ensureGraph]);
 
   // --- playback ------------------------------------------------------------
   const load = useCallback(
     (track: Track, autoplay: boolean, startAt = 0) => {
+      cancelCrossfadeAndClearStandby();
       const el = audioRef.current;
       if (!el) return;
+      el.volume = getPrefs().audio.volume;
       const seq = ++loadSeqRef.current;
       currentTrackRef.current = track;
       if (completionRecordedRef.current !== track.id) completionRecordedRef.current = null;
@@ -364,19 +688,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }
       };
 
+      const streamSrc = applyQualityToUrl(track.url, getPrefs().quality ?? "high");
       if (isTrackSavedOffline(track.id)) {
         void getOfflineAudioUrl(track.id).then((blobUrl) => {
           if (blobUrl) {
             startSource(blobUrl, true);
           } else {
-            startSource(track.url, false);
+            startSource(streamSrc, false);
           }
         });
       } else {
-        startSource(track.url, false);
+        startSource(streamSrc, false);
       }
     },
-    [resumeGraph],
+    [cancelCrossfadeAndClearStandby, resumeGraph],
   );
 
   const goTo = useCallback(
@@ -390,6 +715,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           i = 0;
         }
         if (i < 0) i = 0;
+        indexRef.current = i;
         const track = s.queue[i];
         if (track) load(track, true);
         return { ...s, index: i };
@@ -397,6 +723,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     },
     [load],
   );
+
+  useEffect(() => {
+    goToRef.current = goTo;
+  }, [goTo]);
 
   const playQueue = useCallback(
     (tracks: Track[], startIndex = 0, startAt = 0, sourcePlaylistId?: string) => {
@@ -412,7 +742,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         : playable;
       const index = ordered.findIndex((t) => t.id === first.id);
       queueRef.current = ordered;
-      setState((s) => ({ ...s, queue: ordered, index }));
+      indexRef.current = Math.max(0, index);
+      setState((s) => ({ ...s, queue: ordered, index: Math.max(0, index) }));
       load(first, true, startAt);
     },
     [load],
@@ -426,6 +757,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       activePlaylistIdRef.current = null;
       radioSeedRef.current = null;
       queueRef.current = [track];
+      indexRef.current = 0;
       setState((s) => ({ ...s, queue: [track], index: 0 }));
       load(track, true, 0);
     },
@@ -569,23 +901,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     goTo(state.index - 1);
   }, [goTo, state.index]);
 
-  // auto-advance
+  // auto-advance fallback handled inside bindDeck -> onEnded
   useEffect(() => {
-    const el = audioRef.current;
-    if (!el) return;
-    const onEnded = () => {
-      const audio = getPrefs().audio;
-      if (audio.repeat === "one") {
-        el.currentTime = 0;
-        void el.play();
-        return;
-      }
-      if (audio.autoSkip) next();
-      else setState((s) => ({ ...s, playing: false }));
-    };
-    el.addEventListener("ended", onEnded);
-    return () => el.removeEventListener("ended", onEnded);
-  }, [next]);
+    indexRef.current = state.index;
+  }, [state.index]);
 
   const toggle = useCallback(() => {
     const el = audioRef.current;
@@ -600,6 +919,85 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [resumeGraph, state.current]);
 
   const pause = useCallback(() => { audioRef.current?.pause(); }, []);
+
+  const setSleepTimer = useCallback((choice: SleepTimerChoice) => {
+    const baseVol = getPrefs().audio.volume;
+    if (choice === "off") {
+      sleepModeRef.current = "off";
+      sleepEndsAtRef.current = null;
+      if (audioRef.current) audioRef.current.volume = baseVol;
+      setState((s) => ({
+        ...s,
+        sleepTimer: { mode: "off", minutes: null, endsAtMs: null, remainingSeconds: null },
+      }));
+      return;
+    }
+    if (choice === "end-of-track") {
+      sleepModeRef.current = "end-of-track";
+      sleepEndsAtRef.current = null;
+      if (audioRef.current) audioRef.current.volume = baseVol;
+      setState((s) => ({
+        ...s,
+        sleepTimer: { mode: "end-of-track", minutes: null, endsAtMs: null, remainingSeconds: null },
+      }));
+      return;
+    }
+    const endsAt = Date.now() + choice * 60_000;
+    sleepModeRef.current = "minutes";
+    sleepEndsAtRef.current = endsAt;
+    if (audioRef.current) audioRef.current.volume = baseVol;
+    setState((s) => ({
+      ...s,
+      sleepTimer: {
+        mode: "minutes",
+        minutes: choice,
+        endsAtMs: endsAt,
+        remainingSeconds: choice * 60,
+      },
+    }));
+  }, []);
+
+  // Sleep Timer ticker + smooth 10-second fade-out before pausing
+  useEffect(() => {
+    if (state.sleepTimer.mode !== "minutes" || !state.sleepTimer.endsAtMs) return;
+    const endsAt = state.sleepTimer.endsAtMs;
+    const timer = window.setInterval(() => {
+      const remainingMs = endsAt - Date.now();
+      const baseVol = getPrefs().audio.volume;
+      const el = audioRef.current;
+
+      if (remainingMs <= 0) {
+        window.clearInterval(timer);
+        cancelCrossfadeAndClearStandby();
+        sleepModeRef.current = "off";
+        sleepEndsAtRef.current = null;
+        if (el) {
+          el.pause();
+          el.volume = baseVol;
+        }
+        setState((s) => ({
+          ...s,
+          playing: false,
+          sleepTimer: { mode: "off", minutes: null, endsAtMs: null, remainingSeconds: null },
+        }));
+        return;
+      }
+
+      if (el && remainingMs <= 10_000 && crossfadeTimerRef.current === null) {
+        el.volume = Math.max(0, baseVol * (remainingMs / 10_000));
+      }
+
+      const nextRemSec = Math.ceil(remainingMs / 1000);
+      setState((s) => {
+        if (s.sleepTimer.remainingSeconds === nextRemSec) return s;
+        return {
+          ...s,
+          sleepTimer: { ...s.sleepTimer, remainingSeconds: nextRemSec },
+        };
+      });
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [state.sleepTimer.mode, state.sleepTimer.endsAtMs, cancelCrossfadeAndClearStandby]);
 
   const seek = useCallback((seconds: number) => {
     const el = audioRef.current;
@@ -677,6 +1075,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       playQueue,
       playFromSearch,
       diceShuffle,
+      setSleepTimer,
       toggle,
       pause,
       next,
@@ -684,7 +1083,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       seek,
       setExpanded: (open: boolean) => setState((s) => ({ ...s, expanded: open })),
     }),
-    [state, playQueue, playFromSearch, diceShuffle, toggle, pause, next, prev, seek],
+    [state, playQueue, playFromSearch, diceShuffle, setSleepTimer, toggle, pause, next, prev, seek],
   );
 
   return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>;
