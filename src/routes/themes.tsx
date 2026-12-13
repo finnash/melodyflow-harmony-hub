@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Crown, Sparkles } from "lucide-react";
+import { Check, ChevronLeft, Crown } from "lucide-react";
 import {
   CADENCE_ACCENTS,
   CADENCE_THEMES,
@@ -7,7 +7,6 @@ import {
   type AccentId,
 } from "@/design-system/tokens";
 import { usePrefs } from "@/lib/store";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/themes")({
   head: () => ({
@@ -29,29 +28,39 @@ function ThemesPage() {
   const themeDef = CADENCE_THEMES[activeTheme];
 
   return (
-    <div className="screen-home min-h-screen">
-      <main className="page app-frame relative z-10 px-3.5 pt-[max(1.25rem,env(safe-area-inset-top))]">
-        {/* Header: < Profile | Themes | activeTheme */}
-        <header className="flex items-center justify-between gap-3">
-          <Link
-            to="/profile"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/15 px-3 py-2 text-[12.5px] font-semibold text-foreground"
-          >
-            <ArrowLeft className="size-4" aria-hidden />
-            Profile
-          </Link>
-          <h1 className="font-sans text-[17px] font-bold text-foreground">Themes</h1>
-          <span className="rounded-full border border-white/15 bg-black/15 px-3 py-1.5 text-[11.5px] font-semibold text-foreground/90">
-            {themeDef.name}
-          </span>
-        </header>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden text-white select-none">
+      <div aria-hidden="true" className="screen-home pointer-events-none fixed inset-0 z-0" />
 
-        {/* 1. Color Themes (2x2 visual landscape selector) */}
-        <section className="mt-6 rounded-2xl border border-white/15 bg-black/20 p-4 backdrop-blur-md">
-          <p className="text-[12px] font-bold uppercase tracking-wider text-white/75">
-            Color Themes
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-3">
+      {/* Top Navigation */}
+      <header className="relative z-20 mx-auto flex w-full max-w-[460px] shrink-0 items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <Link
+          to="/profile"
+          className="-ml-1.5 inline-flex items-center gap-1 rounded-full px-1.5 py-1 text-[13.5px] font-medium text-white/90 transition-colors hover:bg-white/10"
+        >
+          <ChevronLeft className="h-5 w-5" />
+          <span>Profile</span>
+        </Link>
+        <h1 className="font-display text-[17px] font-bold text-white">Themes</h1>
+        <span className="w-16 text-right text-[11.5px] font-medium text-white/65">
+          {themeDef.name}
+        </span>
+      </header>
+
+      {/* Main Content */}
+      <main className="no-scrollbar relative z-10 mx-auto w-full max-w-[460px] flex-1 overflow-y-auto px-4 pt-1 pb-[calc(8.75rem+env(safe-area-inset-bottom))]">
+        {/* Cohesive Color Themes Card matching Reference Image 2 */}
+        <section className="rounded-[18px] border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md">
+          <div>
+            <h2 className="font-display text-[16px] font-bold leading-tight text-white">
+              Color Themes
+            </h2>
+            <p className="mt-1 text-[11.5px] leading-snug text-white/60">
+              Apply Neutral or any of the three premium themes live.
+            </p>
+          </div>
+
+          {/* 2x2 Visual Landscape Grid */}
+          <div className="mt-3.5 grid grid-cols-2 gap-2.5">
             {THEME_ORDER.map((id) => {
               const t = CADENCE_THEMES[id];
               const selected = activeTheme === id;
@@ -61,123 +70,104 @@ function ThemesPage() {
                   type="button"
                   onClick={() => update({ theme: id })}
                   aria-pressed={selected}
-                  className={cn(
-                    "group relative overflow-hidden rounded-2xl border text-left transition-all active:scale-[0.98]",
+                  className={`group cursor-pointer rounded-[14px] border p-2 text-left transition-all active:scale-[0.98] ${
                     selected
-                      ? "border-[var(--cadence-accent-swatch,#4E8EE9)] ring-2 ring-[var(--cadence-accent-swatch,#4E8EE9)]/40"
-                      : "border-white/15 bg-black/20",
-                  )}
+                      ? "border-white/85 bg-white/[0.09] shadow-md"
+                      : "border-white/10 bg-white/[0.04] hover:bg-white/[0.07]"
+                  }`}
                 >
-                  <div className="relative h-24 w-full overflow-hidden">
+                  <div className="relative h-[74px] w-full overflow-hidden rounded-[10px]">
                     <img
                       src={t.thumbnail}
                       alt={t.name}
-                      className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                    <div className="absolute right-2 top-2">
-                      {selected ? (
-                        <span
-                          className="grid size-6 place-items-center rounded-full text-[#111B2A]"
-                          style={{ background: "var(--cadence-accent-swatch, #4E8EE9)" }}
-                        >
-                          <Check className="size-3.5 stroke-[2.5]" />
-                        </span>
-                      ) : t.isPremium ? (
-                        <span className="grid size-6 place-items-center rounded-full bg-black/45 text-white/90">
-                          <Crown className="size-3.5" />
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="bg-black/35 px-3 py-2.5">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-[13.5px] font-bold text-[#F4F6FA]">{t.name}</span>
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-white/65">
-                        {t.tierLabel}
+                    {selected ? (
+                      <span className="absolute right-1.5 bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#141B2B] shadow">
+                        <Check className="h-3 w-3 stroke-[3]" />
                       </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-[11px] text-white/70">{t.traits}</p>
+                    ) : t.isPremium ? (
+                      <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-[#F6C87B] backdrop-blur-xs">
+                        <Crown className="h-3 w-3" />
+                      </span>
+                    ) : null}
                   </div>
+                  <p className="mt-2 truncate px-0.5 text-[12px] leading-tight">
+                    <span className="font-bold text-white">{t.name}</span>{" "}
+                    <span className="font-normal text-white/55">({t.tierLabel})</span>
+                  </p>
                 </button>
               );
             })}
           </div>
-        </section>
 
-        {/* 2. Accent Color (5 interactive swatches) */}
-        <section className="mt-4 rounded-2xl border border-white/15 bg-black/20 p-4 backdrop-blur-md">
-          <p className="text-[12px] font-bold uppercase tracking-wider text-white/75">
-            Accent Color
-          </p>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            {ACCENT_ORDER.map((id) => {
-              const a = CADENCE_ACCENTS[id];
-              const selected = activeAccent === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => update({ accent: id })}
-                  aria-label={a.name}
-                  aria-pressed={selected}
-                  className={cn(
-                    "flex flex-1 flex-col items-center gap-1.5 rounded-xl border py-2.5 transition-all",
-                    selected ? "border-white/50 bg-white/10" : "border-transparent",
-                  )}
-                >
-                  <span
-                    className="grid size-8 place-items-center rounded-full border border-white/25 shadow-sm"
+          {/* Accent Color */}
+          <div className="mt-4 pt-1">
+            <p className="text-[13.5px] font-semibold text-white">Accent Color</p>
+            <div className="mt-2.5 grid grid-cols-5 gap-2">
+              {ACCENT_ORDER.map((id) => {
+                const a = CADENCE_ACCENTS[id];
+                const selected = activeAccent === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => update({ accent: id })}
+                    aria-label={a.name}
+                    aria-pressed={selected}
+                    className={`flex h-[34px] cursor-pointer items-center justify-center rounded-[10px] transition-all active:scale-95 ${
+                      selected
+                        ? "ring-2 ring-white/95 shadow-sm"
+                        : "opacity-90 hover:opacity-100"
+                    }`}
                     style={{ background: a.swatchHex }}
                   >
-                    {selected ? <Check className="size-4 text-[#111B2A] stroke-[2.5]" /> : null}
-                  </span>
-                  <span className="text-[10.5px] font-medium text-white/85">
-                    {a.name.split(" ")[1] || a.name}
-                  </span>
-                </button>
-              );
-            })}
+                    {selected ? (
+                      <Check
+                        className={`h-4 w-4 stroke-[2.5] ${
+                          id === "silver" || id === "peach" || id === "sage"
+                            ? "text-[#141B2B]"
+                            : "text-white"
+                        }`}
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </section>
 
-        {/* 3. Dynamic Theme toggle */}
-        <section className="mt-4 rounded-2xl border border-white/15 bg-black/20 p-4 backdrop-blur-md">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={dynamicEnabled}
-            onClick={() => update({ dynamicTheme: !dynamicEnabled })}
-            className="flex w-full items-center justify-between gap-4 text-left"
-          >
-            <div className="flex items-center gap-3">
-              <span
-                className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10"
-                style={{ color: "var(--cadence-accent-highlight, #7DA8F7)" }}
-              >
-                <Sparkles className="size-5" aria-hidden />
-              </span>
-              <div>
-                <p className="text-[14.5px] font-semibold text-[#F4F6FA]">Dynamic Theme</p>
-                <p className="mt-0.5 text-[12px] text-white/70">
-                  Subtle radial glow tinted from active album art
+          {/* Dynamic Theme Toggle */}
+          <div className="mt-4 border-t border-white/10 pt-3.5">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={dynamicEnabled}
+              onClick={() => update({ dynamicTheme: !dynamicEnabled })}
+              className="flex w-full cursor-pointer items-center justify-between gap-4 text-left"
+            >
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-white">Dynamic Theme</p>
+                <p className="mt-0.5 text-[11.5px] leading-snug text-white/60">
+                  Blend subtle colors from the active song cover.
                 </p>
               </div>
-            </div>
-            <span
-              className={cn(
-                "relative h-7 w-12 shrink-0 rounded-full border border-white/20 transition-colors",
-                dynamicEnabled ? "bg-[var(--cadence-accent-swatch,#4E8EE9)]" : "bg-white/15",
-              )}
-            >
               <span
-                className={cn(
-                  "absolute top-0.5 size-5.5 rounded-full bg-white shadow transition-transform",
-                  dynamicEnabled ? "translate-x-5.5" : "translate-x-0.5",
-                )}
-              />
-            </span>
-          </button>
+                className="relative h-6 w-11 shrink-0 rounded-full transition-colors"
+                style={{
+                  backgroundColor: dynamicEnabled
+                    ? "var(--cadence-accent-swatch, #4E8EE9)"
+                    : "rgba(255, 255, 255, 0.22)",
+                }}
+              >
+                <span
+                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                    dynamicEnabled ? "translate-x-[22px]" : "translate-x-0.5"
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
         </section>
       </main>
     </div>

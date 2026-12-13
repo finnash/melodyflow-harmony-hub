@@ -12,7 +12,7 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Track } from "./music";
 import { getRadio } from "./music.functions";
 import { buildTasteProfile } from "./recommend";
-import { getPrefs, recordCompletion, recordPlay, recordSkip, usePrefs, type AudioMode } from "./store";
+import { getPrefs, recordCompletion, recordListeningSeconds, recordPlay, recordSkip, usePrefs, type AudioMode } from "./store";
 import { getOfflineAudioUrl, isTrackSavedOffline } from "./offline-cache";
 import { isNativeAndroid, listenToNativeMedia, updateNativeMedia } from "./native-media";
 import { announceCataloguePlayback } from "./youtube";
@@ -125,14 +125,45 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     // Throttled to whole seconds: the progress UI has no finer resolution, and
     // re-rendering the tree four times a second was burning battery.
     let lastSecond = -1;
+    let lastListenClockMs = 0;
+    let pendingListenSec = 0;
+    let lastTrackedTrack: Track | null = null;
+
+    const flushListening = () => {
+      if (lastTrackedTrack && pendingListenSec >= 1) {
+        const whole = Math.floor(pendingListenSec);
+        if (whole >= 1) {
+          recordListeningSeconds(lastTrackedTrack, whole);
+          pendingListenSec -= whole;
+        }
+      }
+    };
+
     const onTime = () => {
+      const activeTrack = currentTrackRef.current;
+      if (activeTrack && !el.paused) {
+        if (lastTrackedTrack && lastTrackedTrack.id !== activeTrack.id) {
+          flushListening();
+          pendingListenSec = 0;
+        }
+        lastTrackedTrack = activeTrack;
+        const nowMs = Date.now();
+        if (lastListenClockMs > 0) {
+          const dt = Math.min(5, (nowMs - lastListenClockMs) / 1000);
+          if (dt > 0.2) pendingListenSec += dt;
+        }
+        lastListenClockMs = nowMs;
+        if (pendingListenSec >= 5) {
+          flushListening();
+        }
+      }
+
       const second = Math.floor(el.currentTime);
       if (second === lastSecond) return;
       lastSecond = second;
       setState((s) => ({ ...s, position: el.currentTime }));
       updateMediaSessionPosition(el);
 
-      const activeTrack = currentTrackRef.current;
       const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : (activeTrack?.duration ?? 0);
       if (
         activeTrack &&
@@ -148,11 +179,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       updateMediaSessionPosition(el);
     };
     const onPlay = () => {
+      lastListenClockMs = Date.now();
+      lastTrackedTrack = currentTrackRef.current;
       setState((s) => ({ ...s, playing: true, loading: false }));
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
       updateMediaSessionPosition(el);
     };
     const onPause = () => {
+      flushListening();
+      lastListenClockMs = 0;
       setState((s) => ({ ...s, playing: false }));
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
       updateMediaSessionPosition(el);
@@ -170,6 +205,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     el.addEventListener("playing", onPlaying);
 
     return () => {
+      flushListening();
       el.pause();
       el.removeAttribute("src");
       el.load();

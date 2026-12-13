@@ -234,15 +234,6 @@ function Home() {
       {/* Fixed full-viewport Home gradient */}
       <div aria-hidden="true" className="screen-home pointer-events-none fixed inset-0 z-0" />
 
-      {/* Dynamic background ambient glow when Dynamic Theme is active */}
-      {prefs.dynamicTheme && player.current ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-500"
-          style={{ background: "var(--cadence-dynamic-glow, transparent)" }}
-        />
-      ) : null}
-
       {/* Top Header (Cadence logo + wordmark left; Profile avatar right; no search on Home) */}
       <header
         className={`relative z-20 mx-auto flex w-full max-w-[460px] shrink-0 items-center justify-between px-5 pt-[max(0.85rem,env(safe-area-inset-top))] pb-2 transition-all duration-200 ${

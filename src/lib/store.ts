@@ -34,6 +34,23 @@ export type TrackEngagement = {
   year: string;
 };
 
+export type DailyArtistListen = {
+  name: string;
+  seconds: number;
+  image?: string;
+  artistId?: string;
+};
+
+export type DailyListenBucket = {
+  seconds: number;
+  artists: Record<string, DailyArtistListen>;
+};
+
+export type ListeningStats = {
+  /** Keyed by local calendar date YYYY-MM-DD */
+  daily: Record<string, DailyListenBucket>;
+};
+
 export type Prefs = {
   onboarded: boolean;
   name: string;
@@ -56,6 +73,7 @@ export type Prefs = {
   playlists?: CustomPlaylist[];
   savedOffline?: OfflineSavedTrack[];
   engagements?: Record<string, TrackEngagement>;
+  listeningStats?: ListeningStats;
   history: { id: string; artist: string; tags: string[]; at: number; track: Track }[];
   audio: {
     mode: AudioMode;
@@ -91,6 +109,7 @@ export const defaultPrefs: Prefs = {
   playlists: [],
   savedOffline: [],
   engagements: {},
+  listeningStats: { daily: {} },
   history: [],
   audio: {
     mode: "flat",
@@ -123,13 +142,19 @@ function read(): Prefs {
 
 const listeners = new Set<(p: Prefs) => void>();
 let current: Prefs | null = null;
+let activeArtworkTintHex = "#4E8EE9";
+
+export function setDynamicArtworkTint(tintHex: string) {
+  activeArtworkTintHex = tintHex || "#4E8EE9";
+  applyThemeTokens(getPrefs(), activeArtworkTintHex);
+}
 
 export function getPrefs(): Prefs {
   if (!current) current = read();
   return current;
 }
 
-export function applyThemeTokens(p: Prefs, artworkTintHex = "#4E8EE9") {
+export function applyThemeTokens(p: Prefs, artworkTintHex = activeArtworkTintHex) {
   if (typeof document === "undefined") return;
   const resolved = resolveCadenceTheme(
     p.theme || "neutral",
@@ -218,12 +243,78 @@ export function toggleLibrary(track: Track) {
 }
 
 export function recordPlay(track: Track) {
-  const { history } = getPrefs();
+  const prefs = getPrefs();
+  if (prefs.privateSession) return;
+  const now = new Date();
+  const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const daily = { ...(prefs.listeningStats?.daily ?? {}) };
+  const bucket = daily[dayKey] ?? { seconds: 0, artists: {} };
+  const leadName = track.artists?.[0]?.name || track.artist.split(",")[0]?.trim() || track.artist;
+  const leadId = track.artistId || track.artists?.[0]?.id;
+  const leadKey = leadName.toLowerCase();
+  const prevArtist = bucket.artists[leadKey];
+  const resolvedArtistId = prevArtist?.artistId ?? leadId;
+  const artistEntry: DailyArtistListen = {
+    name: leadName,
+    seconds: prevArtist?.seconds ?? 0,
+    image: prevArtist?.image ?? track.image,
+    ...(resolvedArtistId ? { artistId: resolvedArtistId } : {}),
+  };
+
+  daily[dayKey] = {
+    seconds: bucket.seconds,
+    artists: {
+      ...bucket.artists,
+      [leadKey]: artistEntry,
+    },
+  };
+
   setPrefs({
+    listeningStats: { daily },
     history: [{ id: track.id, artist: track.artist, tags: [track.language], at: Date.now(), track }]
-      .concat(history.filter((h) => h.id !== track.id))
+      .concat(prefs.history.filter((h) => h.id !== track.id))
       .slice(0, 200),
   });
+}
+
+export function recordListeningSeconds(track: Track, deltaSeconds: number) {
+  if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
+  const prefs = getPrefs();
+  if (prefs.privateSession) return;
+
+  const now = new Date();
+  const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const daily = { ...(prefs.listeningStats?.daily ?? {}) };
+  const bucket = daily[dayKey] ?? { seconds: 0, artists: {} };
+  const leadName = track.artists?.[0]?.name || track.artist.split(",")[0]?.trim() || track.artist;
+  const leadId = track.artistId || track.artists?.[0]?.id;
+  const leadKey = leadName.toLowerCase();
+  const prevArtist = bucket.artists[leadKey];
+  const resolvedArtistId = prevArtist?.artistId ?? leadId;
+  const artistEntry: DailyArtistListen = {
+    name: leadName,
+    seconds: (prevArtist?.seconds ?? 0) + deltaSeconds,
+    image: prevArtist?.image ?? track.image,
+    ...(resolvedArtistId ? { artistId: resolvedArtistId } : {}),
+  };
+
+  daily[dayKey] = {
+    seconds: bucket.seconds + deltaSeconds,
+    artists: {
+      ...bucket.artists,
+      [leadKey]: artistEntry,
+    },
+  };
+
+  // Prune buckets older than 65 days
+  const keys = Object.keys(daily).sort();
+  if (keys.length > 65) {
+    for (const oldKey of keys.slice(0, keys.length - 65)) {
+      delete daily[oldKey];
+    }
+  }
+
+  setPrefs({ listeningStats: { daily } });
 }
 
 function updateEngagement(track: Track, delta: { complete?: boolean; skip?: boolean }) {

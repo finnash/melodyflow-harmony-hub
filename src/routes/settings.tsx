@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { LANGUAGES, TAGS } from "@/lib/music";
 import {
   defaultPrefs,
@@ -8,8 +8,6 @@ import {
   type CrossfadeSeconds,
   type StreamingQuality,
 } from "@/lib/store";
-import { cn } from "@/lib/utils";
-import icon from "@/assets/cadence-logo-v2.png";
 
 const CROSSFADES: CrossfadeSeconds[] = [0, 3, 6, 12];
 const QUALITIES: { id: StreamingQuality; label: string }[] = [
@@ -21,14 +19,14 @@ const QUALITIES: { id: StreamingQuality; label: string }[] = [
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
-      { title: "Settings — sound and taste | Cadence" },
+      { title: "Settings — Cadence" },
       {
         name: "description",
         content:
-          "Tune bass, treble, 8D rotation, auto-skip and shuffle, and update the languages and moods that shape your Cadence feed.",
+          "Playback crossfade, gapless playback, streaming quality, spatial audio, privacy alerts, sound EQ, and languages.",
       },
-      { property: "og:title", content: "Cadence settings" },
-      { property: "og:description", content: "Control your sound profile, languages and moods." },
+      { property: "og:title", content: "Cadence Settings" },
+      { property: "og:description", content: "Playback, Audio Quality, Privacy & Alerts." },
     ],
   }),
   component: SettingsPage,
@@ -44,48 +42,59 @@ const MODES: { id: AudioMode; label: string }[] = [
 function SettingsPage() {
   const { prefs, update } = usePrefs();
   const audio = prefs.audio;
+  const crossfade = prefs.crossfade ?? 3;
+  const quality = prefs.quality ?? "lossless";
 
   return (
-    <div className="screen-home min-h-screen">
-      <main className="page app-frame relative z-10 px-3.5 pt-[max(1.25rem,env(safe-area-inset-top))]">
-        <header className="flex items-center justify-between gap-3">
-          <Link
-            to="/profile"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/15 px-3 py-2 text-[12.5px] font-semibold text-foreground"
-          >
-            <ArrowLeft className="size-4" aria-hidden />
-            Profile
-          </Link>
-          <h1 className="font-sans text-[17px] font-bold text-foreground">Settings</h1>
-          <span className="w-16" aria-hidden />
-        </header>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden text-white select-none">
+      <div aria-hidden="true" className="screen-home pointer-events-none fixed inset-0 z-0" />
 
-        <section className="mt-5 flex items-center gap-4 rounded-2xl border border-white/15 bg-black/20 p-4 backdrop-blur-md">
-          <img src={icon} alt="" width={96} height={96} className="size-12 rounded-xl" />
-          <div className="min-w-0">
-            <p className="text-[15.5px] font-medium">{prefs.name || "Listener"}</p>
-            <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-              Cadence account · device playback & audio preferences
-            </p>
-          </div>
-        </section>
+      {/* Header matching Reference Image 3: < Profile | Settings */}
+      <header className="relative z-20 mx-auto flex w-full max-w-[460px] shrink-0 items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <Link
+          to="/profile"
+          className="-ml-1.5 inline-flex items-center gap-1 rounded-full px-1.5 py-1 text-[13.5px] font-medium text-white/90 transition-colors hover:bg-white/10"
+        >
+          <ChevronLeft className="h-5 w-5" />
+          <span>Profile</span>
+        </Link>
+        <h1 className="font-display text-[17px] font-bold text-white">Settings</h1>
+        <span className="w-16" aria-hidden="true" />
+      </header>
 
-        <Group title="Playback">
-          <div className="mb-4">
-            <p className="text-[13px] font-medium text-foreground">Crossfade</p>
-            <div className="mt-2 grid grid-cols-4 gap-2">
+      <main className="no-scrollbar relative z-10 mx-auto w-full max-w-[460px] flex-1 space-y-3.5 overflow-y-auto px-4 pt-1 pb-[calc(8.75rem+env(safe-area-inset-bottom))]">
+        {/* Card 1: Playback (Reference Image 3) */}
+        <section className="rounded-[18px] border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md">
+          <h2 className="font-display text-[15.5px] font-bold text-white">Playback</h2>
+
+          <div className="mt-3">
+            <div className="flex items-center justify-between">
+              <p className="text-[13.5px] font-semibold text-white">Crossfade</p>
+              <span className="text-[12px] text-white/60 tabular-nums">
+                {crossfade === 0 ? "Off" : `${crossfade}s`}
+              </span>
+            </div>
+
+            <div className="mt-2 grid grid-cols-4 gap-1 rounded-[13px] bg-black/22 p-1">
               {CROSSFADES.map((sec) => {
-                const active = (prefs.crossfade ?? 3) === sec;
+                const active = crossfade === sec;
                 return (
                   <button
                     key={sec}
                     type="button"
                     onClick={() => update({ crossfade: sec })}
                     aria-pressed={active}
-                    className={cn(
-                      "rounded-lg border px-2 py-2 text-[12.5px] font-medium",
-                      active ? "border-primary/70 bg-primary/15 text-primary" : "border-hairline text-muted-foreground",
-                    )}
+                    className={`cursor-pointer rounded-[10px] py-2 text-[12px] font-semibold transition-all active:scale-95 ${
+                      active ? "shadow-sm" : "text-white/70 hover:text-white"
+                    }`}
+                    style={
+                      active
+                        ? {
+                            backgroundColor: "var(--cadence-accent-chip-bg, #A4B9F5)",
+                            color: "var(--cadence-accent-chip-text, #182338)",
+                          }
+                        : undefined
+                    }
                   >
                     {sec === 0 ? "Off" : `${sec}s`}
                   </button>
@@ -93,54 +102,52 @@ function SettingsPage() {
               })}
             </div>
           </div>
-          <Toggle
-            label="Gapless playback"
-            hint="Seamless transitions between album tracks"
-            value={prefs.gapless ?? true}
-            onChange={(v) => update({ gapless: v })}
-          />
-          <Toggle
-            label="Normalize volume"
-            hint="Keep loudness consistent across tracks"
-            value={prefs.normalizeVolume ?? true}
-            onChange={(v) => update({ normalizeVolume: v })}
-          />
-          <Toggle
-            label="Auto-skip to next song"
-            hint="Keeps the queue moving when a track ends"
-            value={audio.autoSkip}
-            onChange={(v) => update({ audio: { ...audio, autoSkip: v } })}
-          />
-          <Toggle
-            label="Touch sounds"
-            hint="A soft click on buttons and actions"
-            value={audio.touchSounds}
-            onChange={(v) => update({ audio: { ...audio, touchSounds: v } })}
-          />
-          <Toggle
-            label="Shuffle new queues"
-            hint="Randomises the order when you start a mix"
-            value={audio.shuffle}
-            onChange={(v) => update({ audio: { ...audio, shuffle: v } })}
-          />
-        </Group>
 
-        <Group title="Audio Quality">
-          <div className="mb-4">
-            <p className="text-[13px] font-medium text-foreground">Streaming fidelity</p>
-            <div className="mt-2 grid grid-cols-3 gap-2">
+          <div className="mt-3.5 border-t border-white/10 pt-3.5">
+            <SwitchRow
+              label="Gapless Playback"
+              hint="Transition smoothly between album tracks."
+              value={prefs.gapless ?? true}
+              onChange={(v) => update({ gapless: v })}
+            />
+          </div>
+
+          <div className="mt-3.5 border-t border-white/10 pt-3.5">
+            <SwitchRow
+              label="Normalize Volume"
+              hint="Keep consistent loudness across songs."
+              value={prefs.normalizeVolume ?? true}
+              onChange={(v) => update({ normalizeVolume: v })}
+            />
+          </div>
+        </section>
+
+        {/* Card 2: Audio Quality (Reference Image 3 & 4) */}
+        <section className="rounded-[18px] border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md">
+          <h2 className="font-display text-[15.5px] font-bold text-white">Audio Quality</h2>
+
+          <div className="mt-2.5">
+            <p className="text-[12.5px] font-medium text-white/75">Streaming Fidelity</p>
+            <div className="mt-2 grid grid-cols-3 gap-1 rounded-[13px] bg-black/22 p-1">
               {QUALITIES.map((q) => {
-                const active = (prefs.quality ?? "high") === q.id;
+                const active = quality === q.id;
                 return (
                   <button
                     key={q.id}
                     type="button"
                     onClick={() => update({ quality: q.id })}
                     aria-pressed={active}
-                    className={cn(
-                      "rounded-lg border px-2 py-2 text-[12.5px] font-medium",
-                      active ? "border-primary/70 bg-primary/15 text-primary" : "border-hairline text-muted-foreground",
-                    )}
+                    className={`cursor-pointer rounded-[10px] py-2 text-[12px] font-semibold transition-all active:scale-95 ${
+                      active ? "shadow-sm" : "text-white/70 hover:text-white"
+                    }`}
+                    style={
+                      active
+                        ? {
+                            backgroundColor: "var(--cadence-accent-chip-bg, #A4B9F5)",
+                            color: "var(--cadence-accent-chip-text, #182338)",
+                          }
+                        : undefined
+                    }
                   >
                     {q.label}
                   </button>
@@ -148,234 +155,224 @@ function SettingsPage() {
               })}
             </div>
           </div>
-          <Toggle
-            label="Spatial Audio"
-            hint="Enhanced stereo width on supported tracks"
-            value={prefs.spatialAudio ?? false}
-            onChange={(v) => update({ spatialAudio: v })}
-          />
-          <Toggle
-            label="Download on Wi-Fi only"
-            hint="Avoid mobile data usage for offline caches"
-            value={prefs.wifiOnly ?? true}
-            onChange={(v) => update({ wifiOnly: v })}
-          />
-        </Group>
 
-        <Group title="Privacy & Alerts">
-          <Toggle
-            label="New release alerts"
-            hint="Notify when artists you follow drop new music"
-            value={prefs.releaseAlerts ?? true}
-            onChange={(v) => update({ releaseAlerts: v })}
-          />
-          <Toggle
-            label="Private session"
-            hint="Pause listening activity sharing temporarily"
-            value={prefs.privateSession ?? false}
-            onChange={(v) => update({ privateSession: v })}
-          />
-        </Group>
+          <div className="mt-3.5 border-t border-white/10 pt-3.5">
+            <SwitchRow
+              label="Spatial Audio"
+              hint="Dolby Atmos on supported headphones."
+              value={prefs.spatialAudio ?? false}
+              onChange={(v) =>
+                update({
+                  spatialAudio: v,
+                  audio: { ...audio, mode: v && audio.mode === "flat" ? "wide" : !v && audio.mode === "wide" ? "flat" : audio.mode },
+                })
+              }
+            />
+          </div>
 
-      <Group title="Sound">
-        <div className="grid grid-cols-4 gap-2">
-          {MODES.map((mode) => (
-            <button
-              key={mode.id}
-              type="button"
-              onClick={() => update({ audio: { ...audio, mode: mode.id } })}
-              aria-pressed={audio.mode === mode.id}
-              className={cn(
-                "rounded-lg border px-2 py-2.5 text-[12.5px] font-medium",
-                audio.mode === mode.id
-                  ? "border-primary/70 bg-primary/10 text-primary"
-                  : "border-hairline text-muted-foreground",
-              )}
-            >
-              {mode.label}
-            </button>
-          ))}
-        </div>
+          <div className="mt-3.5 border-t border-white/10 pt-3.5">
+            <SwitchRow
+              label="Download on Wi-Fi Only"
+              hint="Prevent cellular data usage for albums."
+              value={prefs.wifiOnly ?? true}
+              onChange={(v) => update({ wifiOnly: v })}
+            />
+          </div>
+        </section>
 
-        <Slider
-          label="Bass"
-          value={audio.bass}
-          min={-8}
-          max={8}
-          suffix=" dB"
-          onChange={(v) => update({ audio: { ...audio, bass: v } })}
-        />
-        <Slider
-          label="Treble"
-          value={audio.treble}
-          min={-8}
-          max={8}
-          suffix=" dB"
-          onChange={(v) => update({ audio: { ...audio, treble: v } })}
-        />
-        <Slider
-          label="8D rotation"
-          value={audio.spatialSpeed}
-          min={4}
-          max={24}
-          suffix="s"
-          onChange={(v) => update({ audio: { ...audio, spatialSpeed: v } })}
-        />
-        <Slider
-          label="Volume"
-          value={Math.round(audio.volume * 100)}
-          min={0}
-          max={100}
-          suffix="%"
-          onChange={(v) => update({ audio: { ...audio, volume: v / 100 } })}
-        />
-      </Group>
+        {/* Card 3: Privacy & Alerts (Reference Image 4) */}
+        <section className="rounded-[18px] border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md">
+          <h2 className="font-display text-[15.5px] font-bold text-white">Privacy &amp; Alerts</h2>
 
-      <Group title="Playback">
-        <Toggle
-          label="Auto-skip to next song"
-          hint="Keeps the queue moving when a track ends"
-          value={audio.autoSkip}
-          onChange={(v) => update({ audio: { ...audio, autoSkip: v } })}
-        />
-        <Toggle
-          label="Touch sounds"
-          hint="A soft click on buttons and actions"
-          value={audio.touchSounds}
-          onChange={(v) => update({ audio: { ...audio, touchSounds: v } })}
-        />
-        <Toggle
-          label="Shuffle new queues"
-          hint="Randomises the order when you start a mix"
-          value={audio.shuffle}
-          onChange={(v) => update({ audio: { ...audio, shuffle: v } })}
-        />
-      </Group>
+          <div className="mt-3">
+            <SwitchRow
+              label="New Release Alerts"
+              hint="Notify when followed artists drop music."
+              value={prefs.releaseAlerts ?? true}
+              onChange={(v) => update({ releaseAlerts: v })}
+            />
+          </div>
 
-      <Group title="Languages">
-        <div className="flex flex-wrap gap-2">
-          {LANGUAGES.map((lang) => {
-            const on = prefs.languages.includes(lang.id);
-            return (
-              <button
-                key={lang.id}
-                type="button"
-                onClick={() =>
-                  update({
-                    languages: on
-                      ? prefs.languages.filter((l) => l !== lang.id)
-                      : [...prefs.languages, lang.id],
-                  })
-                }
-                aria-pressed={on}
-                className={cn(
-                  "rounded-full border px-4 py-2.5 text-[13px] font-medium",
-                  on ? "border-primary/70 bg-primary/10 text-primary" : "border-hairline text-muted-foreground",
-                )}
-              >
-                {lang.label}
-              </button>
-            );
-          })}
-        </div>
-      </Group>
+          <div className="mt-3.5 border-t border-white/10 pt-3.5">
+            <SwitchRow
+              label="Private Session"
+              hint="Pause listening activity & recommendations."
+              value={prefs.privateSession ?? false}
+              onChange={(v) => update({ privateSession: v })}
+            />
+          </div>
+        </section>
 
-      <Group title="Moods">
-        <div className="flex flex-wrap gap-2">
-          {TAGS.map((tag) => {
-            const on = prefs.tags.includes(tag.id);
-            return (
-              <button
-                key={tag.id}
-                type="button"
-                onClick={() =>
-                  update({
-                    tags: on ? prefs.tags.filter((t) => t !== tag.id) : [...prefs.tags, tag.id],
-                  })
-                }
-                aria-pressed={on}
-                className={cn(
-                  "rounded-full border px-4 py-2.5 text-[13px] font-medium",
-                  on ? "border-primary/70 bg-primary/10 text-primary" : "border-hairline text-muted-foreground",
-                )}
-              >
-                {tag.label}
-              </button>
-            );
-          })}
-        </div>
-      </Group>
+        {/* Card 4: Queue & Sound Controls */}
+        <section className="rounded-[18px] border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md">
+          <h2 className="font-display text-[15.5px] font-bold text-white">Sound &amp; Queue</h2>
 
-      <Group title="Data">
-        <button
-          type="button"
-          onClick={() => update({ history: [] })}
-          className="w-full rounded-xl border border-hairline py-3.5 text-[14px] font-medium"
-        >
-          Clear listening history
-        </button>
-        <button
-          type="button"
-          onClick={() => update({ ...defaultPrefs })}
-          className="w-full rounded-xl border border-destructive/40 py-3.5 text-[14px] font-medium text-destructive"
-        >
-          Reset everything
-        </button>
-      </Group>
-    </main>
+          <div className="mt-3 grid grid-cols-4 gap-1 rounded-[13px] bg-black/22 p-1">
+            {MODES.map((mode) => {
+              const active = audio.mode === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => update({ audio: { ...audio, mode: mode.id } })}
+                  aria-pressed={active}
+                  className={`cursor-pointer rounded-[10px] py-2 text-[12px] font-semibold transition-all ${
+                    active ? "shadow-sm" : "text-white/70 hover:text-white"
+                  }`}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: "var(--cadence-accent-chip-bg, #A4B9F5)",
+                          color: "var(--cadence-accent-chip-text, #182338)",
+                        }
+                      : undefined
+                  }
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 space-y-3">
+            <SliderRow
+              label="Bass"
+              value={audio.bass}
+              min={-8}
+              max={8}
+              suffix=" dB"
+              onChange={(v) => update({ audio: { ...audio, bass: v } })}
+            />
+            <SliderRow
+              label="Treble"
+              value={audio.treble}
+              min={-8}
+              max={8}
+              suffix=" dB"
+              onChange={(v) => update({ audio: { ...audio, treble: v } })}
+            />
+            <SliderRow
+              label="8D Rotation"
+              value={audio.spatialSpeed}
+              min={4}
+              max={24}
+              suffix="s"
+              onChange={(v) => update({ audio: { ...audio, spatialSpeed: v } })}
+            />
+          </div>
+
+          <div className="mt-3.5 border-t border-white/10 pt-3.5">
+            <SwitchRow
+              label="Auto-skip to Next Song"
+              hint="Keep queue moving when a track finishes."
+              value={audio.autoSkip}
+              onChange={(v) => update({ audio: { ...audio, autoSkip: v } })}
+            />
+          </div>
+
+          <div className="mt-3.5 border-t border-white/10 pt-3.5">
+            <SwitchRow
+              label="Shuffle New Queues"
+              hint="Randomize order when starting a playlist or mix."
+              value={audio.shuffle}
+              onChange={(v) => update({ audio: { ...audio, shuffle: v } })}
+            />
+          </div>
+        </section>
+
+        {/* Card 5: Taste Preferences (Languages & Moods) */}
+        <section className="rounded-[18px] border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md">
+          <h2 className="font-display text-[15.5px] font-bold text-white">Languages &amp; Moods</h2>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {LANGUAGES.map((lang) => {
+              const on = prefs.languages.includes(lang.id);
+              return (
+                <button
+                  key={lang.id}
+                  type="button"
+                  onClick={() =>
+                    update({
+                      languages: on
+                        ? prefs.languages.filter((l) => l !== lang.id)
+                        : [...prefs.languages, lang.id],
+                    })
+                  }
+                  aria-pressed={on}
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all ${
+                    on ? "" : "bg-white/10 text-white/75 hover:bg-white/16"
+                  }`}
+                  style={
+                    on
+                      ? {
+                          backgroundColor: "var(--cadence-accent-chip-bg, #A4B9F5)",
+                          color: "var(--cadence-accent-chip-text, #182338)",
+                        }
+                      : undefined
+                  }
+                >
+                  {lang.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-3">
+            {TAGS.map((tag) => {
+              const on = prefs.tags.includes(tag.id);
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  onClick={() =>
+                    update({
+                      tags: on ? prefs.tags.filter((t) => t !== tag.id) : [...prefs.tags, tag.id],
+                    })
+                  }
+                  aria-pressed={on}
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all ${
+                    on ? "" : "bg-white/10 text-white/75 hover:bg-white/16"
+                  }`}
+                  style={
+                    on
+                      ? {
+                          backgroundColor: "var(--cadence-accent-chip-bg, #A4B9F5)",
+                          color: "var(--cadence-accent-chip-text, #182338)",
+                        }
+                      : undefined
+                  }
+                >
+                  {tag.label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Card 6: Data Reset */}
+        <section className="rounded-[18px] border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md space-y-2.5">
+          <h2 className="font-display text-[15.5px] font-bold text-white">Data</h2>
+          <button
+            type="button"
+            onClick={() => update({ history: [], listeningStats: { daily: {} } })}
+            className="w-full cursor-pointer rounded-[12px] border border-white/12 bg-white/[0.06] py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-white/12"
+          >
+            Clear Listening History &amp; Stats
+          </button>
+          <button
+            type="button"
+            onClick={() => update({ ...defaultPrefs })}
+            className="w-full cursor-pointer rounded-[12px] border border-rose-400/35 bg-rose-500/12 py-2.5 text-[13px] font-semibold text-rose-200 transition-colors hover:bg-rose-500/20"
+          >
+            Reset Everything
+          </button>
+        </section>
+      </main>
     </div>
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-8">
-      <h2 className="eyebrow">{title}</h2>
-      <div className="mt-3 space-y-4 rounded-2xl border border-hairline bg-surface p-4">
-        {children}
-      </div>
-    </section>
-  );
-}
-
-function Slider({
-  label,
-  value,
-  min,
-  max,
-  suffix,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  suffix: string;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <label className="block">
-      <span className="flex items-baseline justify-between text-[13.5px]">
-        <span>{label}</span>
-        <span className="tabular-nums text-muted-foreground">
-          {value}
-          {suffix}
-        </span>
-      </span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={1}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 h-1.5 w-full appearance-none rounded-full bg-hairline accent-primary"
-      />
-    </label>
-  );
-}
-
-function Toggle({
+function SwitchRow({
   label,
   hint,
   value,
@@ -392,25 +389,63 @@ function Toggle({
       role="switch"
       aria-checked={value}
       onClick={() => onChange(!value)}
-      className="flex w-full items-center justify-between gap-4 text-left"
+      className="flex w-full cursor-pointer items-center justify-between gap-4 text-left"
     >
-      <span className="min-w-0">
-        <span className="block text-[14px]">{label}</span>
-        <span className="mt-0.5 block text-[12px] text-muted-foreground">{hint}</span>
-      </span>
+      <div className="min-w-0">
+        <span className="block text-[13.5px] font-semibold leading-tight text-white">{label}</span>
+        <span className="mt-1 block text-[11.5px] leading-snug text-white/60">{hint}</span>
+      </div>
       <span
-        className={cn(
-          "relative h-6 w-11 shrink-0 rounded-full transition-colors",
-          value ? "bg-primary" : "bg-surface-raised",
-        )}
+        className="relative h-6 w-11 shrink-0 rounded-full transition-colors"
+        style={{
+          backgroundColor: value
+            ? "var(--cadence-accent-swatch, #4E8EE9)"
+            : "rgba(255, 255, 255, 0.22)",
+        }}
       >
         <span
-          className={cn(
-            "absolute top-0.5 size-5 rounded-full bg-background transition-all",
-            value ? "left-[1.375rem]" : "left-0.5",
-          )}
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+            value ? "translate-x-[22px]" : "translate-x-0.5"
+          }`}
         />
       </span>
     </button>
+  );
+}
+
+function SliderRow({
+  label,
+  value,
+  min,
+  max,
+  suffix,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  suffix: string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="flex items-baseline justify-between text-[12.5px] font-medium text-white">
+        <span>{label}</span>
+        <span className="tabular-nums text-white/65">
+          {value}
+          {suffix}
+        </span>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={1}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/18 accent-[var(--cadence-accent-swatch,#4E8EE9)]"
+      />
+    </label>
   );
 }
