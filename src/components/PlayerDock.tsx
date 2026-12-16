@@ -69,10 +69,15 @@ export function PlayerDock() {
 
   const lyricsTouchStartY = useRef<number | null>(null);
   const fullLyricsScrollRef = useRef<HTMLDivElement | null>(null);
+  const activeFullLyricRef = useRef<HTMLButtonElement | null>(null);
+  const wasLyricsExpandedRef = useRef(false);
+  const programmaticScrollUntilRef = useRef(0);
+  const [autoFollowLyrics, setAutoFollowLyrics] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     setLyricsExpanded(false);
+    setAutoFollowLyrics(true);
     setActiveSheet("none");
     setPlaylistModalOpen(false);
     setScrub(null);
@@ -149,6 +154,60 @@ export function PlayerDock() {
         .map((l) => l.trim())
         .filter(Boolean)
     : [];
+
+  // Re-enable auto-follow whenever the user swipes up into Full Lyrics
+  useEffect(() => {
+    if (lyricsExpanded) {
+      setAutoFollowLyrics(true);
+    } else {
+      wasLyricsExpandedRef.current = false;
+    }
+  }, [lyricsExpanded]);
+
+  const plainStep =
+    !timedLyrics.length && plainLines.length > 0 && total > 0
+      ? Math.floor((position / total) * 60)
+      : 0;
+
+  // Automatically jump to the active playing line on swipe-up, then smoothly flow with music progress
+  useEffect(() => {
+    if (!lyricsExpanded) return;
+    const container = fullLyricsScrollRef.current;
+    if (!container) return;
+
+    const isInitialOpen = !wasLyricsExpandedRef.current;
+    wasLyricsExpandedRef.current = true;
+
+    if (!autoFollowLyrics && !isInitialOpen) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      const box = fullLyricsScrollRef.current;
+      if (!box) return;
+
+      let targetTop: number | null = null;
+      if (timedLyrics.length && activeFullLyricRef.current) {
+        const lineEl = activeFullLyricRef.current;
+        const boxRect = box.getBoundingClientRect();
+        const lineRect = lineEl.getBoundingClientRect();
+        const relativeTop = lineRect.top - boxRect.top + box.scrollTop;
+        targetTop = Math.max(0, relativeTop - box.clientHeight * 0.4 + lineEl.offsetHeight / 2);
+      } else if (!timedLyrics.length && plainLines.length > 0 && total > 0) {
+        const maxScroll = Math.max(0, box.scrollHeight - box.clientHeight);
+        const progressRatio = Math.max(0, Math.min(1, position / total));
+        targetTop = maxScroll * progressRatio;
+      }
+
+      if (targetTop !== null) {
+        programmaticScrollUntilRef.current = Date.now() + (isInitialOpen ? 200 : 750);
+        box.scrollTo({
+          top: targetTop,
+          behavior: isInitialOpen ? "auto" : "smooth",
+        });
+      }
+    });
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [lyricsExpanded, activeLyricIdx, autoFollowLyrics, timedLyrics.length, plainLines.length, plainStep, total]);
 
   const handleShareSong = async () => {
     if (!current) return;
@@ -341,10 +400,21 @@ export function PlayerDock() {
                 </button>
               </header>
 
-              {/* Full-Screen Scrollable Synced Lyrics — larger & centered */}
+              {/* Full-Screen Scrollable Synced Lyrics — larger & centered, flows with playback */}
               <div
                 ref={fullLyricsScrollRef}
-                className="no-scrollbar flex-1 space-y-6 overflow-y-auto px-3 py-4 text-center"
+                onWheel={() => {
+                  if (autoFollowLyrics) setAutoFollowLyrics(false);
+                }}
+                onTouchMove={() => {
+                  if (autoFollowLyrics) setAutoFollowLyrics(false);
+                }}
+                onScroll={() => {
+                  if (Date.now() > programmaticScrollUntilRef.current && autoFollowLyrics) {
+                    setAutoFollowLyrics(false);
+                  }
+                }}
+                className="no-scrollbar flex-1 space-y-6 overflow-y-auto px-3 py-12 text-center"
               >
                 {timedLyrics.length ? (
                   timedLyrics.map((line, i) => {
@@ -353,8 +423,12 @@ export function PlayerDock() {
                     return (
                       <button
                         key={`${current.id}-full-${i}`}
+                        ref={isActive ? activeFullLyricRef : null}
                         type="button"
-                        onClick={() => player.seek(line.time)}
+                        onClick={() => {
+                          setAutoFollowLyrics(true);
+                          player.seek(line.time);
+                        }}
                         className={cn(
                           "font-display block w-full cursor-pointer text-center text-[25px] font-bold leading-[1.35] transition-all active:scale-[0.99]",
                           isActive
@@ -389,11 +463,24 @@ export function PlayerDock() {
                 )}
               </div>
 
-              {/* Footer indicator */}
-              <div className="shrink-0 pt-2 text-center">
-                <p className="text-[11px] font-medium tracking-wide text-white/45">
-                  {timedLyrics.length ? "Lyrics · Synced" : "Lyrics"}
-                </p>
+              {/* Footer indicator + manual re-sync chip if scrolled manually */}
+              <div className="flex shrink-0 items-center justify-center pt-2 text-center">
+                {!autoFollowLyrics && (timedLyrics.length > 0 || plainLines.length > 0) ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      wasLyricsExpandedRef.current = false;
+                      setAutoFollowLyrics(true);
+                    }}
+                    className="cursor-pointer rounded-full border border-white/18 bg-white/12 px-3.5 py-1 text-[11.5px] font-semibold text-white transition-all hover:bg-white/20 active:scale-95"
+                  >
+                    Sync to current lyric
+                  </button>
+                ) : (
+                  <p className="text-[11px] font-medium tracking-wide text-white/45">
+                    {timedLyrics.length ? "Lyrics · Synced" : "Lyrics · Auto-scroll"}
+                  </p>
+                )}
               </div>
             </div>
           ) : (
